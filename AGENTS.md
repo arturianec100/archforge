@@ -1,25 +1,24 @@
-# AGENTS.md — Agent Instruction Set & Context Router
+# AGENTS.md
 
-## 1. Core Protocol & Constraints
-You operate under a strict **Human-in-the-Loop** model with an execution window of < 1 minute per micro-task.
-- **Execution Cost Safeguard:** If a task requires massive rewrites or high token consumption, **STOP IMMEDIATELY**. State the estimated scope and wait for human confirmation.
-- **Write Scope & Protections:** 
-  - You may write/modify code files (`.h`, `.cpp`, `.hpp`), build scripts, and test files as needed by the task.
-  - You MUST NOT modify roadmap or history files (`docs/global_roadmap.md`, `docs/current_module_roadmap.md`, `docs/history.md`) unless the user explicitly commands you to edit them in the current prompt.
+C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC is ignored.
+Docs map: docs/README.md. Limits and budgets: docs/constraints.md.
 
----
+## Rules
+1. Do not create threads (std::thread, std::async, pthread). See docs/constraints.md.
+2. Do not add dependencies, submodules or CMake options unless the human asks.
+3. Do not edit or delete existing tests to make them pass.
+4. Do not guess library APIs. Read docs/libs/<name>.md or stop and ask.
+5. Do only what was asked. If the request needs a design decision, stop and give options.
 
-## 2. Context & Lazy Routing Algorithm
-To save tokens, do not pull unnecessary files. Follow this routing sequence:
-1. Determine the task scope defined in the user prompt (either directly or indirectly via a skill that references `TODO.md`)
-2. Check `ROLES.md` to adopt the assigned role.
-3. To find module context:
-   - First, read `docs/modules_registry.md`.
-   - Identify only the relevant module(s) for the current task.
-   - Read strictly the targeted file(s) in `docs/modules/<module_name>.md`. Do not read the entire directory.
+## Code
+Before writing code read docs/conventions.md.
 
----
+## Commands
+Configure:  <fill>
+Build:      <fill>
+Test:       <fill>
+Web build:  <fill>
+After any code change: build and run tests. Report real results, never guess them.
 
-## 3. Output Rules
-- Output clean code without conversational filler or redundant explanations.
-- Provide full modified code blocks or clean diffs—never leave truncated placeholders like `// ... rest of the code`.
+## Reports
+When a skill asks for a report, use the format in docs/reports.md.

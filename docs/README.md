@@ -1,0 +1,138 @@
+# Documentation map
+
+One rule: every fact lives in exactly one file. Other files link to it by ID
+(ADR-012, Q-007, modules/vfs.md) and never copy its text.
+
+History is kept by git. We do not keep archive folders. Outdated content is
+deleted (see "Statuses").
+
+## Files
+
+Agent-facing files: HARD size limits. Agents read them, tokens are scarce.
+Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
+
+| File | Limit | Reader | Content |
+|---|---|---|---|
+| AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
+| docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
+| docs/conventions.md | 80 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
+| docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
+| docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, status, dependencies |
+| docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
+| docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library |
+| docs/roadmap/<stage>.md | 150 lines, hard | agent and human | tasks of one stage |
+| .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
+| STATE.md | 80 lines, soft | human, chats | what is true now: done, next, known problems |
+| docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
+| docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
+| docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
+| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, review) |
+
+If an agent-facing file exceeds its limit, split it. Do not shorten it by
+deleting facts.
+
+## Where to put information
+
+Go from top to bottom. Stop at the first "yes".
+
+1. Every coding task needs it (build command, code rule)?       -> AGENTS.md or conventions.md
+2. It is the format of an agent's report?                       -> reports.md
+3. It is true today and will change after the next task?        -> STATE.md
+4. It is an external limit we cannot choose (budget, platform)? -> constraints.md
+5. It is a choice between options and the choice is made?       -> decisions.md
+6. The choice is not made, or the option is a "candidate"?      -> open-questions.md
+7. It describes the contract or behavior of one module?         -> modules/<name>.md
+8. It describes how to use a third-party library?               -> libs/<name>.md
+9. It is a piece of work with an acceptance criterion?          -> roadmap/<stage>.md
+10. It explains why or for whom?                                 -> vision.md
+11. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
+12. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
+
+## If it fits two places
+
+- The first matching rule above owns the full text.
+- The other file keeps only a link, for example "see ADR-012".
+- ADR owns the WHY (options, reasons). The module or lib doc owns the WHAT
+  (the resulting contract or usage rule). Do not repeat the why in modules
+  and do not repeat the contract in ADRs.
+- Example: "no threads in single-threaded games" fits a decision and a
+  constraint. Rule 3 comes first, so it lives in constraints.md and an ADR may link to it.
+- If a file stays unclear without the copied text, it was cut badly. Re-cut it.
+
+## Life of an idea
+
+question (Q-NNN in open-questions.md)
+  -> decision (ADR-NNN in decisions.md; the Q entry is deleted, ADR says "closes Q-NNN")
+  -> affected modules/ and libs/ docs are updated in the same task.
+
+## Statuses
+
+- ADR: accepted | superseded by ADR-NNN | rejected.
+  When superseded, delete the entry body. Keep only its index line and a
+  one-line reason. Git has the old text.
+- decisions.md starts with an index table: ID | title | status | modules.
+- STATE.md holds only the present. Overwrite it, do not append history.
+- A finished roadmap stage file is deleted; STATE.md gets one line about it.
+
+## Skills
+
+A skill is a reusable prompt. The human types a slash command (for example
+/implement R1-T03). The harness replaces the command with the skill body and
+sends that body to the model as the human's request. The model never chooses
+skills by itself, so a description is only a note for the human.
+
+File: .agents/skills/<name>/SKILL.md
+
+    ---
+    name: <name>
+    description: <one line for the human>
+    disable-model-invocation: true
+    metadata:
+      opencode/autoinvoke: false
+    ---
+    <prompt body>
+
+Rules:
+- A skill that works with a roadmap task contains the task rules (what to read,
+  what to touch, when to stop). The file lists themselves come from the task in
+  docs/roadmap/ (fields Read, Touch), never from the human or the skill.
+- Report formats come from docs/reports.md. A skill only names the format.
+- Rules that hold for any request about code belong to AGENTS.md, not to skills.
+- A skill contains no project knowledge. Knowledge lives in docs; the skill
+  only points to it.
+- Arguments (task ID, free text) are passed by the human after the command
+  and appear in the body as $ARGUMENTS.
+- A skill does not have to be about code or roadmap: it may be a docs task,
+  a review, or a revision of the last result.
+
+## Context for agents
+
+For skills that work with a roadmap task, the agent reads files itself. The human
+does not paste files. What the agent reads is set by the task's "Read" field,
+written by the roadmap author. For other requests the agent reads what the
+request names, plus AGENTS.md.
+
+Order of context (stable first):
+1. AGENTS.md (loaded by the harness)
+2. docs/conventions.md (only if the task writes code)
+3. the task text
+4. the module doc(s) of the module(s) the task touches
+5. the lib doc(s) of the libraries the task uses
+6. headers (.h) named in "Read"
+
+Rules:
+- Prefer headers to .cpp. Put a .cpp in "Read" only if the task changes it.
+- A task text is at most 40 lines.
+- Budget for "Read" content: target 15k tokens, hard cap 25k. These numbers are
+  guesses, to be calibrated (see Q-001).
+- Estimates: 1 line of markdown ~ 12 tokens; a 200-line header ~ 2.5k tokens.
+  Typical sizes: AGENTS.md 0.7k, conventions.md 1k, module doc 1.5k, lib doc 1k, task 0.6k.
+- If a task needs more than the budget, the task is too big. Split it, do not
+  raise the budget.
+- If the agent says it lacks context, fix the "Read" field. Do not tell it to search.
+- Free models often work worse on long contexts than the nominal size. When in doubt, cut.
+- At review, the human checks: "Read" within budget, "Touch" is minimal.
+
+## Language
+
+All documents are in English. Chats with the human may be in any language.
