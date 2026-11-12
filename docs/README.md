@@ -22,7 +22,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, status, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library |
-| docs/roadmap/<stage>.md | 150 lines, hard | agent and human | tasks of one stage |
+| docs/roadmap/<stage>.md | 300 lines, hard | agent and human | tasks of one stage |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
 | docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
@@ -107,12 +107,14 @@ Rules:
 - A skill does not have to be about code or roadmap: it may be a docs task,
   a review, or a revision of the last result.
 
+Existing skills: implement, write-tests, fix-build, review-task, revise, prepare-stage, update-state.
+
 ## Context for agents
 
 For skills that work with a roadmap task, the agent reads files itself. The human
-does not paste files. What the agent reads is set by the task's "Read" field,
-written by the roadmap author. For other requests the agent reads what the
-request names, plus AGENTS.md.
+does not paste files. What the agent reads is set by the task's "Read" field, filled
+by /prepare-stage. For other requests the agent reads what the request names, plus AGENTS.md.
+/prepare-stage is the only skill that may search the repository.
 
 Order of context (stable first):
 1. AGENTS.md (loaded by the harness)

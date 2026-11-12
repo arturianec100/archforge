@@ -2,9 +2,9 @@
 
 Rules for using the library, not why we chose it (see ADR).
 
-Source: <submodule path or URL>
-Pinned: <tag or commit>   (updated in the same commit that moves the submodule)
-Status: candidate | accepted        Link: <ADR-NNN or Q-NNN>
+**Source:** <submodule path or URL>
+**Pinned:** <tag or commit>   (updated in the same commit that moves the submodule)
+**Status:** candidate | accepted        Link: <ADR-NNN or Q-NNN>
 
 ## What we use it for
 <1-3 lines. Which modules touch it.>

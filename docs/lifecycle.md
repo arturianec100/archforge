@@ -21,8 +21,9 @@ touched by an agent unless the task lists them.
 | modules/README.md | architecture chat | a module is added, renamed, or changes status |
 | modules/<name>.md | architecture chat; an agent only if a task lists it in "Touch" | when the contract changes (see section 3) |
 | libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
-| roadmap/<stage>.md | roadmap chat | see section 4 |
-| STATE.md | human | after every accepted task (see section 2) |
+| roadmap/<stage>.md, planning part of tasks | roadmap chat | see section 4 |
+| roadmap/<stage>.md, "Prepared" fields | /prepare-stage (agent), human reads the diff | once per stage, when the stage becomes next (section 2) |
+| STATE.md | /update-state (agent), or the human | after every accepted task (see section 2) |
 | sh/*, docs/briefs.md | human | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
 
@@ -31,10 +32,19 @@ touched by an agent unless the task lists them.
 Use this as a checklist. "Same commit" means the documents and the code that
 caused the change go together.
 
+- **Stage about to start**:
+  1. Check that the stage's "Depends on" (other stages, ADRs, Qs) are done or closed.
+  2. Run /prepare-stage <stage>. Read the diff: paths exist, "Touch" is minimal,
+     the report's skipped tasks and questions are handled (a skipped task goes back to
+     the roadmap chat or the architecture chat).
+  3. Commit the stage file. Update "Active stage" in STATE.md.
+- **Task stopped on a false Assumption or a missing file**: fix the cause (a missing
+  header goes to the architecture chat), then run /prepare-stage <stage> <task ID>
+  to redo that task.
 - **Task accepted** (after /implement, optional /revise, /review-task):
   1. Commit code and tests. Message starts with the task ID.
   2. Mark the task done in the stage file (section 4).
-  3. Overwrite STATE.md: move the line to "Done recently", update "Next".
+  3. Run /update-state <task ID> <commit hash>, read the diff, commit.
   4. If the report's "Problems" or "Questions" are not empty, each one becomes
      a line in STATE.md "Known problems" or a Q-NNN. Do not leave them only in the chat.
 - **Fork found** (agent report, review, or chat): add Q-NNN. Do not decide it in a task.
@@ -81,11 +91,13 @@ Git is the version history. There are no version numbers and no archive.
 - Stage files may be written many stages ahead. Each has "Checked against: <commit>".
 - Far stages may be coarse (title, goal, Done when, task titles). Fill "Read", "Touch",
   "Assumptions" when the stage becomes next.
-- Before starting a stage run sh/stage-drift.sh <stage>. If docs or headers the stage
-  relies on changed, the roadmap chat re-checks the stage and returns a Delta;
-  then "Checked against" is updated.
-- A change to a stage's goal or "Done when" needs a note in the commit message
-  explaining why.
+- Stage files may be written many stages ahead. The planning part holds no file paths,
+  so it does not depend on the repository state. Paths appear only in the "Prepared"
+  fields, filled right before the stage starts.
+- Acceptance criteria refer to module rules by ID (B1, B2, ...). Module rule IDs are never
+  reused or renumbered. If a rule is deleted, its ID stays as "removed".
+- A stage file may be up to 300 lines.
+- A change to a stage's goal or "Done when" needs a note in the commit message explaining why.
 
 ## 5. Deltas between chats
 

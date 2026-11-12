@@ -1,10 +1,9 @@
 # AGENTS.md
 
 C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC is ignored.
-Docs map: docs/README.md. Limits and budgets: docs/constraints.md.
 
 ## Rules
-1. Do not create threads (std::thread, std::async, pthread). See docs/constraints.md.
+1. Do not create threads (std::thread, std::async, pthread).
 2. Do not add dependencies, submodules or CMake options unless the human asks.
 3. Do not edit or delete existing tests to make them pass.
 4. Do not guess library APIs. Read docs/libs/<name>.md or stop and ask.

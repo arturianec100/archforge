@@ -39,14 +39,14 @@ report_total() {
   return 0
 }
 
-# One line per stage file: its title and "Done when".
+# One line per stage file: its title and "Done when". Files starting with "_" (templates) are skipped.
 emit_stage_index() {
   emit_block stage-index < <(
     for f in "$ROOT"/docs/roadmap/*.md; do
       [[ -f "$f" ]] || continue
-            case "$(basename "$f")" in _*) continue ;; esac
+      case "$(basename "$f")" in _*) continue ;; esac
       echo "$(basename "$f"): $(grep -m1 '^# ' "$f" || true)"
-      grep -m1 '^Done when:' "$f" || true
+      grep -m1 '^\*\*Done when:\*\*' "$f" || true
     done
   )
 }
@@ -58,7 +58,7 @@ task_block() {
   awk -v id="$id" '/^## / { on = ($2 == id ":") } on { print }' "$f"
 }
 
-# task_field <task-id> <Field>: value after "Field:" on its line.
+# task_field <task-id> <Field>: value after "**Field:**" on its line, without trailing spaces.
 task_field() {
-  task_block "$1" | sed -n "s/^$2: *//p" | head -n1
+  task_block "$1" | sed -n "/^\*\*$2:\*\*/{s/^\*\*$2:\*\* *//;s/[[:space:]]*\$//;p;q}"
 }
