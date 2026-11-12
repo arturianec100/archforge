@@ -14,6 +14,8 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | File | Limit | Reader | Content |
 |---|---|---|---|
 | AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
+| STATE.md | 80 lines, soft | human, chats | what is true now: done, next, known problems |
+| docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap versioning; Delta format |
 | docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
 | docs/conventions.md | 80 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
 | docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
@@ -22,7 +24,6 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library |
 | docs/roadmap/<stage>.md | 150 lines, hard | agent and human | tasks of one stage |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
-| STATE.md | 80 lines, soft | human, chats | what is true now: done, next, known problems |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
 | docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
@@ -37,16 +38,17 @@ Go from top to bottom. Stop at the first "yes".
 
 1. Every coding task needs it (build command, code rule)?       -> AGENTS.md or conventions.md
 2. It is the format of an agent's report?                       -> reports.md
-3. It is true today and will change after the next task?        -> STATE.md
-4. It is an external limit we cannot choose (budget, platform)? -> constraints.md
-5. It is a choice between options and the choice is made?       -> decisions.md
-6. The choice is not made, or the option is a "candidate"?      -> open-questions.md
-7. It describes the contract or behavior of one module?         -> modules/<name>.md
-8. It describes how to use a third-party library?               -> libs/<name>.md
-9. It is a piece of work with an acceptance criterion?          -> roadmap/<stage>.md
-10. It explains why or for whom?                                 -> vision.md
-11. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
-12. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
+3. It is a rule about who updates which document and when?      -> lifecycle.md
+4. It is true today and will change after the next task?        -> STATE.md
+5. It is an external limit we cannot choose (budget, platform)? -> constraints.md
+6. It is a choice between options and the choice is made?       -> decisions.md
+7. The choice is not made, or the option is a "candidate"?      -> open-questions.md
+8. It describes the contract or behavior of one module?         -> modules/<name>.md
+9. It describes how to use a third-party library?               -> libs/<name>.md
+10. It is a piece of work with an acceptance criterion?          -> roadmap/<stage>.md
+11. It explains why or for whom?                                 -> vision.md
+12. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
+13. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
 
 ## If it fits two places
 

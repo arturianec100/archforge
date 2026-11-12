@@ -1,0 +1,8 @@
+docs/chats/spike.md
+docs/constraints.md
+docs/open-questions.md
+?docs/modules/@.md
+?docs/libs/@.md
+AGENTS.md
+?docs/libs/_template.md
+docs/lifecycle.md

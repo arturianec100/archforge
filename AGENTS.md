@@ -9,6 +9,7 @@ Docs map: docs/README.md. Limits and budgets: docs/constraints.md.
 3. Do not edit or delete existing tests to make them pass.
 4. Do not guess library APIs. Read docs/libs/<name>.md or stop and ask.
 5. Do only what was asked. If the request needs a design decision, stop and give options.
+6. Do not run git commit or git push. The human commits.
 
 ## Code
 Before writing code read docs/conventions.md.

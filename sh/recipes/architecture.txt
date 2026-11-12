@@ -1,0 +1,14 @@
+docs/chats/architecture.md
+docs/README.md
+docs/vision.md
+docs/constraints.md
+docs/decisions.md
+docs/open-questions.md
+docs/modules/README.md
+?docs/modules/@.md
+?docs/libs/@.md
+STATE.md
+?docs/modules/_template.md
+docs/libs/_template.md
+docs/lifecycle.md
+@stage-index
