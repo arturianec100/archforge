@@ -34,8 +34,9 @@ Rules for the architecture chat:
 - Sinks by destination: browser console (web), error file next to the executable, detailed file,
   in-memory ring buffer (tests); later editor output widget and in-game console.
 - A separate detailed (verbose) default logger exists in every build.
-- Log only through macros with a compile-time level. In release trace, debug, info are removed
-  (arguments are not evaluated); warn, err, critical stay.
+- Trace, debug and info calls go through macros with a compile-time level,
+  rest calls go through suitable logger object. In release, trace, debug
+  and info are removed; warn, err and critical stay.
 - Only the module logging creates and configures loggers and sinks. Other modules only use them.
 
 ## ADR-003 Ownership [all]

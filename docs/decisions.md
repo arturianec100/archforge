@@ -96,7 +96,8 @@ Time comes from the clock module (fake clock in tests).
   executable, a detailed file for developer or LLM analysis, an in-memory ring
   buffer (tests), later the editor output widget and an in-game console.
 - A separate detailed (verbose) default logger exists in every build.
-- Calls go through macros with a compile-time level. In release, trace, debug
+- Trace, debug and info calls go through macros with a compile-time level,
+  rest calls go through suitable logger object. In release, trace, debug
   and info are removed; warn, err and critical stay.
 - The module logging creates and configures all loggers and sinks. Modules
   only use them.

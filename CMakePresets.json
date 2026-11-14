@@ -1,0 +1,114 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "config-debug",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "config-release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "toolchain-gcc",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc-14",
+        "CMAKE_CXX_COMPILER": "g++-14"
+      }
+    },
+    {
+      "name": "toolchain-clang",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-19",
+        "CMAKE_CXX_COMPILER": "clang++-19"
+      }
+    },
+    {
+      "name": "toolchain-emscripten",
+      "hidden": true,
+      "inherits": "base",
+      "description": "Requires the EMSDK environment variable (source emsdk_env.sh) or an override in CMakeUserPresets.json",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    },
+    {
+      "name": "gcc-debug",
+      "displayName": "GCC 14 Debug",
+      "inherits": ["toolchain-gcc", "config-debug"]
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "GCC 14 Release",
+      "inherits": ["toolchain-gcc", "config-release"]
+    },
+    {
+      "name": "clang-debug",
+      "displayName": "Clang 19 Debug",
+      "inherits": ["toolchain-clang", "config-debug"]
+    },
+    {
+      "name": "clang-release",
+      "displayName": "Clang 19 Release",
+      "inherits": ["toolchain-clang", "config-release"]
+    },
+    {
+      "name": "emscripten-debug",
+      "displayName": "Emscripten Debug",
+      "inherits": ["toolchain-emscripten", "config-debug"]
+    },
+    {
+      "name": "emscripten-release",
+      "displayName": "Emscripten Release",
+      "inherits": ["toolchain-emscripten", "config-release"]
+    }
+  ],
+  "buildPresets": [
+    { "name": "gcc-debug",          "configurePreset": "gcc-debug" },
+    { "name": "gcc-release",        "configurePreset": "gcc-release" },
+    { "name": "clang-debug",        "configurePreset": "clang-debug" },
+    { "name": "clang-release",      "configurePreset": "clang-release" },
+    { "name": "emscripten-debug",   "configurePreset": "emscripten-debug" },
+    { "name": "emscripten-release", "configurePreset": "emscripten-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "ignore"
+      }
+    },
+    { "name": "gcc-debug",          "inherits": "base", "configurePreset": "gcc-debug" },
+    { "name": "gcc-release",        "inherits": "base", "configurePreset": "gcc-release" },
+    { "name": "clang-debug",        "inherits": "base", "configurePreset": "clang-debug" },
+    { "name": "clang-release",      "inherits": "base", "configurePreset": "clang-release" },
+    { "name": "emscripten-debug",   "inherits": "base", "configurePreset": "emscripten-debug" },
+    { "name": "emscripten-release", "inherits": "base", "configurePreset": "emscripten-release" }
+  ]
+}

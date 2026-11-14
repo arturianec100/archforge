@@ -5,10 +5,11 @@
 		PORT <port-name>
 		[MAJOR <major>]           # accepted major version of the package, default 3
 		[VERSION <version>]       # informational only, stored in <package>_VERSION
+		[TARGET <target>]         # name of the created target, default <package>::<package>
 		[OPTIONS <option>...])    # port options, joined as --use-port=<port>:opt1:opt2
 
-	Creates the INTERFACE IMPORTED target <package>::<package> that adds
-	--use-port=... to both compile and link options.
+	Creates the INTERFACE IMPORTED target (<package>::<package> by default) that
+	adds --use-port=... to both compile and link options.
 
 	Sets in the caller's scope:
 		<package>_FOUND
@@ -18,7 +19,7 @@ include_guard(GLOBAL)
 include(FindPackageMessage)
 
 function(af_emscripten_port package)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "PORT;MAJOR;VERSION" "OPTIONS")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "PORT;MAJOR;VERSION;TARGET" "OPTIONS")
 
   if(NOT ARG_PORT)
     message(FATAL_ERROR "af_emscripten_port(${package}): PORT is required.")
@@ -37,7 +38,11 @@ function(af_emscripten_port package)
       "(Emscripten port provides major version ${ARG_MAJOR}).")
   endif()
 
-  set(target "${package}::${package}")
+  if(ARG_TARGET)
+    set(target "${ARG_TARGET}")
+  else()
+    set(target "${package}::${package}")
+  endif()
 
   if(NOT TARGET ${target})
     set(flag "--use-port=${ARG_PORT}")

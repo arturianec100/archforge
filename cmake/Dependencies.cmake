@@ -95,3 +95,18 @@ set(SPDLOG_BUILD_EXAMPLE OFF)
 set(SPDLOG_BUILD_TESTS OFF)
 set(SPDLOG_INSTALL OFF)
 add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/spdlog" SYSTEM)
+
+# ---------------------------------------------------------------------------
+# Boost (header-only libraries only: container, unordered, ...)
+#
+# All of them are provided by the Boost::headers target:
+#   - native:     system package (libboost-dev), found through BoostConfig.cmake
+#   - Emscripten: SDK port 'boost_headers', see cmake/modules/emscripten
+# Compiled Boost libraries are not used, they have no Emscripten port.
+# ---------------------------------------------------------------------------
+if(EMSCRIPTEN)
+  find_package(Boost REQUIRED MODULE)
+else()
+  find_package(Boost REQUIRED CONFIG)
+  message(STATUS "Boost: using ${Boost_VERSION} found by find_package")
+endif()

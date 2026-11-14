@@ -44,7 +44,11 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Common.cmake")
 
+# Tests are registered by af_add_test() (cmake/Functions.cmake) and run with ctest
+enable_testing()
+
 # ---------------------------------------------------------------------------
 # Project targets
 # ---------------------------------------------------------------------------
-add_subdirectory("archforge")
+add_subdirectory("engine")
+add_subdirectory("editor")
