@@ -20,14 +20,14 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, status, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
-| docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library |
+| docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
 | docs/roadmap/<stage>.md | 300 lines, hard | agent and human | tasks of one stage |
 | docs/roadmap/_INDEX.md | 60 lines, soft | human, chats, /plan-stage | status of the global roadmap phases, last stage ID, candidates for detailing |
 | docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats, /plan-stage | phases of the whole path to Game 1 and their dependencies (no status) |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
 | docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
-| docs/decisions-digest.md | 100 lines, hard | agent via "Read", chats | accepted decisions as one-line rules ("use A, not B"); projection of decisions.md |
+| docs/decisions-digest.md | 100 lines, hard | agent via "Read", chats | accepted GLOBAL decisions as one-line rules ("use A, not B"); module-local ones live in the module doc |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, review) |
 
@@ -59,9 +59,12 @@ Go from top to bottom. Stop at the first "yes".
 - ADR owns the WHY (options, reasons). The module or lib doc owns the WHAT
   (the resulting contract or usage rule). Do not repeat the why in modules
   and do not repeat the contract in ADRs.
-- One allowed copy: docs/decisions-digest.md keeps one-line rules of accepted ADRs, so that agents
+- One allowed copy: docs/decisions-digest.md keeps one-line rules of global ADRs, so that agents
   need not read decisions.md. It is a projection written in the same Delta as the ADR.
   If it differs from the ADR, the ADR wins; fix the digest.
+- A decision about one module or class is not copied anywhere: its rules live in
+  docs/modules/<name>.md ("Design rules" or "Behavior rules"), the ADR (if any) keeps the why.
+  A thin wrapper over a library has one doc, the module doc, not two.
 - Example: "no threads in single-threaded games" fits a decision and a
   constraint. Rule 3 comes first, so it lives in constraints.md and an ADR may link to it.
 - If a file stays unclear without the copied text, it was cut badly. Re-cut it.

@@ -16,8 +16,8 @@ Read: the stage file, docs/roadmap/_INDEX.md, docs/open-questions.md, AGENTS.md 
 Read the phase in docs/roadmap/_GLOBAL_ROADMAP.md only if "Done when" of the stage is unclear.
 
 Check first. Change nothing until all three checks pass:
-1. No task of the stage has "Status: todo". A task is closed if it is one line (ID, title,
-   hash or reason) or has Status done or dropped.
+1. No task of the stage has "Status: todo". A task is closed if its heading ends with
+   [done] or [dropped: <reason>] and it has no body, or if it has Status done or dropped.
 2. Split "Done when" into separate statements. Each one must be proven by something you ran
    (build, tests, a command) or be covered by the "checked:" text. An unproven statement stops the run.
 3. Run build and tests with the commands from AGENTS.md. Both must pass. If a command there is

@@ -7,13 +7,13 @@ Index (one line per ADR, newest last):
 | ADR-001 | Identifiers: persistent AssetId and runtime handles | accepted | common, assets |
 | ADR-002 | Logging: spdlog, loggers by topic, sinks by purpose | accepted | logging, common |
 | ADR-003 | Ownership and smart pointers | accepted | all |
+| ADR-004 | Default containers | accepted | common |
 
 Rules:
 - One decision per entry. Max 25 lines per entry.
 - The entry owns the WHY. Module and lib docs own the resulting rules.
-- Never edit an accepted entry's decision. Write a new ADR that supersedes it.
 - When superseded: delete the entry body, keep the index line, add a one-line reason.
-- Every accepted ADR has a block in docs/decisions-digest.md, written in the same Delta. A superseded ADR's block is replaced by the new ADR's block.
+- Every ADR has a scope. Global: it also has a block in docs/decisions-digest.md, written in the same Delta (a superseded ADR's block is replaced by the new ADR's block). Module: its rules live in docs/modules/<name>.md and there is no digest block. Classification rule: docs/chats/architecture.md, rule 12.
 
 ---
 
@@ -23,6 +23,7 @@ Rules:
 **Date:** YYYY-MM-DD
 **Closes:** Q-NNN (or "none")
 **Affects:** <modules/<name>.md, libs/<name>.md, constraints.md>
+**Scope:** global | module <name>
 
 **Context:** <2-4 lines: what problem forced the decision>
 
@@ -133,27 +134,27 @@ load can finish after the owner is gone.
 **Consequences:** conventions.md gets an "Ownership" section with these rules.
 **Revisit if:** profiling shows shared_ptr is a cost.
 
-+## ADR-004: Default containers
-+
-+**Status:** accepted
-+**Date:** 2026-11-13
-+**Closes:** none
-+**Affects:** modules/common.md (to be created)
-+
-+**Context:** std::map and std::unordered_map allocate per node and are slow. Games mostly look up and iterate.
-+
-+**Options considered:**
-+- STL containers only: no dependency, slow maps.
-+- Boost header-only parts: fast flat containers, big dependency tree.
-+- ankerl::unordered_dense or similar: small, one more library.
-+
-+**Decision:**
-+- STL by default. Instead of std::map and std::unordered_map use boost::unordered_flat_map or boost::container::flat_map (verify versions and header-only status).
-+- Boost is allowed only as separate header-only libraries.
-+- Containers are reached through aliases in common, one small header per container.
-+
-+**Why:** Lookup and iteration dominate; flat tables are compact and fast. std::flat_map is C++23, so C++20 needs a library.
-+
-+**Consequences:** common gets one header per container alias.
-+
-+**Revisit if:** the wasm size or build time of the Boost parts breaks the budget.
+## ADR-004: Default containers
+
+**Status:** accepted
+**Date:** 2026-11-13
+**Closes:** none
+**Affects:** modules/common.md (to be created)
+
+**Context:** std::map and std::unordered_map allocate per node and are slow. Games mostly look up and iterate.
+
+**Options considered:**
+- STL containers only: no dependency, slow maps.
+- Boost header-only parts: fast flat containers, big dependency tree.
+- ankerl::unordered_dense or similar: small, one more library.
+
+**Decision:**
+- STL by default. Instead of std::map and std::unordered_map use boost::unordered_flat_map or boost::container::flat_map (verify versions and header-only status).
+- Boost is allowed only as separate header-only libraries.
+- Containers are reached through aliases in common, one small header per container.
+
+**Why:** Lookup and iteration dominate; flat tables are compact and fast. std::flat_map is C++23, so C++20 needs a library.
+
+**Consequences:** common gets one header per container alias.
+
+**Revisit if:** the wasm size or build time of the Boost parts breaks the budget.

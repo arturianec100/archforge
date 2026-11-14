@@ -49,9 +49,8 @@ caused the change go together.
   header goes to the architecture chat), then run /prepare-stage <stage> <task ID>
   to redo that task.
 - **Task accepted** (after /implement, optional /revise, /review-task):
-  1. Commit code and tests. Message starts with the task ID.
-  2. Shrink the task in the stage file to one line: ID, title, hash of that commit
-     (section 4). Commit it with the message "<task ID>: mark done".
+  1. Shrink the task in the stage file to one line (section 4).
+  2. Commit code, tests and the stage file together. The message starts with the task ID.
   3. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
      (needs a decision), a task in the stage file (a defect to fix later: roadmap chat or
      /plan-stage) or is fixed at once. Do not leave them only in the chat.
@@ -94,14 +93,15 @@ Git is the version history. There are no version numbers and no archive.
 - After a task is started or done, do not rewrite it. If the plan was wrong,
   mark it dropped and add a new task with a new ID that says "replaces <ID>".
 - Each task has a status line: todo | done | dropped. When a task is done, shrink it to
-  one line: ID, title, commit hash. The full text remains in git history.
+  one line: `## <ID>: <title> [done]`. The full text remains in git history; find the work by
+  the task ID in commit messages (git log --grep). Commit hashes are not written in any
+  document, skill argument or script argument.
   This keeps the stage file under its limit.
-- A dropped task is shrunk the same way, with a one-line reason.
+- A dropped task is shrunk the same way: `## <ID>: <title> [dropped: <reason>]`.
 - When all tasks of a stage are done or dropped, /close-stage checks the stage's "Done when"
   (by running build and tests, and by what the human reports as "checked:"). If it holds, it
   deletes the stage file, updates the phase row in docs/roadmap/_INDEX.md and writes lessons
   into docs/libs. If it does not hold, nothing changes: the missing work becomes new tasks.
-- Stage files may be written many stages ahead. Each has "Checked against: <commit>".
 - Far stages may be coarse (title, goal, Done when, task titles). Fill "Read", "Touch",
   "Assumptions" when the stage becomes next.
 - Stage files may be written many stages ahead. The planning part holds no file paths,

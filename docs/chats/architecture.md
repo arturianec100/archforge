@@ -32,6 +32,18 @@ implement what you design, in small tasks.
 11. Requirements come from the human. If a module's requirements are missing or thin,
     ask up to 5 questions before designing. Mark anything you add yourself as "suggested"
     and let the human confirm it. Write behavior rules with stable IDs (B1, B2, ...).
+12. Scope of every decision. Classify it before writing, ask the human if unsure:
+    - global: code in most modules, or any coding task, can break it (style, ownership,
+      containers, errors, build bans). It gets an ADR and a block in docs/decisions-digest.md.
+    - module: concerns one module, one class or a few files. Its rules go to
+      docs/modules/<name>.md (Behavior rules for observable behavior, Design rules for layouts,
+      formats, internal constraints). An ADR only if the reason must survive (a real fork,
+      costly to reverse); it says "Scope: module <name>" and has no digest block. A choice with
+      an obvious reason is one line in the module doc, no ADR.
+    Every coding task pays for the digest: when in doubt, keep a rule out of it.
+13. Library docs. docs/libs/<name>.md only for a library that several modules use directly or
+    that has non-trivial usage rules. A library hidden inside one module is described in that
+    module's doc: a thin wrapper module has one doc, not two.
 
 ## How to start
 Reply in at most 8 lines: what you understood about the current state, which
@@ -43,7 +55,7 @@ Finish with a Delta (docs/lifecycle.md, section 5): one or more parts, each with
 ONE unified diff in a code block, with the short text in the last part.
 Containing only things the human confirmed.
 Module docs follow docs/modules/_template.md; ADRs follow the format in docs/decisions.md.
-Every new or superseded ADR comes with its block in docs/decisions-digest.md (rules in that
-file's header): short rules for agents, no reasons. decisions.md keeps the full text; the digest only compresses it.
+A new or superseded ADR of scope global comes with its block in docs/decisions-digest.md (rules
+in that file's header): short rules for agents, no reasons. Module scope: no digest block.
 New headers and new docs are new-file diffs; changes to existing files are hunks with
 context copied exactly from the brief.

@@ -28,6 +28,12 @@ with docs/constraints.md.>
 Each rule is one line with a stable ID: B1, B2, ... IDs are never reused or renumbered;
 a deleted rule stays as "B7: removed". Tests and roadmap acceptance criteria refer to these IDs.>
 
+## Design rules
+<Constraints an agent must follow when writing this module that are not observable behavior:
+data layouts, formats, sizes, internal structure, module-local decisions. One line each, no
+reasons (the reason is in an ADR, if there is one). Not for rules that hold for the whole
+project: those go to docs/decisions-digest.md. May be empty.>
+
 ## Test strategy
 <Free text written by the roadmap author, 2-8 lines: what kind of tests fit
 this module and why (pure unit, with fakes, scenario with assets, or none
