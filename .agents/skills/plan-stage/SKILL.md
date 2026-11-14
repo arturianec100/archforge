@@ -13,7 +13,7 @@ The scope is a phase, a part of a phase, or a topic. If it is empty, take the fi
 Read once: docs/roadmap/_INDEX.md, docs/roadmap/_GLOBAL_ROADMAP.md, docs/chats/roadmap.md
 (its Rules apply to you; ignore its "How to start" and "Output"), docs/roadmap/_template.md,
 docs/decisions-digest.md, docs/constraints.md, docs/modules/README.md, docs/open-questions.md,
-STATE.md, and the module doc of every module the scope touches.
+and the module doc of every module the scope touches.
 Never read docs/decisions.md. Read an existing stage file only if the scope continues it.
 
 Rules:

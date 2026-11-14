@@ -14,7 +14,6 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | File | Limit | Reader | Content |
 |---|---|---|---|
 | AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
-| STATE.md | 80 lines, soft | human, chats | what is true now: done, next, known problems |
 | docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap versioning; Delta format |
 | docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
 | docs/conventions.md | 80 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
@@ -42,7 +41,7 @@ Go from top to bottom. Stop at the first "yes".
 1. Every coding task needs it (build command, code rule)?       -> AGENTS.md or conventions.md
 2. It is the format of an agent's report?                       -> reports.md
 3. It is a rule about who updates which document and when?      -> lifecycle.md
-4. It is true today and will change after the next task?        -> STATE.md
+4. It is which phase of the global roadmap is done or next to detail? -> docs/roadmap/_INDEX.md
 5. It is an external limit we cannot choose (budget, platform)? -> constraints.md
 6. It is a choice between options and the choice is made?       -> decisions.md
 7. The choice is not made, or the option is a "candidate"?      -> open-questions.md
@@ -52,7 +51,6 @@ Go from top to bottom. Stop at the first "yes".
 11. It explains why or for whom?                                 -> vision.md
 12. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
 13. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
-14. It is which phase of the global roadmap is done or next to detail? -> docs/roadmap/_INDEX.md
 
 ## If it fits two places
 
@@ -80,8 +78,9 @@ question (Q-NNN in open-questions.md)
   When superseded, delete the entry body. Keep only its index line and a
   one-line reason. Git has the old text.
 - decisions.md starts with an index table: ID | title | status | modules.
-- STATE.md holds only the present. Overwrite it, do not append history.
-- A finished roadmap stage file is deleted; STATE.md gets one line about it.
+- A finished roadmap stage file is deleted by /close-stage; its phase row in
+  docs/roadmap/_INDEX.md gets a note. There is no file for "the current state":
+  it is the git log, the open tasks in stage files and _INDEX.md.
 
 ## Skills
 
@@ -114,7 +113,7 @@ Rules:
 - A skill does not have to be about code or roadmap: it may be a docs task,
   a review, or a revision of the last result.
 
-Existing skills: implement, write-tests, fix-build, review-task, revise, plan-stage, prepare-stage, update-state.
+Existing skills: implement, write-tests, fix-build, review-task, revise, plan-stage, prepare-stage, close-stage.
 
 ## Context for agents
 

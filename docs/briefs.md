@@ -49,8 +49,8 @@ For tasks the human chooses to delegate (responsible work).
 4. Check: git status shows only files from "Touch". Read git diff. Build and run
    the tests yourself. If something fails, paste the output into the same chat and
    ask for corrected complete files.
-5. Then the normal acceptance steps (docs/lifecycle.md, section 2). In STATE.md and
-   the commit use your real Build/Tests results, not the chat's.
+5. Then the normal acceptance steps (docs/lifecycle.md, section 2). In the commit
+   message use your real Build/Tests results, not the chat's.
 - Tests for a task go through a separate write-tests pack. Its pack has no .cpp
   files unless the task's "Read" lists them, so tests stay derived from the specification.
 - After a chat's answer, the original pack is not reused. Rebuild it: files may have changed.

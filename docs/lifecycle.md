@@ -2,8 +2,8 @@
 
 Soft limit: 150 lines. Readers: human and chats.
 Principle: a document is updated in the same commit as the change that made it
-wrong. If that is not possible, the open debt is written to STATE.md
-("Known problems") in that commit.
+wrong. If that is not possible, the open debt is written in that commit as a
+question (Q-NNN) or as a task in a stage file.
 
 ## 1. Who writes what
 
@@ -24,8 +24,9 @@ touched by an agent unless the task lists them.
 | libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
 | roadmap/<stage>.md, planning part of tasks | roadmap chat, or /plan-stage (agent), human reads the diff | see section 4 |
 | roadmap/<stage>.md, "Prepared" fields | /prepare-stage (agent), human reads the diff | once per stage, when the stage becomes next (section 2) |
-| roadmap/_INDEX.md | human sets "Candidates"; /plan-stage or roadmap chat when planning; human when a stage finishes | see sections 2 and 4 |
-| STATE.md | /update-state (agent), or the human | after every accepted task (see section 2) |
+| roadmap/<stage>.md, a done task shrunk to one line | human | when the task is accepted (section 2) |
+| roadmap/<stage>.md, deleting a finished stage | /close-stage (agent), human reads the diff | when the stage's "Done when" holds (section 4) |
+| roadmap/_INDEX.md | human sets "Candidates"; /plan-stage or roadmap chat when planning; /close-stage when a stage finishes | see sections 2 and 4 |
 | sh/*, docs/briefs.md | human | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
 
@@ -43,16 +44,17 @@ caused the change go together.
   2. Run /prepare-stage <stage>. Read the diff: paths exist, "Touch" is minimal,
      the report's skipped tasks and questions are handled (a skipped task goes back to
      the roadmap chat or the architecture chat).
-  3. Commit the stage file. Update "Active stage" in STATE.md.
+  3. Commit the stage file.
 - **Task stopped on a false Assumption or a missing file**: fix the cause (a missing
   header goes to the architecture chat), then run /prepare-stage <stage> <task ID>
   to redo that task.
 - **Task accepted** (after /implement, optional /revise, /review-task):
   1. Commit code and tests. Message starts with the task ID.
-  2. Mark the task done in the stage file (section 4).
-  3. Run /update-state <task ID> <commit hash>, read the diff, commit.
-  4. If the report's "Problems" or "Questions" are not empty, each one becomes
-     a line in STATE.md "Known problems" or a Q-NNN. Do not leave them only in the chat.
+  2. Shrink the task in the stage file to one line: ID, title, hash of that commit
+     (section 4). Commit it with the message "<task ID>: mark done".
+  3. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
+     (needs a decision), a task in the stage file (a defect to fix later: roadmap chat or
+     /plan-stage) or is fixed at once. Do not leave them only in the chat.
 - **Fork found** (agent report, review, or chat): add Q-NNN. Do not decide it in a task.
 - **Q decided**: write ADR-NNN ("Closes: Q-NNN"), delete the Q entry, then update
   every document listed in the ADR's "Affects" in the same commit. If the ADR
@@ -63,7 +65,10 @@ caused the change go together.
   If the choice changed status, update its ADR or Q.
 - **Submodule moved**: the same commit updates "Pinned" in libs/<name>.md.
 - **Build commands changed**: the same commit updates AGENTS.md "Commands".
-- **Stage finished**: section 4.
+- **Stage finished**: all tasks closed. Run /close-stage <stage> [checked: ...] [lessons: ...]
+  [phase done] and read the diff. Its Questions go to the human: the rest of the phase goes to
+  "Candidates" in docs/roadmap/_INDEX.md, lessons for constraints, modules or ADRs go to the
+  architecture chat. Commit. Details: section 4.
 - **Chat ended with decisions**: the chat gives a Delta (section 5); the human applies it.
 
 ## 3. Module contracts
@@ -92,10 +97,10 @@ Git is the version history. There are no version numbers and no archive.
   one line: ID, title, commit hash. The full text remains in git history.
   This keeps the stage file under its limit.
 - A dropped task is shrunk the same way, with a one-line reason.
-- When all tasks of a stage are done: check the stage's "Done when". If it holds,
-  delete the stage file, add one line to STATE.md, update the phase row in
-  docs/roadmap/_INDEX.md (status, Stages, Note), and write any lasting lessons
-  into the right document (constraints, libs, modules).
+- When all tasks of a stage are done or dropped, /close-stage checks the stage's "Done when"
+  (by running build and tests, and by what the human reports as "checked:"). If it holds, it
+  deletes the stage file, updates the phase row in docs/roadmap/_INDEX.md and writes lessons
+  into docs/libs. If it does not hold, nothing changes: the missing work becomes new tasks.
 - Stage files may be written many stages ahead. Each has "Checked against: <commit>".
 - Far stages may be coarse (title, goal, Done when, task titles). Fill "Read", "Touch",
   "Assumptions" when the stage becomes next.
@@ -153,14 +158,12 @@ never from the transcript of the previous chat.
 
 ## 6. Keeping documents from rotting
 
-- STATE.md has an "Updated" date. If it is older than the last accepted task,
-  it is stale: fix it before starting anything new.
 - libs/<name>.md has "Verified". A lib doc that is "unverified" or older than
   the last submodule move must not be given to an agent without a note.
 - Contradiction rule: if two documents disagree, the owner by README order
   wins (the first matching rule in "Where to put information"). Fix the loser.
-- Every agent "Questions" and "Problems" line must end in a file (STATE.md or a Q).
-  A question that lives only in a chat transcript is lost.
+- Every agent "Questions" and "Problems" line must end in a file (a Q-NNN or a task in a
+  stage file). A question that lives only in a chat transcript is lost.
 - Review of docs at the end of each stage (10 minutes): line limits, links, IDs
   that point to deleted entries, "Pinned" versus the real submodule commit.
   Checks that a script can do are listed in the dependency/checks document (doc 6 of the plan).

@@ -8,7 +8,6 @@ docs/open-questions.md
 docs/modules/README.md
 ?docs/modules/@.md
 ?docs/libs/@.md
-STATE.md
 ?docs/modules/_template.md
 docs/libs/_template.md
 docs/lifecycle.md

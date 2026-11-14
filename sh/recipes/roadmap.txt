@@ -11,7 +11,6 @@ docs/roadmap/_INDEX.md
 ?docs/libs/@.md
 ?docs/roadmap/@.md
 @stage-index
-STATE.md
 AGENTS.md
 .agents/skills/implement/SKILL.md
 .agents/skills/write-tests/SKILL.md

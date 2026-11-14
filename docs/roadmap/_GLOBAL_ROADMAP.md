@@ -52,21 +52,19 @@ Phases are ordered by dependency, not strictly sequential — see §4 for what c
 
 ### Phase 0 — Foundation & Harness
 **Goal:** a reproducible build and an AI-friendly development loop before any engine code.
-- Repository layout (`engine/`, `tools/`, `editor/`, `games/`, `third_party/`, `tests/`).
+- Repository layout (`engine/`, `tools/`, `editor/`, `thirdparty/`, `tests/`).
 - CMake + presets for: Linux GCC 14, Linux Clang 19, Emscripten (debug/release); C++20 baseline.
 - Dependency management for Diligent, Jolt, SDL3, SDL_mixer, EnTT, RmlUI, reflect, cgltf/tinygltf,
   meshoptimizer (pinned versions).
 - Unit test framework, sanitizer builds (ASan/UBSan), headless WASM test run (node/browser).
 - CI: build matrix + tests + WASM size report per commit.
-- `AGENTS.md`, coding conventions, header/contract-comment template, sprint/task template,
-  "definition of done" for a task.
 - Formatting / static analysis (clang-format, clang-tidy).
 
 **Exit:** `hello` app + sample test pass on all three toolchains in CI.
 
 ### Phase 1 — Core Runtime & Platform
 **Goal:** engine kernel everything else links against.
-- Core utilities: logging, assertions/contracts, error handling (`expected`-style), IDs/handles,
+- Core utilities: logging, assertions/contracts, error handling (`expected`-style and exceptions), IDs/handles,
   string hashing, small containers, allocators where needed.
 - Math library (vectors, quaternions, matrices, transforms; SIMD-friendly layout).
 - Time, frame clock, fixed-timestep driver.
