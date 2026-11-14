@@ -23,9 +23,12 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library |
 | docs/roadmap/<stage>.md | 300 lines, hard | agent and human | tasks of one stage |
+| docs/roadmap/_INDEX.md | 60 lines, soft | human, chats, /plan-stage | status of the global roadmap phases, last stage ID, candidates for detailing |
+| docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats, /plan-stage | phases of the whole path to Game 1 and their dependencies (no status) |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
 | docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
+| docs/decisions-digest.md | 100 lines, hard | agent via "Read", chats | accepted decisions as one-line rules ("use A, not B"); projection of decisions.md |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, review) |
 
@@ -49,6 +52,7 @@ Go from top to bottom. Stop at the first "yes".
 11. It explains why or for whom?                                 -> vision.md
 12. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
 13. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
+14. It is which phase of the global roadmap is done or next to detail? -> docs/roadmap/_INDEX.md
 
 ## If it fits two places
 
@@ -57,6 +61,9 @@ Go from top to bottom. Stop at the first "yes".
 - ADR owns the WHY (options, reasons). The module or lib doc owns the WHAT
   (the resulting contract or usage rule). Do not repeat the why in modules
   and do not repeat the contract in ADRs.
+- One allowed copy: docs/decisions-digest.md keeps one-line rules of accepted ADRs, so that agents
+  need not read decisions.md. It is a projection written in the same Delta as the ADR.
+  If it differs from the ADR, the ADR wins; fix the digest.
 - Example: "no threads in single-threaded games" fits a decision and a
   constraint. Rule 3 comes first, so it lives in constraints.md and an ADR may link to it.
 - If a file stays unclear without the copied text, it was cut badly. Re-cut it.
@@ -65,7 +72,7 @@ Go from top to bottom. Stop at the first "yes".
 
 question (Q-NNN in open-questions.md)
   -> decision (ADR-NNN in decisions.md; the Q entry is deleted, ADR says "closes Q-NNN")
-  -> affected modules/ and libs/ docs are updated in the same task.
+  -> affected modules/ and libs/ docs and the ADR's block in decisions-digest.md are updated in the same task.
 
 ## Statuses
 
@@ -107,7 +114,7 @@ Rules:
 - A skill does not have to be about code or roadmap: it may be a docs task,
   a review, or a revision of the last result.
 
-Existing skills: implement, write-tests, fix-build, review-task, revise, prepare-stage, update-state.
+Existing skills: implement, write-tests, fix-build, review-task, revise, plan-stage, prepare-stage, update-state.
 
 ## Context for agents
 
@@ -127,6 +134,8 @@ Order of context (stable first):
 Rules:
 - Prefer headers to .cpp. Put a .cpp in "Read" only if the task changes it.
 - A task text is at most 40 lines.
+- Agents never read docs/decisions.md (long, written for the architecture chat). Accepted decisions
+  reach them through docs/decisions-digest.md, which /prepare-stage puts into "Read" of code and tests tasks.
 - Budget for "Read" content: target 15k tokens, hard cap 25k. These numbers are
   guesses, to be calibrated (see Q-001).
 - Estimates: 1 line of markdown ~ 12 tokens; a 200-line header ~ 2.5k tokens.

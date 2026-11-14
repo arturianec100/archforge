@@ -36,8 +36,14 @@ implement what you design, in small tasks.
 ## How to start
 Reply in at most 8 lines: what you understood about the current state, which
 open questions look relevant, and ask which topic to work on. Do not start designing yet.
+If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-Finish with a Delta block (docs/lifecycle.md, section 5), containing only things
-the human confirmed. Module docs follow docs/modules/_template.md; ADRs follow
-the format in docs/decisions.md. Headers are given as complete files.
+Finish with a Delta (docs/lifecycle.md, section 5): one or more parts, each with
+ONE unified diff in a code block, with the short text in the last part.
+Containing only things the human confirmed.
+Module docs follow docs/modules/_template.md; ADRs follow the format in docs/decisions.md.
+Every new or superseded ADR comes with its block in docs/decisions-digest.md (rules in that
+file's header): short rules for agents, no reasons. decisions.md keeps the full text; the digest only compresses it.
+New headers and new docs are new-file diffs; changes to existing files are hunks with
+context copied exactly from the brief.

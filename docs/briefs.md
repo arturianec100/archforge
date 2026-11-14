@@ -10,7 +10,8 @@ between sessions; the brief rebuilds the context from files.
   that says which files a chat type gets. Change them there.
 - Order inside a brief: role prompt, stable documents, changing documents, task or diff last.
 - A chat gets files, never the transcript of an older chat. What a chat decided
-  reaches the next chat through a committed Delta (docs/lifecycle.md, section 5).
+  reaches the next chat through a committed Delta (a unified diff, docs/lifecycle.md,
+  section 5), applied with `wl-paste | sh/apply-delta.sh`.
 - Budget: the script warns above 20k tokens (BRIEF_BUDGET overrides). Above the budget:
   pass fewer names, or split the work. Do not paste more.
 
@@ -33,6 +34,7 @@ Sizes per file and the total are printed to stderr.
 - Estimate = characters / 4. Code and non-English text cost more.
 - When decisions.md exceeds ~8k tokens, add a script mode that prints the index table
   plus only the entries whose "Affects" mention the named modules.
+  (The roadmap chat and the agents already read docs/decisions-digest.md instead of decisions.md.)
 
 ## Delegated tasks (strong browser chat instead of the agent)
 For tasks the human chooses to delegate (responsible work).

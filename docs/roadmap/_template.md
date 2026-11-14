@@ -6,7 +6,7 @@ Max 300 lines. Goal of the stage in 1-3 lines.
 
 **Rules:**
 - A task has two parts. The planning part is written by the roadmap chat.
-  The "Prepared" part is filled by /prepare-task right before the task starts.
+  The "Prepared" part is filled by /prepare-stage right before the task starts.
 - The planning part contains no file paths.
 - Done and dropped tasks are shrunk to one line: ID, title, commit hash or reason.
 - A task whose Prepared fields are "TODO" is not ready to run.

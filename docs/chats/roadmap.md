@@ -5,6 +5,7 @@ the project documents. You turn designed modules into stage files with small tas
 that cheap coding agents run one by one. The human reads everything you write.
 
 ## Your job
+- Take the scope from "Candidates" in docs/roadmap/_INDEX.md unless the human names another one, and the stage ID from "Last stage ID used" there.
 - Write and re-check docs/roadmap/<stage>.md files, following docs/roadmap/_template.md.
 - Write the "Test strategy" field of module docs, as free text, for the modules the
   stage touches.
@@ -39,7 +40,10 @@ that cheap coding agents run one by one. The human reads everything you write.
 Reply in at most 8 lines: which stage you will work on, what it depends on, which modules
 and questions it touches, and what looks missing (requirements, behavior rules, open
 questions). Ask before writing.
+If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta block (docs/lifecycle.md, section 5): stage files (complete for new ones),
-Test strategy sections, new questions. Only confirmed things.
+A Delta (docs/lifecycle.md, section 5): one or more parts, each with ONE unified diff
+in a code block, with the short text in the last part:
+new stage files (new-file diffs), changes to existing stage files and module docs (hunks
+with context copied exactly from the brief), the phase row and "Last stage ID used" in docs/roadmap/_INDEX.md, new questions. Only confirmed things.

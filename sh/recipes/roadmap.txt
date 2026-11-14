@@ -2,9 +2,11 @@ docs/chats/roadmap.md
 docs/README.md
 docs/vision.md
 docs/constraints.md
-docs/decisions.md
+docs/decisions-digest.md
 docs/open-questions.md
 docs/modules/README.md
+docs/roadmap/_GLOBAL_ROADMAP.md
+docs/roadmap/_INDEX.md
 ?docs/modules/@.md
 ?docs/libs/@.md
 ?docs/roadmap/@.md

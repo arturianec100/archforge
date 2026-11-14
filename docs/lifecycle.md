@@ -18,11 +18,13 @@ touched by an agent unless the task lists them.
 | vision.md | human | rarely; goals changed |
 | open-questions.md | anyone adds, human closes | add when a fork is found; close by writing an ADR |
 | decisions.md | architecture chat drafts, human accepts | when a Q is decided |
+| decisions-digest.md | architecture chat, in the same Delta as the ADR | when an ADR is accepted or superseded (section 2) |
 | modules/README.md | architecture chat | a module is added, renamed, or changes status |
 | modules/<name>.md | architecture chat; an agent only if a task lists it in "Touch" | when the contract changes (see section 3) |
 | libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
-| roadmap/<stage>.md, planning part of tasks | roadmap chat | see section 4 |
+| roadmap/<stage>.md, planning part of tasks | roadmap chat, or /plan-stage (agent), human reads the diff | see section 4 |
 | roadmap/<stage>.md, "Prepared" fields | /prepare-stage (agent), human reads the diff | once per stage, when the stage becomes next (section 2) |
+| roadmap/_INDEX.md | human sets "Candidates"; /plan-stage or roadmap chat when planning; human when a stage finishes | see sections 2 and 4 |
 | STATE.md | /update-state (agent), or the human | after every accepted task (see section 2) |
 | sh/*, docs/briefs.md | human | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
@@ -32,6 +34,10 @@ touched by an agent unless the task lists them.
 Use this as a checklist. "Same commit" means the documents and the code that
 caused the change go together.
 
+- **Next stage to detail**: the human sets the order in "Candidates" of docs/roadmap/_INDEX.md,
+  or names the scope in the command. Run /plan-stage [scope] (or use the roadmap chat) and read
+  the diff: no hidden decisions, new Qs are handled, a stopped run goes to the architecture chat.
+  Commit. Then "Stage about to start" below.
 - **Stage about to start**:
   1. Check that the stage's "Depends on" (other stages, ADRs, Qs) are done or closed.
   2. Run /prepare-stage <stage>. Read the diff: paths exist, "Touch" is minimal,
@@ -51,6 +57,7 @@ caused the change go together.
 - **Q decided**: write ADR-NNN ("Closes: Q-NNN"), delete the Q entry, then update
   every document listed in the ADR's "Affects" in the same commit. If the ADR
   changes a limit, update constraints.md. If it changes a contract, see section 3.
+  Also write its block in decisions-digest.md (replace the block of a superseded ADR).
 - **Module contract changed**: see section 3.
 - **Library spike finished**: update libs/<name>.md (Pinned, Verified, pitfalls).
   If the choice changed status, update its ADR or Q.
@@ -86,7 +93,8 @@ Git is the version history. There are no version numbers and no archive.
   This keeps the stage file under its limit.
 - A dropped task is shrunk the same way, with a one-line reason.
 - When all tasks of a stage are done: check the stage's "Done when". If it holds,
-  delete the stage file, add one line to STATE.md, and write any lasting lessons
+  delete the stage file, add one line to STATE.md, update the phase row in
+  docs/roadmap/_INDEX.md (status, Stages, Note), and write any lasting lessons
   into the right document (constraints, libs, modules).
 - Stage files may be written many stages ahead. Each has "Checked against: <commit>".
 - Far stages may be coarse (title, goal, Done when, task titles). Fill "Read", "Touch",
@@ -104,26 +112,44 @@ Git is the version history. There are no version numbers and no archive.
 A chat has no memory between sessions. Everything that must survive is written
 to files. A Delta is the way a chat hands its results to the human.
 
-A chat ends its work (or the human asks for it) with a Delta block:
+A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
+backticks) holding a unified diff, which the human applies with `wl-paste | sh/apply-delta.sh`.
+The last part also has a short text: topic, "New questions" (titles only), "Not decided"
+(one line each).
 
-    Delta for <chat topic>, YYYY-MM-DD
-    1. File: <path>   Action: create | replace section | delete section | delete file
-       Where: <section heading or ID>
-       Text: <the new text, complete>
-    2. ...
-    New questions: <Q-NNN titles, or "none">
-    Not decided: <one line each, or "none">
+Parts:
+- Default size of a part: 150 changed lines. The human may tell the chat a smaller output limit
+  at the start of the session; then the chat uses it.
+- Parts are numbered "Delta part N of M" and are applied in order, on the working tree, with no
+  commit between them. The context of part N+1 must take parts 1..N into account.
+- Keep one file in one part. A new file larger than a part is split: the first part creates
+  it, the next parts add lines after the last lines of the previous part.
+- If a part fails to apply, the earlier parts stay applied. The human pastes the error into the
+  same chat, and the chat resends only the failed part, corrected.
 
-Rules:
-- A Delta lists only what changed. It never repeats whole files, except new ones.
-- Every item names an exact file and section. "Update the docs" is not an item.
-- A Delta contains only things the human confirmed in the chat. Anything
-  undecided goes to "New questions" or "Not decided".
-- The human applies the Delta, reads the diff (git diff), then commits.
-  Commit message: "docs: <topic>" plus the IDs involved.
-- A Delta is max 40 lines. If it is longer, the chat did too much in one session.
-- Next chat gets context from files (see the brief recipes), never from the
-  previous chat's transcript.
+Diff rules for chats:
+- Standard `git diff` format: `diff --git a/<path> b/<path>`, then `---` / `+++` lines, then
+  hunks starting with `@@`. Paths are relative to the repository root.
+- New file: `new file mode 100644`, `--- /dev/null`, `+++ b/<path>`, all lines start with `+`.
+  Deleted file: `deleted file mode 100644`, `--- a/<path>`, `+++ /dev/null`, all lines start with `-`.
+- Each hunk has at least 3 lines of context before and after, copied exactly from the file in
+  the brief (or from an earlier part of this Delta). Never invent context. If the needed
+  text is not available, say so and ask.
+- Line numbers in `@@` may be approximate; the human's tool ignores the counts.
+- Keep trailing double spaces of markdown lines as they are in the file.
+- Changes of existing files are hunks, not full files. Full text only for new files.
+- Only confirmed things go into the diff. Undecided things go to "New questions" or "Not decided".
+- The diff touches only docs and headers that the chat is responsible for.
+
+Commits:
+- Applying a part does not require a commit. The working tree accumulates changes,
+  and `git diff` shows all of them.
+- The human commits when a topic is finished and its diff is read: one commit per topic,
+  message "docs: <topic>" plus the IDs involved.
+
+If a Delta is over about 400 changed lines in total, the chat did too much in one session:
+next time split the topic. The next chat gets context from files (see docs/briefs.md),
+never from the transcript of the previous chat.
 
 ## 6. Keeping documents from rotting
 

@@ -3,6 +3,7 @@ docs/README.md
 docs/vision.md
 docs/constraints.md
 docs/decisions.md
+docs/decisions-digest.md
 docs/open-questions.md
 docs/modules/README.md
 ?docs/modules/@.md

@@ -25,9 +25,11 @@ runs it and pastes the results.
 ## How to start
 Reply in at most 8 lines: the question, the plan (steps, what is measured), what
 you need from the human. Wait for confirmation.
+If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta block (docs/lifecycle.md, section 5):
+A Delta (docs/lifecycle.md, section 5): one or more parts, each with ONE unified diff
+in a code block, with the short text in the last part:
 - docs/libs/<name>.md following docs/libs/_template.md: Pinned, minimal example
   that compiled, pitfalls found, Verified with date and what was actually checked;
   everything else stays "unverified".

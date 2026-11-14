@@ -10,9 +10,10 @@ Words after it, if any, are task IDs: prepare only those tasks, and overwrite th
 fields even if already filled. Without task IDs, prepare only tasks whose Prepared fields are "TODO".
 This is the only skill that may search the repository (git ls-files, grep, headers).
 
-Read once, for the whole stage: the stage file, docs/conventions.md, docs/modules/README.md,
-the module doc of every module the tasks name, the lib doc of every library they use, and the
-public headers (.h) you need. Prefer headers to .cpp. Read a .cpp only if a task changes it.
+Read once, for the whole stage: the stage file, docs/conventions.md, docs/decisions-digest.md,
+docs/modules/README.md, the module doc of every module the tasks name, the lib doc of every
+library they use, and the public headers (.h) you need. Prefer headers to .cpp. Read a .cpp
+only if a task changes it.
 
 Rules:
 1. Change only the four fields under "Prepared" of tasks in this stage file: Read, Touch,
@@ -33,7 +34,7 @@ Rules:
 7. Touch is minimal. Add docs/modules/<name>.md to Touch only if the task changes a public
    header or an observable behavior. Never add build files unless the task says so.
 8. If the task is a tests task (its title or Goal says so): Read holds the module doc, the
-   public headers and the fakes; no .cpp files. Touch holds only test files.
+   digest, the public headers and the fakes; no .cpp files. Touch holds only test files.
 9. Budget per task: Read content 15k tokens, hard cap 25k (wc -c, chars / 4). For a file that
    an earlier task creates, estimate by the module doc; write "verify size" in Assumptions.
    The task text with Prepared is at most 40 lines.
@@ -48,6 +49,8 @@ Rules:
     roadmap chat); you cannot tell where tests live and the conventions do not say.
     A task that depends on a task of this stage that is not done is NOT a reason to skip it.
     If the task was named by ID and had filled fields, keep the old values and report the reason.
+13. Add docs/decisions-digest.md to Read of every task that writes code or tests; it counts toward
+    the budget. Never add docs/decisions.md.
 
 Report as the Task report in docs/reports.md. Build and Tests are "n/a".
 Under "Acceptance" write one entry per task: <ID> prepared | skipped, with a one-line reason
