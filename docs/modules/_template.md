@@ -34,6 +34,11 @@ data layouts, formats, sizes, internal structure, module-local decisions. One li
 reasons (the reason is in an ADR, if there is one). Not for rules that hold for the whole
 project: those go to docs/decisions-digest.md. May be empty.>
 
+## User messages
+<Optional. Only for a module that can end in an error the player should understand. List the functions
+that build player-facing texts (ADR-005): name, arguments, one example text. Delete the section
+if the module has none.>
+
 ## Test strategy
 <Free text written by the roadmap author, 2-8 lines: what kind of tests fit
 this module and why (pure unit, with fakes, scenario with assets, or none

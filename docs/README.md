@@ -16,7 +16,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
 | docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap versioning; Delta format |
 | docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
-| docs/conventions.md | 80 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
+| docs/conventions.md | 110 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
 | docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, status, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |

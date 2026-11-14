@@ -13,5 +13,7 @@ Line format: `name | purpose (one short phrase) | status | depends on`
 
 | name | purpose | status | depends on |
 |---|---|---|---|
-| common | basic types, ids, containers aliases | planned | none |
-| logging | creates all loggers and sinks | planned | common, spdlog |
+| common | runtime handles, container aliases, expected alias | planned | none |
+| clock | current time, with a fake clock for tests | planned | common |
+| logging | loggers, sinks, contract check | planned | common, spdlog |
+| resources | AssetId and asset references | planned | common, clock, logging |

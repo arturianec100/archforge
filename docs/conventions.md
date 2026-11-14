@@ -1,6 +1,6 @@
 # Conventions
 
-Hard limit: 80 lines. C++ style for all engine and game code. Read before writing code.
+Hard limit: 110 lines. C++ style for all engine and game code. Read before writing code.
 Not covered yet (ask, do not invent): smart pointers and ownership style, logging API, containers.
 
 ## Names
@@ -59,28 +59,27 @@ struct Settings {
 };
 ```
 
-## Errors: choose by how likely the failure is
-1. Likely in normal work (bad user input): return `result<T, E>`.
-   `E` is an enum class. `result` has the interface of `std::expected`; the
-   implementation is not chosen (a polyfill is allowed). Do not wrap everything in it.
-   Exception to the rule: in the vfs module, a missing file is a normal outcome, so the
-   check is a separate query `fileExists(path)`. Every other file error throws.
-   Reading a file that does not exist throws too.
-2. Rare, should not happen in a correct program, or an error from vfs (corrupt data, broken invariant of a whole
-   subsystem, any file error except a missing file checked through fileExists) (corrupt data, broken invariant of a
-   whole subsystem): throw an exception derived from `std::runtime_error`.
-   Never throw in per-frame code. Whether exceptions are enabled in the web build: Q-010.
-3. Programmer mistake (bad argument, null pointer, out of range) in cheap hot code such as math:
-   `check(condition, "message", fallback)`. If the condition is false, it logs the message and
-   returns `fallback` from the enclosing function (`check(condition, "message")` in a void function).
-   It never aborts. In release the check is removed and the function continues with no protection
-   (assumed: fast but unsafe; the alternative is to keep the early return in release).
-   The macro name `check` is a placeholder.
-4. A function states in its header comment which of 1-3 it uses.
+## Errors (ADR-005)
+No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure:
+1. Outside data failed (file, user input, parsed data): return `std::optional<T>` if the reason
+   does not matter, `expected<T, E>` if it does. `E` is an enum class of the module (a module may
+   have several). Use `expected` only in modules that work with outside data, up to their border
+   with gameplay code. Do not spread it further.
+2. Bad input the caller cannot know beforehand (stale Handle, index from data): return empty
+   (optional, nullptr, false). This is not a violation. The module doc says what is returned.
+3. The caller broke a documented guarantee (null pointer, out of range): `check(condition,
+   "message", fallback)`. If the condition is false: in debug it logs in detail and returns
+   `fallback` from the enclosing function (`check(condition, "message")` in a void function);
+   in release it crashes. Release desktop: file:line to the log, a message for the player.
+   Release wasm: silent crash, the message string is not compiled in.
+   `check` lives in the logging module. Its name and form (macro or function) are a placeholder.
+4. A message for the player is built by a function of the module (its own template per
+   function, arguments are plain values). The module doc lists them under "User messages".
+5. A function states in its header comment which of 1-3 it uses.
 
 ```cpp
-result<int, ParseStatus> parsePositive(std::string_view text);   // 1: bad input is normal
-Config loadConfig(const Path& path);                             // 2: throws ConfigError
+expected<int, ParseStatus> parsePositive(std::string_view text); // 1: reason matters
+std::optional<Mesh> findMesh(MeshHandle handle) const;           // 2: stale handle gives empty
 float safeDivide(float a, float b);                              // 3: check(b != 0, "divide by zero", 0.0f)
 ```
 
@@ -94,3 +93,4 @@ float safeDivide(float a, float b);                              // 3: check(b !
 - A type from a newer standard (`expected`, `span`, ...) is used through an alias in our own
   namespace that resolves to the final type: the stdlib type or a polyfill. Code never names
   `std::expected` directly, only the alias. Add an alias only when a task says so.
+- `expected` is the alias of `tl::expected`, in common (verify: header-only, works without exceptions).

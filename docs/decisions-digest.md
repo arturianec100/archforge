@@ -26,7 +26,7 @@ Rules for the architecture chat:
 - Write std:: pointer types directly, no aliases. Do not write an own or intrusive smart pointer.
 - Third-party pointer types stay inside the module that uses them.
 - Wrap a C library resource in std::unique_ptr with a custom deleter.
-- Asset ownership: see modules/assets.md.
+- Asset ownership: see modules/resources.md.
 
 ## ADR-004 Default containers [common]
 - Use STL containers by default.
@@ -34,3 +34,11 @@ Rules for the architecture chat:
   boost::container::flat_map (verify versions and header-only status).
 - Use Boost only as separate header-only libraries.
 - Reach containers through aliases in common, one small header per container.
+
+## ADR-005 Error handling [all]
+- Do not use exceptions: no throw, no try/catch. Build with -fno-exceptions.
+- Failed outside data: return std::optional (value or empty), or `expected` (alias from common,
+  tl::expected, verify) when the reason matters. Use `expected` only in modules that work with outside data.
+- The error type of `expected` is an enum class of the module. No one global error enum.
+- Input the caller cannot know beforehand (stale Handle, index from data): return empty, not a violation.
+- Broken guarantee of the caller: contract check `check` from logging (name is a placeholder). Debug logs and returns a safe value, release crashes.

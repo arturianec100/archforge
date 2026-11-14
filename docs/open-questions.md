@@ -90,14 +90,6 @@ autoplay rules (verify)
 targets work on the reference device (verify); constraints.md allows adding it before the first game  
 **Leaning:** Highway (unverified)
 
-### Q-010: Are C++ exceptions allowed in the web build?
-**Asked:** 2026-11-12  
-**Blocks:** docs/conventions.md (errors, rule 2), every module that throws, the vfs error rule  
-**Options:** no exceptions in web (-fno-exceptions) / -fwasm-exceptions / legacy -fexceptions  
-**How to decide:** build one sample with each flag; compare wasm size (brotli) and speed on the
-reference device; check browser support of wasm exceptions (verify)  
-**Leaning:** none
-
 ### Q-011: Build with -fno-rtti?
 **Asked:** 2026-11-12  
 **Blocks:** docs/conventions.md (RTTI), library choices  
@@ -114,3 +106,17 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 **How to decide:** write one real class both ways; compare error messages, compile time, and how
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
+
+### Q-014: How does the resources module know which AssetIds are used in the project?
+**Asked:** 2026-11-14  
+**Blocks:** the resources header, rule B3 of modules/resources.md  
+**Options:** scan asset metadata through the VFS at start / keep an index file / the caller passes the set  
+**How to decide:** the engine must do it without the editor; compare startup cost of a scan on the reference device (verify) with the cost of keeping an index consistent  
+**Leaning:** none
+
+### Q-015: What happens to a skipped scene reference (wrong asset type) at save?
+**Asked:** 2026-11-14  
+**Blocks:** rule B5 of modules/resources.md, scene save  
+**Options:** kept as AssetId 0 and saved as 0 (the data is lost) / kept with its original ID, not loaded, saved unchanged / the scene is marked not saveable  
+**How to decide:** human choice; the cost is lost data versus a broken reference living on  
+**Leaning:** none
