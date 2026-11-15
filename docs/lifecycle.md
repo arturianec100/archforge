@@ -27,7 +27,8 @@ touched by an agent unless the task lists them.
 | roadmap/<stage>.md, a done task shrunk to one line | human | when the task is accepted (section 2) |
 | roadmap/<stage>.md, deleting a finished stage | /close-stage (agent), human reads the diff | when the stage's "Done when" holds (section 4) |
 | roadmap/_INDEX.md | human sets "Candidates"; /plan-stage or roadmap chat when planning; /close-stage when a stage finishes | see sections 2 and 4 |
-| sh/*, docs/briefs.md | human | when a document is added or renamed, or a recipe is tuned |
+| templates.md | docs chat, with the chat that owns the entries | when the form of an entry changes |
+| script/*, docs/briefs.md | human, with the docs chat | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
 
 ## 2. Events and the documents they touch
@@ -118,7 +119,7 @@ A chat has no memory between sessions. Everything that must survive is written
 to files. A Delta is the way a chat hands its results to the human.
 
 A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
-backticks) holding a unified diff, which the human applies with `wl-paste | sh/apply-delta.sh`.
+backticks) holding a unified diff, which the human applies with `wl-paste | ./script/apply-delta.js`.
 The last part also has a short text: topic, "New questions" (titles only), "Not decided"
 (one line each).
 
@@ -166,6 +167,5 @@ never from the transcript of the previous chat.
   stage file). A question that lives only in a chat transcript is lost.
 - Review of docs at the end of each stage (10 minutes): line limits, links, IDs
   that point to deleted entries, "Pinned" versus the real submodule commit.
-  Checks that a script can do are listed in the dependency/checks document (doc 6 of the plan).
 - If a doc is repeatedly wrong, do not patch it again. Ask whether the fact
   should live in code (a header comment, a test) instead of a document.

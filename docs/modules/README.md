@@ -3,7 +3,7 @@
 Hard limit: 1 line per module. Module list: one line each, no prose.
 Details of a module live in docs/modules/<name>.md; this file only lists them.
 
-Line format: `name | purpose (one short phrase) | status | depends on`
+Row format: docs/templates.md (module list row).
 - status: planned | in progress | stable
 - depends on: module names and libs separated by commas, or "none"
 - keep the list sorted by dependency level: modules with no dependencies first

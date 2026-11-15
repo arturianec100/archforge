@@ -29,7 +29,8 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/decisions.md | soft | human, architecture chat | ADR log: index table + entries |
 | docs/decisions-digest.md | 100 lines, hard | agent via "Read", chats | accepted GLOBAL decisions as one-line rules ("use A, not B"); module-local ones live in the module doc |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
-| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, review) |
+| docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, digest block, list rows) |
+| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, docs) |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
 deleting facts.
@@ -51,6 +52,7 @@ Go from top to bottom. Stop at the first "yes".
 11. It explains why or for whom?                                 -> vision.md
 12. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
 13. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
+14. It is the form of an entry inside a shared file?             -> docs/templates.md
 
 ## If it fits two places
 

@@ -18,27 +18,7 @@ Rules:
 
 ---
 
-## ADR-NNN: <title>
-
-**Status:** accepted | superseded by ADR-NNN | rejected
-**Date:** YYYY-MM-DD
-**Closes:** Q-NNN (or "none")
-**Affects:** <modules/<name>.md, libs/<name>.md, constraints.md>
-**Scope:** global | module <name>
-
-**Context:** <2-4 lines: what problem forced the decision>
-
-**Options considered:**
-- <A>: <one line pro/con>
-- <B>: <one line pro/con>
-
-**Decision:** <1-3 lines, imperative>
-
-**Why:** <2-4 lines, tied to constraints or vision>
-
-**Consequences:** <what becomes easier, what becomes harder; docs that must change>
-
-**Revisit if:** <observable condition, or "never">
+Form of an entry and of an index line: docs/templates.md.
 
 ## ADR-001: Identifiers: persistent AssetId and runtime handles
 

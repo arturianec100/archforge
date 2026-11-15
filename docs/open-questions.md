@@ -9,12 +9,7 @@ Rules:
 
 ---
 
-### Q-NNN: <question as one sentence>
-**Asked**: YYYY-MM-DD
-**Blocks**: <roadmap tasks, modules, or "nothing yet">
-**Options**: <A> / <B> / <C>
-**How to decide**: <experiment, measurement, or "human choice"> and what result picks which option
-**Leaning**: <option or "none">
+Form of an entry: docs/templates.md.
 
 ---
 

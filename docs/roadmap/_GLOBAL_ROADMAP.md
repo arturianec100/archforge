@@ -64,14 +64,14 @@ Phases are ordered by dependency, not strictly sequential — see §4 for what c
 
 ### Phase 1 — Core Runtime & Platform
 **Goal:** engine kernel everything else links against.
-- Core utilities: logging, assertions/contracts, error handling (`expected`-style and exceptions), IDs/handles,
+- Core utilities: logging, assertions/contracts, error handling, IDs/handles,
   string hashing, small containers, allocators where needed.
 - Math library (vectors, quaternions, matrices, transforms; SIMD-friendly layout).
 - Time, frame clock, fixed-timestep driver.
 - Task/job abstraction (single-threaded implementation on web for now; API ready for threads).
 - Platform layer on SDL3: window, input (keyboard/mouse/touch/gamepad) with action mapping,
   lifecycle (focus/visibility/pause — important for portals), main loop compatible with the
-  browser (SDL3 app callbacks / `emscripten_set_main_loop`).
+  browser.
 - Null platform backend for tests.
 
 **Exit:** window opens, input events logged, same code in browser and desktop.
