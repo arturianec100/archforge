@@ -18,10 +18,11 @@ Never read docs/decisions.md. Accepted decisions are in docs/decisions-digest.md
 task's Read field lists it. A candidate in docs/open-questions.md is not a decision: do not assume it.
 
 ## Commands
-Configure:  <fill>
-Build:      <fill>
-Test:       <fill>
-Web build:  <fill>
+Setup (once):  git submodule update --init --recursive
+Configure:  cmake --preset test-native        # only on first run or after CMake/submodule changes
+Build:      cmake --build --preset test-native
+Test:       ctest --preset test-native
+Web build:  cmake --preset test-emscripten && cmake --build --preset test-emscripten && ctest --preset test-emscripten
 After any code change: build and run tests. Report real results, never guess them.
 
 ## Reports

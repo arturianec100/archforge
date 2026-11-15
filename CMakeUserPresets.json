@@ -21,14 +21,38 @@
       "name": "debug-emscripten",
       "inherits": ["local-emsdk", "emscripten-debug"],
       "binaryDir": "${sourceDir}/build/emscripten/debug"
+    },
+    {
+      "name": "test-native",
+      "description": "Headless desktop build with tests",
+      "inherits": "debug-native",
+      "binaryDir": "${sourceDir}/build/native/test",
+      "cacheVariables": {
+        "AF_BUILD_TESTS": "ON",
+        "AF_RENDERER_COMPATIBILITY": "OFF"
+      }
+    },
+    {
+      "name": "test-emscripten",
+      "description": "Headless wasm build with tests (run by node)",
+      "inherits": "debug-emscripten",
+      "binaryDir": "${sourceDir}/build/emscripten/test",
+      "cacheVariables": {
+        "AF_BUILD_TESTS": "ON",
+        "AF_RENDERER_COMPATIBILITY": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "debug-native",     "configurePreset": "debug-native" },
-    { "name": "debug-emscripten", "configurePreset": "debug-emscripten" }
+    { "name": "debug-emscripten", "configurePreset": "debug-emscripten" },
+    { "name": "test-native",      "configurePreset": "test-native" },
+    { "name": "test-emscripten",  "configurePreset": "test-emscripten" }
   ],
   "testPresets": [
     { "name": "debug-native",     "inherits": "base", "configurePreset": "debug-native" },
-    { "name": "debug-emscripten", "inherits": "base", "configurePreset": "debug-emscripten" }
+    { "name": "debug-emscripten", "inherits": "base", "configurePreset": "debug-emscripten" },
+    { "name": "test-native",      "inherits": "base", "configurePreset": "test-native" },
+    { "name": "test-emscripten",  "inherits": "base", "configurePreset": "test-emscripten" }
   ]
 }

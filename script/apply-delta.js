@@ -16,7 +16,7 @@ let inputData = '';
 if (arg) {
     inputData = fs.readFileSync(arg, 'utf8');
 } else {
-    inputData = fs.readFileSync(0, 'utf8');
+    inputData = fs.readFileSync(process.stdin.fd, 'utf8');
 }
 
 // Очистка от маркдаун-фенсов без конкатенации больших строк

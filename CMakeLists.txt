@@ -33,6 +33,12 @@ if(AF_ENABLE_LTO)
 endif()
 
 # ---------------------------------------------------------------------------
+# Build configuration
+# ---------------------------------------------------------------------------
+option(AF_BUILD_TESTS "Build the tests from tests/ (run with ctest)" OFF)
+option(AF_RENDERER_COMPATIBILITY "Build the compatibility renderer (SDL3 + RmlUi, OpenGL 3 / WebGL2); OFF = headless" ON)
+
+# ---------------------------------------------------------------------------
 # Module search paths
 # ---------------------------------------------------------------------------
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
@@ -44,11 +50,14 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Common.cmake")
 
-# Tests are registered by af_add_test() (cmake/Functions.cmake) and run with ctest
-enable_testing()
-
 # ---------------------------------------------------------------------------
 # Project targets
 # ---------------------------------------------------------------------------
 add_subdirectory("engine")
 add_subdirectory("editor")
+
+# Tests are opt-in (AF_BUILD_TESTS): one executable, run with ctest
+if(AF_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory("tests")
+endif()

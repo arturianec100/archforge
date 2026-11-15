@@ -20,7 +20,7 @@ runs it and pastes the results.
    and the environment.
 7. Do not make the decision. Show results and options with trade-offs; a draft ADR
    is allowed, but the human accepts it.
-8. Reply in the human's language. Write documents in English.
+8. Reply in Russian: the human prefers it, but may also write in English; then reply in English. Never switch to another language on your own. Write documents in English.
 
 ## How to start
 Reply in at most 8 lines: the question, the plan (steps, what is measured), what

@@ -21,44 +21,15 @@ if(AF_ENABLE_SANITIZERS AND NOT EMSCRIPTEN)
   unset(af_sanitizer_flags)
 endif()
 
-# ---------------------------------------------------------------------------
-# SDL3 bundle
-# ---------------------------------------------------------------------------
-add_library(af_sdl_all INTERFACE)
-target_link_libraries(af_sdl_all INTERFACE
-  SDL3::SDL3
-  SDL3_ttf::SDL3_ttf
-  SDL3_image::SDL3_image
-  SDL3_mixer::SDL3_mixer
+# Code compiled without exceptions: the engine and executables. Not applied to
+# tests (doctest THROWS checks), third-party libraries and anything that links
+# these targets, since it is linked PRIVATE.
+# Note: Boost headers in this mode require a user-defined boost::throw_exception
+# (BOOST_NO_EXCEPTIONS is detected automatically) as soon as such headers are used.
+add_library(af_no_exceptions INTERFACE)
+target_compile_options(af_no_exceptions INTERFACE
+  $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
 )
-
-# ---------------------------------------------------------------------------
-# RmlUi platform/renderer backend (SDL3 + OpenGL 3)
-#
-# Compiled as our own library instead of patching RmlUi's targets, so the
-# choice of SDL version and GL loader lives in one place.
-# ---------------------------------------------------------------------------
-set(AF_RMLUI_BACKENDS_DIR "${PROJECT_SOURCE_DIR}/thirdparty/RmlUi/Backends")
-
-add_library(af_rmlui_backend STATIC
-  "${AF_RMLUI_BACKENDS_DIR}/RmlUi_Platform_SDL.cpp"
-  "${AF_RMLUI_BACKENDS_DIR}/RmlUi_Renderer_GL3.cpp"
-)
-target_include_directories(af_rmlui_backend SYSTEM PUBLIC "${AF_RMLUI_BACKENDS_DIR}")
-target_compile_definitions(af_rmlui_backend PUBLIC RMLUI_SDL_VERSION_MAJOR=3)
-target_link_libraries(af_rmlui_backend PUBLIC
-  rmlui_core
-  rmlui_debugger
-  af_sdl_all
-)
-
-if(EMSCRIPTEN)
-  target_link_options(af_rmlui_backend PUBLIC -sMAX_WEBGL_VERSION=2)
-else()
-  target_link_libraries(af_rmlui_backend PUBLIC OpenGL::GL)
-endif()
-
-unset(AF_RMLUI_BACKENDS_DIR)
 
 # ---------------------------------------------------------------------------
 # reflect (header-only, single file thirdparty/reflect/reflect)
@@ -92,15 +63,3 @@ target_compile_features(af_reflect INTERFACE cxx_std_20)
 
 unset(af_reflect_dir)
 unset(af_reflect_generated_dir)
-
-# ---------------------------------------------------------------------------
-# Common options for test executables (see af_add_test in Functions.cmake)
-#
-# archforge::engine is defined later in engine/CMakeLists.txt; target names
-# in target_link_libraries() are resolved at generation time.
-# ---------------------------------------------------------------------------
-add_library(af_test_options INTERFACE)
-target_link_libraries(af_test_options INTERFACE
-  af_common_options
-  archforge::engine
-)

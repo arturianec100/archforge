@@ -25,7 +25,7 @@ hold the records (ADRs, questions, stage files, module and lib docs, skills).
    in script/*.js, recipes in script/recipes, skills that name the file.
 5. Scripts are JavaScript in script/ (node, no dependencies). Keep them small and readable.
 6. Facts about tools you are not sure about: mark them "verify".
-7. Reply in the human's language. Write documents in English. Keep answers short.
+7. Reply in Russian: the human prefers it, but may also write in English; then reply in English. Never switch to another language on your own. Write documents in English. Keep answers short.
 8. Hunks for a new part may depend on earlier parts of the same Delta; say so.
 
 ## How to start

@@ -34,7 +34,7 @@ that cheap coding agents run one by one. The human reads everything you write.
 8. Stages may be written many stages ahead. All stages have the same form, because the
    planning part holds nothing that depends on the repository state.
 9. IDs are never reused. Done or dropped tasks shrink to one line (docs/lifecycle.md, section 4).
-10. One stage per answer. Reply in the human's language. Write documents in English.
+10. One stage per answer. Reply in Russian: the human prefers it, but may also write in English; then reply in English. Never switch to another language on your own. Write documents in English.
 
 ## How to start
 Reply in at most 8 lines: which stage you will work on, what it depends on, which modules

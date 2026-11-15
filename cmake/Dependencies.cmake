@@ -13,6 +13,55 @@ function(af_require_submodule dir)
 endfunction()
 
 # ---------------------------------------------------------------------------
+# spdlog
+# ---------------------------------------------------------------------------
+af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/spdlog")
+
+set(SPDLOG_USE_STD_FORMAT ON)
+set(SPDLOG_BUILD_EXAMPLE OFF)
+set(SPDLOG_BUILD_TESTS OFF)
+set(SPDLOG_INSTALL OFF)
+add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/spdlog" SYSTEM)
+
+# ---------------------------------------------------------------------------
+# Boost (header-only libraries only: container, unordered, ...)
+#
+# All of them are provided by the Boost::headers target:
+#   - native:     system package (libboost-dev), found through BoostConfig.cmake
+#   - Emscripten: SDK port 'boost_headers', see cmake/modules/emscripten
+# Compiled Boost libraries are not used, they have no Emscripten port.
+# ---------------------------------------------------------------------------
+if(EMSCRIPTEN)
+  find_package(Boost REQUIRED MODULE)
+else()
+  find_package(Boost REQUIRED CONFIG)
+  message(STATUS "Boost: using ${Boost_VERSION} found by find_package")
+endif()
+
+# ---------------------------------------------------------------------------
+# doctest (header-only, single header thirdparty/doctest/doctest/doctest.h)
+#
+# Needed only by tests. The upstream CMakeLists is not used on purpose: it adds
+# targets, install rules and options that this project does not need.
+# ---------------------------------------------------------------------------
+if(AF_BUILD_TESTS)
+  af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/doctest")
+
+  add_library(af_doctest INTERFACE)
+  add_library(doctest::doctest ALIAS af_doctest)
+  target_include_directories(af_doctest SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/thirdparty/doctest")
+endif()
+
+# ---------------------------------------------------------------------------
+# Renderer dependencies: SDL3, RmlUi
+#
+# Not needed when no renderer with a window is built (headless: tests, server).
+# ---------------------------------------------------------------------------
+if(NOT AF_RENDERER_COMPATIBILITY)
+  return()
+endif()
+
+# ---------------------------------------------------------------------------
 # SDL3 and satellite libraries
 #
 # Each library is looked up with find_package() first:
@@ -84,29 +133,3 @@ set(RMLUI_SDL_VERSION_MAJOR 3)
 set(RMLUI_SAMPLES OFF)
 set(BUILD_TESTING OFF)
 add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/RmlUi" SYSTEM)
-
-# ---------------------------------------------------------------------------
-# spdlog
-# ---------------------------------------------------------------------------
-af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/spdlog")
-
-set(SPDLOG_USE_STD_FORMAT ON)
-set(SPDLOG_BUILD_EXAMPLE OFF)
-set(SPDLOG_BUILD_TESTS OFF)
-set(SPDLOG_INSTALL OFF)
-add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/spdlog" SYSTEM)
-
-# ---------------------------------------------------------------------------
-# Boost (header-only libraries only: container, unordered, ...)
-#
-# All of them are provided by the Boost::headers target:
-#   - native:     system package (libboost-dev), found through BoostConfig.cmake
-#   - Emscripten: SDK port 'boost_headers', see cmake/modules/emscripten
-# Compiled Boost libraries are not used, they have no Emscripten port.
-# ---------------------------------------------------------------------------
-if(EMSCRIPTEN)
-  find_package(Boost REQUIRED MODULE)
-else()
-  find_package(Boost REQUIRED CONFIG)
-  message(STATUS "Boost: using ${Boost_VERSION} found by find_package")
-endif()

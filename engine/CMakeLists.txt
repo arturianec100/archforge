@@ -1,20 +1,25 @@
 # ---------------------------------------------------------------------------
 # archforge::engine
 #
-# A single static library assembled from engine modules. Each module lives in
-# engine/<module>/ and is added below with add_subdirectory(); its
-# CMakeLists.txt calls af_engine_module() (see cmake/Functions.cmake):
+# A single static library. Every .cpp under engine/ is collected by glob, so a
+# module is just a subfolder with sources (engine/<module>/*.cpp, *.h, *.hpp)
+# and needs no CMake changes. Headers are included from the repository root:
+#   #include "engine/<module>/<name>.h"
 #
-#   engine/<module>/CMakeLists.txt         af_engine_module(SOURCES src/...)
-#   engine/<module>/include/archforge/<module>/*.hpp
-#   engine/<module>/src/*.cpp
-#   engine/<module>/tests/CMakeLists.txt   af_add_module_tests(SOURCES ...)
+# Renderer backends are the exception: engine/renderer/<backend>/ is excluded
+# from the core and built as a separate target by its own CMakeLists.txt.
+# Only renderer/renderer.h (the interface) and renderer/null/ (the headless
+# backend, no dependencies) belong to the core.
 # ---------------------------------------------------------------------------
-add_library(archforge_engine STATIC
-  src/engine.cpp
+file(GLOB_RECURSE AF_ENGINE_SOURCES CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
 )
+list(FILTER AF_ENGINE_SOURCES EXCLUDE REGEX "/renderer/(compatibility|advanced)/")
+
+add_library(archforge_engine STATIC ${AF_ENGINE_SOURCES})
 add_library(archforge::engine ALIAS archforge_engine)
 
+target_include_directories(archforge_engine PUBLIC "${PROJECT_SOURCE_DIR}")
 target_compile_features(archforge_engine PUBLIC cxx_std_20)
 target_link_libraries(archforge_engine
   PUBLIC
@@ -22,6 +27,10 @@ target_link_libraries(archforge_engine
     af_reflect
   PRIVATE
     af_common_options
+    af_no_exceptions
 )
 
-# Engine modules
+# Renderer backends with their own dependencies and targets
+if(AF_RENDERER_COMPATIBILITY)
+  add_subdirectory(renderer/compatibility)
+endif()
