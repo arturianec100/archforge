@@ -10,6 +10,11 @@ target_compile_options(af_common_options INTERFACE
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wshadow -Wnon-virtual-dtor>
 )
 
+# Identical floating-point behavior in every executable on every preset.
+# The link option is needed too: GCC links crtfastmath.o (FTZ/DAZ) only when -ffast-math is on the link line.
+target_compile_options(af_common_options INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-ffast-math>)
+target_link_options(af_common_options INTERFACE -ffast-math)
+
 if(AF_WARNINGS_AS_ERRORS)
   target_compile_options(af_common_options INTERFACE -Werror)
 endif()

@@ -5,12 +5,14 @@ disable-model-invocation: true
 metadata:
   opencode/autoinvoke: false
 ---
-Apply these changes: $ARGUMENTS
+Arguments: the task ID (first word), then the requested changes: $ARGUMENTS
 
 Rules:
-1. Change only files edited by the last /implement. Take the list from its report ("Changed")
-   in this conversation; if there is none, use the uncommitted changes from git status.
-   If you cannot identify the files, stop and report.
+1. Read the pack /tmp/agent/pack-revise-<task ID>.md with ONE Read call; do not search the
+   repository. If it is missing, stop and tell the human to run
+   ./scripts/agent-pack.mjs revise <task ID>.
+   Change only files that the diff in the pack shows as changed. If you cannot identify
+   the files, stop and report.
 2. Make exactly the requested changes, nothing else. The code is already correct and passes
    its tests; do not "improve" anything that was not requested.
 3. If a requested change needs a file outside that list, stop and report.

@@ -127,6 +127,11 @@ does not paste files. What the agent reads is set by the task's "Read" field, fi
 by /prepare-stage. For other requests the agent reads what the request names, plus AGENTS.md.
 /prepare-stage is the only skill that may search the repository.
 
+/implement, /write-tests, /revise and /review-task read ONE file, the pack. The human builds it first with
+./scripts/agent-pack.mjs <skill> <task ID> (/tmp/agent/pack-<skill>-<task ID>.md). The pack is
+made from the same "Read" and "Touch" fields, so the rules below still hold. Reason: free
+endpoints bill every request as uncached, so fewer tool calls cost fewer tokens.
+
 Order of context (stable first):
 1. AGENTS.md (loaded by the harness)
 2. docs/conventions.md (only if the task writes code)

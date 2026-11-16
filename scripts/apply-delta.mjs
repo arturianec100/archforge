@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// usage: wl-paste | ./script/apply-delta.js     or: ./script/apply-delta.js patch.diff
+// usage: wl-paste | ./scripts/apply-delta.mjs     or: ./scripts/apply-delta.mjs patch.diff
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

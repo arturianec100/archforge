@@ -28,7 +28,7 @@ touched by an agent unless the task lists them.
 | roadmap/<stage>.md, deleting a finished stage | /close-stage (agent), human reads the diff | when the stage's "Done when" holds (section 4) |
 | roadmap/_INDEX.md | human sets "Candidates"; /plan-stage or roadmap chat when planning; /close-stage when a stage finishes | see sections 2 and 4 |
 | templates.md | docs chat, with the chat that owns the entries | when the form of an entry changes |
-| script/*, docs/briefs.md | human, with the docs chat | when a document is added or renamed, or a recipe is tuned |
+| scripts/*, docs/briefs.md | human, with the docs chat | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
 
 ## 2. Events and the documents they touch
@@ -49,6 +49,9 @@ caused the change go together.
 - **Task stopped on a false Assumption or a missing file**: fix the cause (a missing
   header goes to the architecture chat), then run /prepare-stage <stage> <task ID>
   to redo that task.
+- **Task about to run** (/implement, /write-tests, /revise, /review-task): first run
+  ./scripts/agent-pack.mjs <skill> <task ID>, then the slash command. The pack is a snapshot:
+  rebuild it after any change of the files it holds.
 - **Task accepted** (after /implement, optional /revise, /review-task):
   1. Shrink the task in the stage file to one line (section 4).
   2. Commit code, tests and the stage file together. The message starts with the task ID.

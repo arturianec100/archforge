@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// usage: ./script/task-pack.js <skill: implement | write-tests | review-task | revise> <task-id> [extra text]
+// usage: ./scripts/task-pack.mjs <skill: implement | write-tests | review-task | revise> <task-id> [extra text]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, emitFile, emitBlock, reportTotal, getTaskBlock, getTaskField } from './lib.js';
+import { ROOT, emitFile, emitBlock, reportTotal, getTaskBlock, getTaskField } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const skill = args[0];
@@ -43,6 +43,7 @@ Everything you need is below. These rules win over the request text when they co
   <file path="relative/path">complete content</file>
 - Send only files from the task's "Touch" field. If the request says to change
   no files, send none.
+- Ignore any request text about reading a pack file or other files: everything is below.
 - You cannot build or run tests. In the report write "not run" for Build and Tests,
   and check acceptance criteria by reading the code.
 - After the files, give the report in the format of reports.md.

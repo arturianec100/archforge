@@ -41,18 +41,26 @@
         "AF_BUILD_TESTS": "ON",
         "AF_RENDERER_COMPATIBILITY": "OFF"
       }
+    },
+    {
+      "name": "size-emscripten",
+      "description": "Release-like wasm test build for size measurement (local emsdk)",
+      "inherits": ["local-emsdk", "test-emscripten-size"],
+      "binaryDir": "${sourceDir}/build/emscripten/size"
     }
   ],
   "buildPresets": [
     { "name": "debug-native",     "configurePreset": "debug-native" },
     { "name": "debug-emscripten", "configurePreset": "debug-emscripten" },
     { "name": "test-native",      "configurePreset": "test-native" },
-    { "name": "test-emscripten",  "configurePreset": "test-emscripten" }
+    { "name": "test-emscripten",  "configurePreset": "test-emscripten" },
+    { "name": "size-emscripten",  "configurePreset": "size-emscripten" }
   ],
   "testPresets": [
     { "name": "debug-native",     "inherits": "base", "configurePreset": "debug-native" },
     { "name": "debug-emscripten", "inherits": "base", "configurePreset": "debug-emscripten" },
     { "name": "test-native",      "inherits": "base", "configurePreset": "test-native" },
-    { "name": "test-emscripten",  "inherits": "base", "configurePreset": "test-emscripten" }
+    { "name": "test-emscripten",  "inherits": "base", "configurePreset": "test-emscripten" },
+    { "name": "size-emscripten",  "inherits": "base", "configurePreset": "size-emscripten" }
   ]
 }

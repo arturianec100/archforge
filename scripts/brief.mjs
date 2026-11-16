@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// usage: ./script/brief.js <type> [names...]   (types = files in script/recipes/)
+// usage: ./scripts/brief.mjs <type> [names...]   (types = files in scripts/recipes/)
 import fs from 'node:fs';
 import path from 'node:path';
-import { __dirname, ROOT, emitFile, emitStageIndex, emitFileSizes, reportTotal } from './lib.js';
+import { __dirname, ROOT, emitFile, emitStageIndex, emitFileSizes, reportTotal } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const type = args[0];

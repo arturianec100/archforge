@@ -5,10 +5,13 @@ disable-model-invocation: true
 metadata:
   opencode/autoinvoke: false
 ---
-Review task $ARGUMENTS. Task ID format is <stage>-T<NN>; the task is in docs/roadmap/<stage>.md.
+Review task $ARGUMENTS. Task ID format is <stage>-T<NN>.
 Change no files.
 
-Read docs/conventions.md, the task, every file in its "Read" field, then the current diff (git diff).
+Read the pack /tmp/agent/pack-review-task-<task ID>.md with ONE Read call. It holds conventions,
+the report format, the "Read" files, the task and the current diff (git diff HEAD). Do not search
+the repository. If the pack is missing, stop and tell the human to run
+./scripts/agent-pack.mjs review-task <task ID>.
 Check: every acceptance criterion; changed files are inside "Touch"; docs/conventions.md;
 the module's "Behavior rules"; no thread creation; no new dependencies;
 tests exist for the "Tests" field.

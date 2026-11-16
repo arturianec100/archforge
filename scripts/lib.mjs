@@ -10,6 +10,12 @@ let totalChars = 0;
 const seen = new Set();
 const budget = parseInt(process.env.BRIEF_BUDGET || '20000', 10);
 
+// Where emitFile and emitBlock write. Default: stdout. agent-pack.mjs redirects it to a file.
+let out = (s) => process.stdout.write(s);
+export function setOutput(fn) {
+    out = fn;
+}
+
 export function emitFile(relPath, optional = false) {
     if (seen.has(relPath)) return;
     seen.add(relPath);
@@ -28,18 +34,18 @@ export function emitFile(relPath, optional = false) {
     
     process.stderr.write(`~${Math.round(chars / 4)} tokens  ${relPath}\n`);
 
-    process.stdout.write(`<file path="${relPath}">\n`);
-    process.stdout.write(content);
-    process.stdout.write('\n</file>\n\n');
+    out(`<file path="${relPath}">\n`);
+    out(content);
+    out('\n</file>\n\n');
 }
 
 export function emitBlock(label, text) {
     totalChars += text.length;
     process.stderr.write(`~${Math.round(text.length / 4)} tokens  ${label}\n`);
 
-    process.stdout.write(`<${label}>\n`);
-    process.stdout.write(text);
-    process.stdout.write(`\n</${label}>\n\n`);
+    out(`<${label}>\n`);
+    out(text);
+    out(`\n</${label}>\n\n`);
 }
 
 export function reportTotal() {
@@ -118,8 +124,8 @@ export function emitFileSizes() {
     }
     const rows = [];
     for (const rel of res.stdout.split('\n').sort()) {
-        if (!rel || !/\.(md|txt|js)$/.test(rel)) continue;
-        if (rel.includes('/') && !/^(docs|script|\.agents)\//.test(rel)) continue;
+        if (!rel || !/\.(md|txt|mjs)$/.test(rel)) continue;
+        if (rel.includes('/') && !/^(docs|scripts|\.agents)\//.test(rel)) continue;
         const abs = path.join(ROOT, rel);
         if (!fs.existsSync(abs)) continue;
         const lines = fs.readFileSync(abs, 'utf8').split('\n').length - 1;
