@@ -34,8 +34,8 @@
       "hidden": true,
       "inherits": "base",
       "cacheVariables": {
-        "CMAKE_C_COMPILER": "gcc-14",
-        "CMAKE_CXX_COMPILER": "g++-14"
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++"
       }
     },
     {
@@ -43,8 +43,8 @@
       "hidden": true,
       "inherits": "base",
       "cacheVariables": {
-        "CMAKE_C_COMPILER": "clang-19",
-        "CMAKE_CXX_COMPILER": "clang++-19"
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
       }
     },
     {
@@ -56,22 +56,22 @@
     },
     {
       "name": "gcc-debug",
-      "displayName": "GCC 14 Debug",
+      "displayName": "GCC Debug",
       "inherits": ["toolchain-gcc", "config-debug"]
     },
     {
       "name": "gcc-release",
-      "displayName": "GCC 14 Release",
+      "displayName": "GCC Release",
       "inherits": ["toolchain-gcc", "config-release"]
     },
     {
       "name": "clang-debug",
-      "displayName": "Clang 19 Debug",
+      "displayName": "Clang Debug",
       "inherits": ["toolchain-clang", "config-debug"]
     },
     {
       "name": "clang-release",
-      "displayName": "Clang 19 Release",
+      "displayName": "Clang Release",
       "inherits": ["toolchain-clang", "config-release"]
     },
     {

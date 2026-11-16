@@ -13,7 +13,7 @@ The next stage gets the next number (S1, S2, ...). IDs are never reused, also af
 
 | Phase | Name | Status | Stages | Note |
 |---|---|---|---|---|
-| P0 | Foundation & Harness | not started | - | |
+| P0 | Foundation & Harness | planned | S1 | Size checks, formatting, sanitizers |
 | P1 | Core Runtime & Platform | not started | - | |
 | P2 | Reflection, Serialization & VFS | not started | - | |
 | P3 | Rendering Foundation | not started | - | |
