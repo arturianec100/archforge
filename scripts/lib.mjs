@@ -39,6 +39,27 @@ export function emitFile(relPath, optional = false) {
     out('\n</file>\n\n');
 }
 
+// All files of a directory, recursively, sorted by name. Each file goes through emitFile.
+export function emitDir(relDir, optional = false) {
+    const absDir = path.join(ROOT, relDir);
+    if (!fs.existsSync(absDir)) {
+        if (!optional) {
+            process.stderr.write(`warning: missing ${relDir}\n`);
+        }
+        return;
+    }
+    const files = [];
+    const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+            const p = path.join(dir, e.name);
+            if (e.isDirectory()) walk(p);
+            else files.push(path.relative(ROOT, p).split(path.sep).join('/'));
+        }
+    };
+    walk(absDir);
+    for (const f of files) emitFile(f, optional);
+}
+
 export function emitBlock(label, text) {
     totalChars += text.length;
     process.stderr.write(`~${Math.round(text.length / 4)} tokens  ${label}\n`);

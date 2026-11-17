@@ -39,6 +39,19 @@
       }
     },
     {
+      "name": "config-sanitize",
+      "hidden": true,
+      "description": "ASan + UBSan on Linux (GCC/Clang). Headless build with tests, so ctest can run it. UBSan findings abort the test (-fno-sanitize-recover)",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "AF_BUILD_TESTS": "ON",
+        "AF_RENDERER_COMPATIBILITY": "OFF"
+      }
+    },
+    {
       "name": "toolchain-gcc",
       "hidden": true,
       "inherits": "base",
@@ -84,6 +97,16 @@
       "inherits": ["toolchain-clang", "config-release"]
     },
     {
+      "name": "gcc-asan-ubsan",
+      "displayName": "GCC Debug + ASan/UBSan (tests)",
+      "inherits": ["toolchain-gcc", "config-debug", "config-sanitize"]
+    },
+    {
+      "name": "clang-asan-ubsan",
+      "displayName": "Clang Debug + ASan/UBSan (tests)",
+      "inherits": ["toolchain-clang", "config-debug", "config-sanitize"]
+    },
+    {
       "name": "emscripten-debug",
       "displayName": "Emscripten Debug",
       "inherits": ["toolchain-emscripten", "config-debug"]
@@ -108,6 +131,8 @@
     { "name": "gcc-release",        "configurePreset": "gcc-release" },
     { "name": "clang-debug",        "configurePreset": "clang-debug" },
     { "name": "clang-release",      "configurePreset": "clang-release" },
+    { "name": "gcc-asan-ubsan",     "configurePreset": "gcc-asan-ubsan" },
+    { "name": "clang-asan-ubsan",   "configurePreset": "clang-asan-ubsan" },
     { "name": "emscripten-debug",   "configurePreset": "emscripten-debug" },
     { "name": "emscripten-release", "configurePreset": "emscripten-release" },
     { "name": "test-emscripten-size", "configurePreset": "test-emscripten-size" }
@@ -123,10 +148,25 @@
         "noTestsAction": "ignore"
       }
     },
+    {
+      "name": "base-sanitize",
+      "hidden": true,
+      "inherits": "base",
+      "description": "noTestsAction=error: a sanitizer run without tests must not pass silently",
+      "environment": {
+        "ASAN_OPTIONS": "detect_stack_use_after_return=1:strict_string_checks=1:halt_on_error=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
     { "name": "gcc-debug",          "inherits": "base", "configurePreset": "gcc-debug" },
     { "name": "gcc-release",        "inherits": "base", "configurePreset": "gcc-release" },
     { "name": "clang-debug",        "inherits": "base", "configurePreset": "clang-debug" },
     { "name": "clang-release",      "inherits": "base", "configurePreset": "clang-release" },
+    { "name": "gcc-asan-ubsan",     "inherits": "base-sanitize", "configurePreset": "gcc-asan-ubsan" },
+    { "name": "clang-asan-ubsan",   "inherits": "base-sanitize", "configurePreset": "clang-asan-ubsan" },
     { "name": "emscripten-debug",   "inherits": "base", "configurePreset": "emscripten-debug" },
     { "name": "emscripten-release", "inherits": "base", "configurePreset": "emscripten-release" },
     { "name": "test-emscripten-size", "inherits": "base", "configurePreset": "test-emscripten-size" }

@@ -22,8 +22,8 @@ hold the records (ADRs, questions, stage files, module and lib docs, skills).
    Keep agent-facing files short; move detail to files only the chats read.
 4. A change to a file's role or format changes every place that mentions it. Check:
    docs/README.md, docs/lifecycle.md, docs/briefs.md, docs/templates.md, usage comments
-   in script/*.js, recipes in script/recipes, skills that name the file.
-5. Scripts are JavaScript in script/ (node, no dependencies). Keep them small and readable.
+   in scripts/*.mjs, recipes in scripts/recipes, skills that name the file.
+5. Scripts are JavaScript in scripts/ (node, ES modules .mjs, no dependencies). Keep them small and readable.
 6. Facts about tools you are not sure about: mark them "verify".
 7. Reply in Russian: the human prefers it, but may also write in English; then reply in English. Never switch to another language on your own. Write documents in English. Keep answers short.
 8. Hunks for a new part may depend on earlier parts of the same Delta; say so.
@@ -36,5 +36,5 @@ If the human tells you an output limit, split every Delta into parts of that siz
 ## Output
 A Delta (docs/lifecycle.md, "Deltas between chats"): one or more parts, each with ONE unified
 diff in a code block; the short text in the last part: what changed, decisions the human must
-confirm, files you need to see next. Applied with `wl-paste | ./script/apply-delta.js`; the
+confirm, files you need to see next. Applied with `wl-paste | ./scripts/apply-delta.mjs`; the
 application is atomic per part, so one wrong context line fails the whole part.

@@ -122,7 +122,7 @@ A chat has no memory between sessions. Everything that must survive is written
 to files. A Delta is the way a chat hands its results to the human.
 
 A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
-backticks) holding a unified diff, which the human applies with `wl-paste | ./script/apply-delta.js`.
+backticks) holding a unified diff, which the human applies with `wl-paste | ./scripts/apply-delta.mjs`.
 The last part also has a short text: topic, "New questions" (titles only), "Not decided"
 (one line each).
 

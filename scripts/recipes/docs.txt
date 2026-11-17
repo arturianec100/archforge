@@ -11,12 +11,5 @@ docs/roadmap/_template.md
 docs/chats/architecture.md
 docs/chats/roadmap.md
 docs/chats/spike.md
-script/lib.js
-script/brief.js
-script/task-pack.js
-script/apply-delta.js
-script/recipes/architecture.txt
-script/recipes/roadmap.txt
-script/recipes/spike.txt
-script/recipes/docs.txt
+scripts/
 @file-sizes

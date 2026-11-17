@@ -8,8 +8,9 @@ between sessions; the brief rebuilds the context from files.
 - A brief = the chat's role prompt (docs/chats/<type>.md) + the files of its recipe.
 - Recipes live in scripts/recipes/<type>.txt, one path per line. They are the only place
   that says which files a chat type gets. Change them there. Special lines: `@stage-index`,
-  `@file-sizes` (line counts of all files, no content), a path with `@` (repeated per name
-  from the command line), a leading `?` (silent if the file is missing).
+  `@file-sizes` (line counts of all files, no content), a path ending with `/` (all files of
+  that directory, recursively), a path with `@` (repeated per name from the command line),
+  a leading `?` (silent if the file is missing).
 - Order inside a brief: role prompt, stable documents, changing documents, task or diff last.
 - A chat gets files, never the transcript of an older chat. What a chat decided
   reaches the next chat through a committed Delta (a unified diff, docs/lifecycle.md,
