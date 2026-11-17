@@ -15,11 +15,15 @@ Not covered yet (ask, do not invent): smart pointers and ownership style, loggin
 - snake_case.h / snake_case.cpp. `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
 - Do not write the file path or file name in a comment at the top of a file.
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.
-- Include order: own header, blank line, standard library, blank line, third party, blank line, project.
+- Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
+  standard library. Third party headers use `<>`, project headers use `""`.
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.
 - 4 spaces, no tabs. Line up to 100 characters.
+- A function body is never on one line, even a trivial inline getter. A lambda may be.
+- No space before a trailing comment (`}// namespace demo`).
+- `.clang-format` in the repository root is the source of truth for everything above.
 
 ## Accessors
 - Getter `x()`, setter `x(value)`, field `x_`. Bool getters are also `x()` (`visible()`).
@@ -43,7 +47,7 @@ private:
     int count_ = 0;
 };
 
-}  // namespace demo
+}// namespace demo
 ```
 
 ## Class or struct
@@ -78,9 +82,9 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
 5. A function states in its header comment which of 1-3 it uses.
 
 ```cpp
-expected<int, ParseStatus> parsePositive(std::string_view text); // 1: reason matters
-std::optional<Mesh> findMesh(MeshHandle handle) const;           // 2: stale handle gives empty
-float safeDivide(float a, float b);                              // 3: check(b != 0, "divide by zero", 0.0f)
+expected<int, ParseStatus> parsePositive(std::string_view text);// 1: reason matters
+std::optional<Mesh> findMesh(MeshHandle handle) const;          // 2: stale handle gives empty
+float safeDivide(float a, float b);                             // 3: check(b != 0, "divide by zero", 0.0f)
 ```
 
 ## RTTI

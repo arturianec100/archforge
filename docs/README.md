@@ -155,6 +155,16 @@ Rules:
 - Free models often work worse on long contexts than the nominal size. When in doubt, cut.
 - At review, the human checks: "Read" within budget, "Touch" is minimal.
 
+## Scripts
+
+Usage of each script is in the comment at its top. Documents only say when to run it.
+Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below; agents do not.
+
+- scripts/check-format.mjs: checks C++ formatting, changes nothing.
+- scripts/check-sanitizer-preset.mjs: checks that the asan/ubsan presets really enable the sanitizers.
+- scripts/size-report.mjs: raw and brotli size of wasm files. Used by the CI size job
+  (docs/lifecycle.md, section 2, "Test build changed").
+
 ## Language
 
 All documents are in English. Chats with the human may be in any language.

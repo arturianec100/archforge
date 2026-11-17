@@ -68,6 +68,15 @@ caused the change go together.
   If the choice changed status, update its ADR or Q.
 - **Submodule moved**: the same commit updates "Pinned" in libs/<name>.md.
 - **Build commands changed**: the same commit updates AGENTS.md "Commands".
+- **Before a commit with C++ changes**: the human runs ./scripts/check-format.mjs (it only
+  reports; fix with clang-format -i). After a change of CMake presets: also
+  ./scripts/check-sanitizer-preset.mjs. Agents do not run them.
+- **Test build changed** (a test target added, split or renamed; CMake test setup touched): all
+  tests are linked into ONE executable, at least for emscripten. The CI job that tracks the wasm
+  size (scripts/size-report.mjs and a CMake target) builds it with release flags and needs it to
+  call all engine API covered by tests, otherwise dead code elimination hides the growth.
+  Splitting the executable breaks the job silently. Build setup is changed by the human, not by
+  agents.
 - **Stage finished**: all tasks closed. Run /close-stage <stage> [checked: ...] [lessons: ...]
   [phase done] and read the diff. Its Questions go to the human: the rest of the phase goes to
   "Candidates" in docs/roadmap/_INDEX.md, lessons for constraints, modules or ADRs go to the

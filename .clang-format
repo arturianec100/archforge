@@ -1,0 +1,78 @@
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++20
+
+# Basics
+ColumnLimit: 100
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+MaxEmptyLinesToKeep: 1
+InsertNewlineAtEOF: true
+
+# Braces: opening brace on the same line, if/for/while always have braces
+BreakBeforeBraces: Attach
+InsertBraces: true
+
+# Nothing short goes on one line
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+
+# Namespaces: no indentation, closing comment
+NamespaceIndentation: None
+CompactNamespaces: false
+FixNamespaceComments: true
+SpacesBeforeTrailingComments: 0
+AlignTrailingComments: true
+
+# Classes: public:/private: at the same level as `class`
+AccessModifierOffset: -4
+IndentAccessModifiers: false
+EmptyLineBeforeAccessModifier: LogicalBlock
+IndentCaseLabels: true
+
+# Pointers and references hug the type: const std::string& name()
+PointerAlignment: Left
+DerivePointerAlignment: false
+
+# Long calls and declarations: aligned after the bracket, one per line
+AlignAfterOpenBracket: Align
+BinPackArguments: false
+BinPackParameters: false
+AlignOperands: Align
+BreakBeforeBinaryOperators: None
+
+# Constructor initializers
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: CurrentLine
+ConstructorInitializerIndentWidth: 4
+
+# Templates
+AlwaysBreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: true
+Cpp11BracedListStyle: true
+
+# Includes (LLVM order): own header / project "..." / third party <...> / std
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # Project
+  - Regex: '^"'
+    Priority: 2
+  # Standard library: <vector>, <cstdint> (no extension) and C headers
+  - Regex: '^<[^./>]+>$'
+    Priority: 4
+  - Regex: '^<(assert|ctype|errno|float|limits|locale|math|setjmp|signal|stdarg|stddef|stdint|stdio|stdlib|string|time|wchar|wctype)\.h>$'
+    Priority: 4
+  # Third party (everything else in <...>)
+  - Regex: '^<'
+    Priority: 3
+# The own header gets priority 1 automatically (main include detection)
+...
