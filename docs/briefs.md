@@ -22,7 +22,7 @@ between sessions; the brief rebuilds the context from files.
 | Type | Command | Arguments | Output of the chat |
 |---|---|---|---|
 | architecture | ./scripts/brief.mjs architecture [names] | modules or libs under discussion | Delta (ADRs, module docs, Qs) |
-| roadmap | ./scripts/brief.mjs roadmap [names] | stage IDs, modules, libs involved | Delta (stage files) |
+| roadmap | ./scripts/brief.mjs roadmap [names] | stage IDs, modules, libs involved | complete stage files + Delta (index, module docs, Qs) |
 | spike | ./scripts/brief.mjs spike [names] | the lib or module under test | Delta (libs doc, Q update) |
 | docs | ./scripts/brief.mjs docs [paths] | extra files the change needs (a skill, a doc) | Delta (docs, prompts, skills, scripts) |
 | delegated task | ./scripts/task-pack.mjs <skill> <task-id> [text] | skill: implement, write-tests, review-task, revise | files + Task or Review report |

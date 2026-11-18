@@ -38,3 +38,7 @@
 	path = thirdparty/doctest
 	url = https://github.com/doctest/doctest.git
 	shallow = true
+[submodule "thirdparty/entt"]
+	path = thirdparty/entt
+	url = https://github.com/skypjack/entt.git
+	shallow = true

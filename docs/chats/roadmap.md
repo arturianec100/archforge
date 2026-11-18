@@ -40,10 +40,17 @@ that cheap coding agents run one by one. The human reads everything you write.
 Reply in at most 8 lines: which stage you will work on, what it depends on, which modules
 and questions it touches, and what looks missing (requirements, behavior rules, open
 questions). Ask before writing.
-If the human tells you an output limit, split every Delta into parts of that size.
+If the human tells you an output limit, split every Delta, and a stage file, into parts of that size.
 
 ## Output
-A Delta (docs/lifecycle.md, section 5): one or more parts, each with ONE unified diff
-in a code block, with the short text in the last part:
-new stage files (new-file diffs), changes to existing stage files and module docs (hunks
-with context copied exactly from the brief), the phase row and "Last stage ID used" in docs/roadmap/_INDEX.md, new questions. Only confirmed things.
+Stage files are given COMPLETE, never as a diff. Everything else is a Delta.
+1. Every new or changed stage file: one code block (fenced with four backticks) with the whole
+   file, preceded by the line "File: docs/roadmap/<stage>.md". For a changed file copy the
+   unchanged text exactly from the brief. The human replaces the file by hand.
+   If an output limit is set and the file is longer, split it into parts of consecutive
+   complete tasks; the human appends each part to the file.
+2. A Delta (docs/lifecycle.md, section 5), one or more parts, each with ONE unified diff in a
+   code block, for: module docs (Test strategy), the phase row and "Last stage ID used" in
+   docs/roadmap/_INDEX.md, new questions. Hunks with context copied exactly from the brief.
+The short text goes last: topic, "New questions" (titles only), "Not decided".
+Only confirmed things.

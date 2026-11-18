@@ -130,6 +130,8 @@ Git is the version history. There are no version numbers and no archive.
 
 A chat has no memory between sessions. Everything that must survive is written
 to files. A Delta is the way a chat hands its results to the human.
+Exception: the roadmap chat gives stage files complete, not as diffs (docs/chats/roadmap.md);
+the human replaces the file by hand. Its other changes are a normal Delta.
 
 A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
 backticks) holding a unified diff, which the human applies with `wl-paste | ./scripts/apply-delta.mjs`.

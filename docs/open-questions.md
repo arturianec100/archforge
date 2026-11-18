@@ -115,3 +115,10 @@ a weak model handles each; check inspector and reflection integration
 **Options:** kept as AssetId 0 and saved as 0 (the data is lost) / kept with its original ID, not loaded, saved unchanged / the scene is marked not saveable  
 **How to decide:** human choice; the cost is lost data versus a broken reference living on  
 **Leaning:** none
+
+### Q-016: Custom event loop: what API and what scope?
+**Asked:** 2026-11-18  
+**Blocks:** the platform module (main loop), async loading, the clock module  
+**Options:** own loop with a browser-like API (timers, tasks, events), C++20 coroutines and async io / thin wrapper over the emscripten and SDL callbacks / own loop running on top of those callbacks  
+**How to decide:** spike: coroutines under emcc with -fno-exceptions (verify), code size, how async VFS loading fits the loop  
+**Leaning:** own loop (the human's wish, not sure yet)

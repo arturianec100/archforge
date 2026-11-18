@@ -4,8 +4,11 @@ Hard limit: 110 lines. C++ style for all engine and game code. Read before writi
 Not covered yet (ask, do not invent): smart pointers and ownership style, logging API, containers.
 
 ## Names
-- Namespace: snake_case, one word if possible (`render`, `vfs`).
+- Namespace: all project code is in `arf` (ADR-006), no namespace alias. No nested namespaces
+  until Q-017 is decided.
 - Class, struct, enum, type alias: PascalCase. Enum values: PascalCase.
+- Exception: an alias of a library type keeps the library's name and case (`hashed_string`,
+  `small_vector`, `expected`), see modules/common.md.
 - Function, method, variable, parameter: camelCase.
 - Constant: UPPER_SNAKE_CASE. No prefixes of any kind (no `m_`, `k`, `I`, `Q`).
 - Private field that has accessors: camelCase with trailing underscore (`count_`).

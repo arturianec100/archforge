@@ -17,3 +17,6 @@ Row format: docs/templates.md (module list row).
 | clock | current time, with a fake clock for tests | planned | common |
 | logging | loggers, sinks, contract check | planned | common, spdlog |
 | resources | AssetId and asset references | planned | common, clock, logging |
+| memory | frame arena and per-type pools, lazy init (late, before the first game) | planned | to be set |
+| tasks | task/job abstraction, single-threaded first (later) | planned | to be set |
+| platform | window, input, lifecycle, event loop; one module, split inside by files | planned | to be set |
