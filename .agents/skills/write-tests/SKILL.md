@@ -19,4 +19,4 @@ Rules:
    "Behavior rules" and "Test strategy". Do not read .cpp files unless listed in "Read".
 5. If a test fails, do not fix the implementation. Report the failing test and the criterion it checks.
 
-Build and run tests. Report as the Task report in docs/reports.md.
+Do not build or run tests: the human does. Report as the Task report in docs/reports.md.

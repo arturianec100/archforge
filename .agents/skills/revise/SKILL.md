@@ -19,5 +19,5 @@ Rules:
 4. If a change makes a test fail, do not edit the test. Report the failing test.
 5. Do not make design decisions. If a request is ambiguous, stop and report the options.
 
-Build and run tests. Report as the Task report in docs/reports.md.
+Do not build or run tests: the human does. Report as the Task report in docs/reports.md.
 Under "Acceptance" list each requested change by number.

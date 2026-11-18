@@ -7,6 +7,7 @@ metadata:
 ---
 Plan one stage. Scope: $ARGUMENTS
 You do the work of the roadmap chat, in the repository. Do not search the repository.
+Run no build or test commands.
 The scope is a phase, a part of a phase, or a topic. If it is empty, take the first line of
 "Candidates" in docs/roadmap/_INDEX.md. If that is empty too, stop and ask.
 

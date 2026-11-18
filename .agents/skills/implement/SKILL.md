@@ -17,5 +17,5 @@ Rules:
    the task is ambiguous, or the work needs a file outside "Touch".
 4. Do not make design decisions. If the task needs one, stop and report the options.
 
-Check every Assumption first. Make the acceptance criteria true. Build and run tests.
+Check every Assumption first. Make the acceptance criteria true. Do not build or run tests: the human does.
 Report as the Task report in docs/reports.md.

@@ -9,6 +9,7 @@ Prepare stage $ARGUMENTS. The first word is the stage ID (e.g. S1); the stage is
 Words after it, if any, are task IDs: prepare only those tasks, and overwrite their Prepared
 fields even if already filled. Without task IDs, prepare only tasks whose Prepared fields are "TODO".
 This is the only skill that may search the repository (git ls-files, grep, headers).
+Run no build or test commands.
 
 Read once, for the whole stage: the stage file, docs/conventions.md, docs/decisions-digest.md,
 docs/modules/README.md, the module doc of every module the tasks name, the lib doc of every

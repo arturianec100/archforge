@@ -23,7 +23,7 @@ Configure:  cmake --preset test-native        # only on first run or after CMake
 Build:      cmake --build --preset test-native
 Test:       ctest --preset test-native
 Web build:  cmake --preset test-emscripten && cmake --build --preset test-emscripten && ctest --preset test-emscripten
-After any code change: build and run tests. Report real results, never guess them.
+Agents do not build or run tests: the human does. In a report write "not run" for Build and Tests.
 
 ## Reports
 When a skill asks for a report, use the format in docs/reports.md.

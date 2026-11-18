@@ -77,8 +77,9 @@ caused the change go together.
   call all engine API covered by tests, otherwise dead code elimination hides the growth.
   Splitting the executable breaks the job silently. Build setup is changed by the human, not by
   agents.
-- **Stage finished**: all tasks closed. Run /close-stage <stage> [checked: ...] [lessons: ...]
-  [phase done] and read the diff. Its Questions go to the human: the rest of the phase goes to
+- **Stage finished**: all tasks closed. Run /close-stage <stage> [checked: all | ...] [lessons: ...]
+  [phase done] and read the diff. "checked: all" means: you confirm that all tasks are fully done
+  and "Done when" holds; the agent verifies nothing. Its Questions go to the human: the rest of the phase goes to
   "Candidates" in docs/roadmap/_INDEX.md, lessons for constraints, modules or ADRs go to the
   architecture chat. Commit. Details: section 4.
 - **Chat ended with decisions**: the chat gives a Delta (section 5); the human applies it.
@@ -112,9 +113,9 @@ Git is the version history. There are no version numbers and no archive.
   This keeps the stage file under its limit.
 - A dropped task is shrunk the same way: `## <ID>: <title> [dropped: <reason>]`.
 - When all tasks of a stage are done or dropped, /close-stage checks the stage's "Done when"
-  (by running build and tests, and by what the human reports as "checked:"). If it holds, it
-  deletes the stage file, updates the phase row in docs/roadmap/_INDEX.md and writes lessons
-  into docs/libs. If it does not hold, nothing changes: the missing work becomes new tasks.
+  (it runs nothing: it only needs the human's "checked:" text, or "checked: all"). If it is
+  confirmed, it deletes the stage file, updates the phase row in docs/roadmap/_INDEX.md and writes
+  lessons into docs/libs. If not, nothing changes: the missing work becomes new tasks.
 - Far stages may be coarse (title, goal, Done when, task titles). Fill "Read", "Touch",
   "Assumptions" when the stage becomes next.
 - Stage files may be written many stages ahead. The planning part holds no file paths,

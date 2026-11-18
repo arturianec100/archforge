@@ -8,22 +8,23 @@ metadata:
 Close stage $ARGUMENTS. The first word is the stage ID (e.g. S1); the stage is in docs/roadmap/<stage>.md.
 The rest is free text from the human, with optional parts:
 "checked: ..." what the human verified by hand (a browser run, a measurement on the device);
+"checked: all" the human confirms that all tasks are fully done and "Done when" holds;
 "lessons: ..." lasting lessons, each naming the document it belongs to;
 "phase done" if the stage finished its whole phase.
 If the first word is not an existing stage ID, stop and ask. Do not search the repository.
 
-Read: the stage file, docs/roadmap/_INDEX.md, docs/open-questions.md, AGENTS.md (Commands).
-Read the phase in docs/roadmap/_GLOBAL_ROADMAP.md only if "Done when" of the stage is unclear.
+Read: the stage file, docs/roadmap/_INDEX.md, docs/open-questions.md.
 
 Check first. Change nothing until all three checks pass:
 1. No task of the stage has "Status: todo". A task is closed if its heading ends with
    [done] or [dropped: <reason>] and it has no body, or if it has Status done or dropped.
-2. Split "Done when" into separate statements. Each one must be proven by something you ran
-   (build, tests, a command) or be covered by the "checked:" text. An unproven statement stops the run.
-3. Run build and tests with the commands from AGENTS.md. Both must pass. If a command there is
-   "<fill>", stop.
+2. "Done when" must be confirmed by the human's "checked:" text. "checked: all" confirms all of it;
+   otherwise split "Done when" into statements and each must be named there. You verify nothing
+   yourself. An unconfirmed statement stops the run.
+3. Run no command (no build, no tests, no search) and read no file that is not named above.
+   If something seems to need that, stop and ask.
 If a check fails: change nothing, report status blocked, one line per failed check
-(for 1 the todo task IDs, for 2 the unproven statements).
+(for 1 the todo task IDs, for 2 the unconfirmed statements).
 
 Then, in this order:
 4. Delete docs/roadmap/<stage>.md.
@@ -43,5 +44,5 @@ Then, in this order:
 
 Change only the files named above. Do not commit. Do not make decisions.
 
-Report as the Task report in docs/reports.md. Build and Tests are the results of check 3.
+Report as the Task report in docs/reports.md. Build and Tests are "n/a".
 Under "Acceptance" write: checks 1-3 pass | stage file deleted | _INDEX.md updated | lessons added (count).
