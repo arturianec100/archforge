@@ -27,6 +27,8 @@ Max 120 lines. Contract only. Implementation details are read from code.
   later module memory, planned for the last phase before the first game.
 - Callback type: `move_only_function<Signature>` in common, a small own polyfill that may later
   become an alias of std::move_only_function (C++23), see Polyfills in conventions.md: confirmed.
+- Time span: alias `Duration` of `std::chrono::duration<int64_t, std::nano>` (int64 nanoseconds,
+  range about 292 years each way): confirmed. How the inspector and saves show or edit it: not decided.
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
@@ -43,6 +45,7 @@ Headers: not written yet (interface-first, next topic).
 - `expected`: alias of tl::expected (verify), the only name code uses for it.
 - String hash: alias `hashed_string` of entt::hashed_string.
 - `move_only_function<Sig>`: a callable wrapper that may hold a move-only callable (not copyable).
+- `Duration`: the one time-span type of all APIs.
 
 ## Dependencies
 - **Uses:** Boost header-only parts: flat containers, small_vector, circular_buffer (verify versions, header-only
@@ -64,6 +67,8 @@ is that of the STL or Boost type behind the alias.
   hashes, so a change of the hash function is noticed.
 - B6: A default-constructed move_only_function is empty; calling an empty one is a contract violation (suggested).
 - B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
+- B8: A chrono duration that converts without loss (for example 1000ms) converts to Duration
+  implicitly; a floating-point duration needs an explicit cast (suggested).
 
 ## Design rules
 - Handle<Tag> holds an index (32 bits) and a generation counter (32 bits).
