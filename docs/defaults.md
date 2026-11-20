@@ -8,7 +8,6 @@ Do not ask about these and do not raise them as questions. Take the simplest opt
 - Versioning and migration of file, save and asset formats: change the format and its data together.
 - Documentation, tutorials and examples for other people.
 - Porting to platforms or compilers outside docs/constraints.md.
-- Release packaging, licensing, naming of the engine.
 
 ## Chosen by default
 A class of questions the human answered with "skip" / "default". The chat adds a line in the

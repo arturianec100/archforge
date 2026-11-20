@@ -7,7 +7,8 @@ Max 120 lines. Contract only. Implementation details are read from code.
 - AssetId is stored in files, never changes, is not tied to a path: confirmed (ADR-001).
 - The engine, not only the editor, loads and saves scenes and creates AssetIds: confirmed.
 - A scene reference of the wrong asset type is skipped and logged: confirmed.
-- What happens to a skipped reference when the scene is saved: not decided (Q-015).
+- A skipped reference keeps its original ID, is not loaded and is saved unchanged: confirmed.
+- The set of used AssetIds is kept in an index file: confirmed.
 
 ## Purpose
 Owns AssetId and the type check of asset references in scenes.
@@ -32,11 +33,13 @@ in a multithreaded design: not decided.
 - B1: AssetId 0 means "no asset". A default-constructed AssetId is 0 (suggested).
 - B2: A generated AssetId is never 0 (suggested).
 - B3: A generated AssetId differs from every AssetId already used in the project.
-  How the set of used IDs is known: Q-014.
+  The set of used IDs comes from the index file (Design rules).
 - B4: At scene load and save, each direct asset reference is checked against the expected asset type.
 - B5: A reference with a wrong type is skipped. The rest of the scene is processed.
   A record goes to the resources logger (level warn, suggested).
 - B6: References inside nested scenes are not checked at the load or save of the outer scene.
+- B7: A skipped reference (B5) keeps its original AssetId, is not loaded, and is written back
+  unchanged when the scene is saved.
 
 ## Design rules
 - AssetId layout in one integer: 32 bits Unix seconds (no custom epoch), 20 bits
@@ -44,6 +47,9 @@ in a multithreaded design: not decided.
 - The counter starts at a random value in each new second.
 - One AssetId type for all assets. The asset type is not part of the ID.
 - Runtime references use Handle<Tag> from common. They are not AssetId.
+- The set of used AssetIds is kept in an index file, so the engine works without the editor.
+  Format (default for now): one CBOR file with an array of uint64 (depends on Q-005).
+  Location and who updates it: not decided.
 
 ## User messages
 To be listed when the header is written (functions that build texts for the player, ADR-005).
@@ -52,4 +58,4 @@ To be listed when the header is written (functions that build texts for the play
 To be written by the roadmap chat.
 
 ## Decisions
-ADR-001, ADR-003, ADR-005, Q-014, Q-015
+ADR-001, ADR-003, ADR-005

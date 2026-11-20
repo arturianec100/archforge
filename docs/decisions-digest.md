@@ -42,3 +42,15 @@ Rules for the architecture chat:
 - The error type of `expected` is an enum class of the module. No one global error enum.
 - Input the caller cannot know beforehand (stale Handle, index from data): return empty, not a violation.
 - Broken guarantee of the caller: contract check `check` from logging (name is a placeholder). Debug logs and returns a safe value, release crashes.
+
+## ADR-006 Namespaces [all]
+- Put types (class, struct, enum, aliases, Handle) in namespace `arf`.
+- Put free functions over hidden module state in `arf::<module>`, for example `arf::clock::now()`.
+- Put what a header must expose but others must not use in `arf::detail`.
+- Put fakes and null implementations in the namespace of what they replace.
+
+## ADR-007 Global state [all]
+- Do not write singleton classes: no `instance()` or `get()` static getters.
+- Hide state that exists once per process in the module and use it through free functions in `arf::<module>`.
+- Make anything that can have several instances a class, passed by reference.
+- Install a fake through a setter function of the module (name is a placeholder); a test restores the default at its end.

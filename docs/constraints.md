@@ -30,6 +30,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 
 ## Threading
 - First games are single-threaded. Code must not create threads (std::thread, std::async, pthread).
+- Exception: the engine may create one io thread for async io, on desktop only (modules/platform.md). The main target is wasm32 without SharedArrayBuffer (no threads): every engine feature must work there without that thread.
 - The architecture must leave room for multithreaded systems and a future MMO.
   A module doc states which threads may call the module.
 - SoA/SIMD (via Highway, to be verified as a choice) may be added before the first game.

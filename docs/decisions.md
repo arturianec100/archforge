@@ -9,6 +9,8 @@ Index (one line per ADR, newest last):
 | ADR-003 | Ownership and smart pointers | accepted | all |
 | ADR-004 | Default containers | accepted | common |
 | ADR-005 | Error handling | accepted | all |
+| ADR-006 | Namespaces | accepted | all |
+| ADR-007 | Global state: free functions, no singletons | accepted | all |
 
 Rules:
 - One decision per entry. Max 25 lines per entry.
@@ -179,3 +181,58 @@ developer, not hidden.
 **Consequences:** conventions.md "Errors" is rewritten. Libraries must build with -fno-exceptions (verify spdlog, Boost parts, tl::expected).
 
 **Revisit if:** a needed library cannot be built without exceptions.
+
+## ADR-006: Namespaces
+
+**Status:** accepted
+**Date:** 2026-11-20
+**Closes:** none
+**Affects:** docs/conventions.md, modules/common.md
+**Scope:** global
+
+**Context:** Names of all modules must not clash. Some modules keep process-wide state behind free functions (ADR-007).
+
+**Options considered:**
+- One namespace `arf` for everything: short names, small risk of clashes with one author.
+- A namespace per module: clear origin, but longer code and awkward aliases from common.
+- `arf` for the public API and `arf::detail` for internals.
+- No nested namespaces, a module prefix in class names: ugly, no gain over one namespace.
+
+**Decision:**
+- Types (class, struct, enum, aliases, Handle) live in `arf`.
+- Free functions over hidden module state live in `arf::<module>`, for example `arf::clock::now()`.
+- What a header must expose but other modules must not use lives in `arf::detail`.
+- Fakes and null implementations live in the namespace of what they replace.
+
+**Why:** Types keep short names. Functions that touch module state read better with the module name. Tests are not affected: fakes are plugged in by interfaces or by the module's setter (ADR-007).
+
+**Consequences:** conventions.md gets a "Namespaces" section (not in this Delta, conventions.md is not in the brief). modules/common.md already says "Namespace: arf".
+
+**Revisit if:** name clashes between modules appear.
+
+## ADR-007: Global state: free functions, no singletons
+
+**Status:** accepted
+**Date:** 2026-11-20
+**Closes:** none
+**Affects:** docs/conventions.md, modules/logging.md
+**Scope:** global
+
+**Context:** Loggers, time and the platform exist once per process. Godot-style singletons and global state hidden in functions are the two usual ways. Tests must replace them with fakes.
+
+**Options considered:**
+- Singleton classes (Godot-style): an extra layer. Their only gain is a controlled creation order, and we have no scripting that needs them.
+- Free functions over hidden module state: simple call sites, hidden dependency, one instance per process.
+- Objects passed explicitly everywhere: the most testable, but long parameter lists for logging and time.
+
+**Decision:**
+- No singleton classes: no `instance()` or `get()` static getters.
+- State that exists once per process is hidden in the module and used through free functions in `arf::<module>` (ADR-006).
+- Anything that can have several instances is a class, passed by reference (a server may run several worlds in one process).
+- A fake is installed through a setter function of the module, as the handler of `check` in ADR-005. A test restores the default at its end.
+
+**Why:** Same global state, less code, no pretence of an object. Classes stay for what can be multiplied.
+
+**Consequences:** logging, clock and platform follow this rule. conventions.md gets a "Global state" section (later).
+
+**Revisit if:** resetting global state between tests becomes painful.

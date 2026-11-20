@@ -4,8 +4,12 @@ Hard limit: 110 lines. C++ style for all engine and game code. Read before writi
 Not covered yet (ask, do not invent): smart pointers and ownership style, logging API, containers.
 
 ## Names
-- Namespace: all project code is in `arf` (ADR-006), no namespace alias. No nested namespaces
-  until Q-017 is decided.
+- Namespaces (ADR-006): types, aliases and Handle are in `arf`. Free functions over hidden module
+  state are in `arf::<module>` (`arf::clock::now()`). Internals that a header must expose are in
+  `arf::detail`. Fakes are in the namespace of what they replace. No namespace aliases.
+- Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
+  the module behind free functions. Anything that can have several instances is a class.
+  A fake is installed through a setter of the module; a test restores the default at its end.
 - Class, struct, enum, type alias: PascalCase. Enum values: PascalCase.
 - Exception: an alias of a library type keeps the library's name and case (`hashed_string`,
   `small_vector`, `expected`), see modules/common.md.

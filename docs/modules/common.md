@@ -25,6 +25,8 @@ Max 120 lines. Contract only. Implementation details are read from code.
 - Order for a container: std, then Boost, otherwise ask the human: confirmed.
 - Allocators (frame arena, pool per type, lazy init) are not in common: confirmed. They go to a
   later module memory, planned for the last phase before the first game.
+- Callback type: `move_only_function<Signature>` in common, a small own polyfill that may later
+  become an alias of std::move_only_function (C++23), see Polyfills in conventions.md: confirmed.
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
@@ -40,6 +42,7 @@ Headers: not written yet (interface-first, next topic).
 - One small header per container alias (rules: ADR-004 in docs/decisions-digest.md).
 - `expected`: alias of tl::expected (verify), the only name code uses for it.
 - String hash: alias `hashed_string` of entt::hashed_string.
+- `move_only_function<Sig>`: a callable wrapper that may hold a move-only callable (not copyable).
 
 ## Dependencies
 - **Uses:** Boost header-only parts: flat containers, small_vector, circular_buffer (verify versions, header-only
@@ -59,6 +62,8 @@ is that of the STL or Boost type behind the alias.
 - B4: The hash of the same string is the same at compile time and at run time (suggested).
 - B5: Known strings give fixed hash values; a test holds a list of strings with their expected
   hashes, so a change of the hash function is noticed.
+- B6: A default-constructed move_only_function is empty; calling an empty one is a contract violation (suggested).
+- B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
 
 ## Design rules
 - Handle<Tag> holds an index (32 bits) and a generation counter (32 bits).

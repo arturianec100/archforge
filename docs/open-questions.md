@@ -102,23 +102,9 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
 
-### Q-014: How does the resources module know which AssetIds are used in the project?
-**Asked:** 2026-11-14  
-**Blocks:** the resources header, rule B3 of modules/resources.md  
-**Options:** scan asset metadata through the VFS at start / keep an index file / the caller passes the set  
-**How to decide:** the engine must do it without the editor; compare startup cost of a scan on the reference device (verify) with the cost of keeping an index consistent  
-**Leaning:** none
-
-### Q-015: What happens to a skipped scene reference (wrong asset type) at save?
-**Asked:** 2026-11-14  
-**Blocks:** rule B5 of modules/resources.md, scene save  
-**Options:** kept as AssetId 0 and saved as 0 (the data is lost) / kept with its original ID, not loaded, saved unchanged / the scene is marked not saveable  
-**How to decide:** human choice; the cost is lost data versus a broken reference living on  
-**Leaning:** none
-
-### Q-016: Custom event loop: what API and what scope?
-**Asked:** 2026-11-18  
-**Blocks:** the platform module (main loop), async loading, the clock module  
-**Options:** own loop with a browser-like API (timers, tasks, events), C++20 coroutines and async io / thin wrapper over the emscripten and SDL callbacks / own loop running on top of those callbacks  
-**How to decide:** spike: coroutines under emcc with -fno-exceptions (verify), code size, how async VFS loading fits the loop  
-**Leaning:** own loop (the human's wish, not sure yet)
+### Q-018: Do C++20 coroutines work under emcc with -fno-exceptions?
+**Asked:** 2026-11-20  
+**Blocks:** the coroutine layer of the event loop (modules/platform.md)  
+**Options:** coroutines as designed / only callbacks (post, postDelayed, postEvery, postFrame) if coroutines fail  
+**How to decide:** spike: a Task type that destroys suspended frames, built with gcc, clang and emcc with -fno-exceptions, run under sanitizers; measure wasm size added (verify)  
+**Leaning:** coroutines
