@@ -71,7 +71,7 @@ Headers: not written yet (interface-first, later topic).
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
 - A Task owns its coroutine frame and destroys it if the coroutine did not finish.
 - `unhandled_exception` of the promise, if the compiler needs it, calls `check` (verify).
-- Coroutines under emcc with -fno-exceptions: Q-018 (verify).
+- Coroutines under emcc with -fno-exceptions work (ADR-008).
 
 ## JS to arf (guide for LLMs that write game code)
 Names are defaults until the header exists. All functions are in `arf::eventloop`.
@@ -113,4 +113,4 @@ Task<void> countdown(int n) {
 To be written by the roadmap chat.
 
 ## Decisions
-ADR-005, ADR-007, Q-018
+ADR-005, ADR-007, ADR-008

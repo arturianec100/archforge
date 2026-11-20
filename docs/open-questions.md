@@ -102,9 +102,3 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
 
-### Q-018: Do C++20 coroutines work under emcc with -fno-exceptions?
-**Asked:** 2026-11-20  
-**Blocks:** the coroutine layer of the event loop (modules/eventloop.md)  
-**Options:** coroutines as designed / only callbacks (post, postDelayed, postRepeated, postFrame) if coroutines fail  
-**How to decide:** spike: a Task type that destroys suspended frames, built with gcc, clang and emcc with -fno-exceptions, run under sanitizers; measure wasm size added (verify)  
-**Leaning:** coroutines

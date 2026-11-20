@@ -11,6 +11,7 @@ Index (one line per ADR, newest last):
 | ADR-005 | Error handling | accepted | all |
 | ADR-006 | Namespaces | accepted | all |
 | ADR-007 | Global state: free functions, no singletons | accepted | all |
+| ADR-008 | Coroutines in the event loop | accepted | eventloop |
 
 Rules:
 - One decision per entry. Max 25 lines per entry.
@@ -236,3 +237,25 @@ developer, not hidden.
 **Consequences:** logging, clock and platform follow this rule. conventions.md gets a "Global state" section (later).
 
 **Revisit if:** resetting global state between tests becomes painful.
+
+## ADR-008: Coroutines in the event loop
+
+**Status:** accepted
+**Date:** 2026-11-21
+**Closes:** Q-018
+**Affects:** modules/eventloop.md
+**Scope:** module eventloop
+
+**Context:** The event loop design uses C++20 coroutines (Task<T>, awaiters). The build uses -fno-exceptions (ADR-005), and the main target is wasm via emcc.
+
+**Options considered:**
+- Coroutines as designed: the API follows JS async code, the code reads linearly.
+- Only callbacks (post, postDelayed, postRepeated, postFrame): no compiler risk, but nested callbacks.
+
+**Decision:** Coroutines stay in the design as written in modules/eventloop.md.
+
+**Why:** A spike on emcc 7.0.0 (Clang 24.0.0git), Node 24, with -fno-exceptions, -O0 and -O2: co_await, co_yield and co_return work; 5M create/resume/destroy cycles took 0.24 s with no heap growth; ASan on 50k cycles was clean (reported by another agent, the output was not seen). A leaked frame costs about 37 bytes, so frames must always be destroyed (B8, B9). The human accepted this evidence as enough.
+
+**Consequences:** Not checked, by the human's decision: native gcc 14 and clang 19, destroying a frame suspended mid-way (B8), wasm size added, a mobile browser. The report quotes an open Clang -O2 coroutine miscompile (llvm#236815, not verified). Tests of B8 and B9 in the roadmap are the place where these gaps will show.
+
+**Revisit if:** a coroutine bug appears in a shipping build, or the wasm size added by coroutines breaks the budget.
