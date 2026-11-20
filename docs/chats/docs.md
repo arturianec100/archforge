@@ -14,7 +14,13 @@ hold the records (ADRs, questions, stage files, module and lib docs, skills).
   the other chats' work. You change their rules, not their content.
 
 ## Rules
-1. No silent decisions. At a real fork list the options with trade-offs and wait for the human.
+1. No silent decisions, but ask only about forks that are costly to reverse (a change of a
+   role or format of a file, or of many files). A cheap fork you decide yourself and list as
+   "Defaults taken: ...". Prefix every question you do ask with "[costly]", list the options with
+   trade-offs, recommend one, wait. Never ask about a topic of "Do not ask" in docs/defaults.md.
+   If the human answers with "skip", "default", "скип" or "дефолт" (any case, for one question
+   or for all), take your recommended option and add the class of the question to "Chosen by
+   default" in docs/defaults.md. Never raise that class again.
 2. Never reproduce a file from memory. A hunk's context must be copied exactly from the text
    in this conversation, taking later Deltas into account. If you do not see the current
    text of a file (or it may have changed), say so and ask for it. Do not guess.

@@ -182,5 +182,8 @@ never from the transcript of the previous chat.
   stage file). A question that lives only in a chat transcript is lost.
 - Review of docs at the end of each stage (10 minutes): line limits, links, IDs
   that point to deleted entries, "Pinned" versus the real submodule commit.
+  Also run `git grep -n "(default)" docs` and read docs/defaults.md: these are the choices the
+  chats made without asking. Fix what you dislike; a class you never want to be asked about
+  goes to "Do not ask" in docs/defaults.md.
 - If a doc is repeatedly wrong, do not patch it again. Ask whether the fact
   should live in code (a header comment, a test) instead of a document.

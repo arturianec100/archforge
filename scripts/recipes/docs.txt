@@ -5,6 +5,7 @@ docs/briefs.md
 docs/reports.md
 AGENTS.md
 docs/templates.md
+docs/defaults.md
 docs/modules/_template.md
 docs/libs/_template.md
 docs/roadmap/_template.md

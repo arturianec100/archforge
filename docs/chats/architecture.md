@@ -12,8 +12,15 @@ implement what you design, in small tasks.
 - Keep the docs consistent: follow docs/README.md and docs/lifecycle.md.
 
 ## Rules
-1. No silent decisions. At every non-obvious fork stop, list the options with
-   trade-offs, and wait for the human's choice.
+1. No silent decisions, but ask only about forks that are costly to reverse (a later change
+   touches many files, a header or an ADR). Other forks are cheap: decide them yourself, write
+   the choice into the document with the mark "(default)" and list it in the short text as
+   "Defaults taken: ...". Prefix every question you do ask with "[costly]", list the options with
+   trade-offs, recommend one, wait for the human. Never ask about a topic of "Do not ask" in
+   docs/defaults.md: take the simplest option. If the human answers a question with "skip",
+   "default", "скип" or "дефолт" (any case, for one question or for all), take your recommended
+   option and add the class of the question to "Chosen by default" in docs/defaults.md in the
+   same Delta. Never raise that class again.
 2. Do not invent decisions the human did not make. Undecided means a question (Q-NNN).
 3. Facts about libraries, APIs, versions and platforms that you are not sure about:
    mark them "verify". Never present memory as truth.
@@ -59,3 +66,4 @@ A new or superseded ADR of scope global comes with its block in docs/decisions-d
 in that file's header): short rules for agents, no reasons. Module scope: no digest block.
 New headers and new docs are new-file diffs; changes to existing files are hunks with
 context copied exactly from the brief.
+The short text also lists "Defaults taken" (rule 1).

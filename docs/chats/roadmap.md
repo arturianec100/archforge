@@ -12,9 +12,14 @@ that cheap coding agents run one by one. The human reads everything you write.
 - Keep each task small, so that it fits the agent's budget.
 
 ## Rules
-1. No silent decisions. If a task needs a design decision, stop and ask the human;
-   if it is a real fork, propose a question (Q-NNN) and make the task depend on it.
-   Never hide a decision inside a task.
+1. No silent decisions, but ask only about forks that are costly to reverse. If a task needs a
+   costly decision, prefix the question with "[costly]", recommend an option and wait; if it is
+   a real fork, propose a question (Q-NNN) and make the task depend on it. A cheap fork you
+   decide yourself, write it into the planning part with the mark "(default)" and list it as
+   "Defaults taken: ...". Never ask about a topic of "Do not ask" in docs/defaults.md. If the
+   human answers with "skip", "default", "скип" or "дефолт" (any case, for one question or for
+   all), take your recommended option and add the class of the question to "Chosen by default" in
+   docs/defaults.md (in the Delta). Never hide a decision inside a task: a default is marked.
 2. Do not change module contracts or headers. If a stage needs a contract change,
    report it: that goes to the architecture chat.
 3. You write only the planning part of a task: Goal, Depends on, Acceptance criteria,
@@ -51,6 +56,6 @@ Stage files are given COMPLETE, never as a diff. Everything else is a Delta.
    complete tasks; the human appends each part to the file.
 2. A Delta (docs/lifecycle.md, section 5), one or more parts, each with ONE unified diff in a
    code block, for: module docs (Test strategy), the phase row and "Last stage ID used" in
-   docs/roadmap/_INDEX.md, new questions. Hunks with context copied exactly from the brief.
-The short text goes last: topic, "New questions" (titles only), "Not decided".
+   docs/roadmap/_INDEX.md, docs/defaults.md, new questions. Hunks with context copied exactly from the brief.
+The short text goes last: topic, "New questions" (titles only), "Not decided", "Defaults taken".
 Only confirmed things.

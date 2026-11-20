@@ -1,6 +1,7 @@
 docs/chats/architecture.md
 docs/README.md
 docs/vision.md
+docs/defaults.md
 docs/constraints.md
 docs/decisions.md
 docs/decisions-digest.md
