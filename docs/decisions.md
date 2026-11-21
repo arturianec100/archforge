@@ -14,10 +14,11 @@ Index (one line per ADR, newest last):
 | ADR-008 | Coroutines in the event loop | accepted | eventloop |
 
 Rules:
-- One decision per entry. Max 25 lines per entry.
+- One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
 - The entry owns the WHY. Module and lib docs own the resulting rules.
+- Options are not listed. A rejected option that someone may propose again goes to "Rejected": one line with the reason.
 - When superseded: delete the entry body, keep the index line, add a one-line reason.
-- Every ADR has a scope. Global: it also has a block in docs/decisions-digest.md, written in the same Delta (a superseded ADR's block is replaced by the new ADR's block). Module: its rules live in docs/modules/<name>.md and there is no digest block. Classification rule: docs/chats/architecture.md, rule 12.
+- Every ADR has a scope. Global: every coding task must follow it. Module: its rules also live in docs/modules/<name>.md. Classification rule: docs/chats/architecture.md, rule 12.
 
 ---
 
@@ -34,12 +35,6 @@ Form of an entry and of an index line: docs/templates.md.
 **Context:** Assets need an ID that is stored in files and never changes, and a
 fast reference at run time. JS and JSON tools keep integers exactly only below 2^53.
 
-**Options considered:**
-- 53 random bits: simple, but no order by creation time.
-- UUID v7 (128 bits): a standard, but twice the size.
-- Hash of the path: the ID changes when a file is renamed.
-- Unix seconds + counter in 53 bits: sortable by creation time, fits the JS limit.
-
 **Decision:**
 - AssetId is a wrapper class over one integer below 2^53. It is persistent, not tied
   to a path, sortable by creation time. The bit layout is in modules/resources.md.
@@ -52,8 +47,7 @@ fast reference at run time. JS and JSON tools keep integers exactly only below 2
 realistic collision, and the random start makes it about 1 in 1 million.
 The file holds only a number, so the asset type cannot be checked by the compiler.
 
-**Consequences:** modules/resources.md holds the bit layout and the rule for the type check.
-Time comes from the clock module (fake clock in tests).
+**Rejected:** random 53 bits (no order by creation time); UUID v7 (twice the size); hash of the path (changes on rename).
 
 **Revisit if:** assets start to be created in bulk or on several machines at once.
 
@@ -66,11 +60,6 @@ Time comes from the clock module (fake clock in tests).
 **Scope:** module logging
 
 **Context:** Many modules log. Release builds must not pay for debug output.
-**Options considered:**
-- Own facade over spdlog: easy to fake, but one more layer.
-- spdlog used directly: simpler, code depends on spdlog.
-- Loggers by destination: modules would know about the environment.
-- Loggers by topic, sinks by destination: modules stay independent.
 **Decision:**
 - spdlog is used directly, no facade.
 - Loggers by topic: main (anything else), resources, engine, game, network
@@ -86,7 +75,7 @@ Time comes from the clock module (fake clock in tests).
   only use them.
 **Why:** Modules do not know where output goes. Compile-time removal means the
 arguments are not evaluated.
-**Consequences:** modules/logging.md holds the level list and usage rules.
+**Rejected:** own facade over spdlog (one more layer); loggers by destination (modules would know the environment).
 **Revisit if:** spdlog is too big for the wasm budget (needs a spike).
 
 ## ADR-003: Ownership and smart pointers
@@ -100,10 +89,6 @@ arguments are not evaluated.
 **Context:** Many modules share objects. Asset loading is asynchronous, so a
 load can finish after the owner is gone.
 
-**Options considered:**
-- Standard pointers, handles for resources: no extra code, handles detect stale refs.
-- Own or intrusive smart pointer: only useful if shared_ptr proves too slow.
-
 **Decision:**
 - Preference order: value, std::unique_ptr, handle (ADR-001), std::shared_ptr.
   std::weak_ptr is allowed with shared_ptr.
@@ -114,7 +99,7 @@ load can finish after the owner is gone.
 - How assets are owned is decided in modules/resources.md.
 
 **Why:** Standard types need no extra code and are known to agents and the human.
-**Consequences:** conventions.md gets an "Ownership" section with these rules.
+**Rejected:** own or intrusive smart pointer (only useful if shared_ptr proves too slow).
 **Revisit if:** profiling shows shared_ptr is a cost.
 
 ## ADR-004: Default containers
@@ -127,11 +112,6 @@ load can finish after the owner is gone.
 
 **Context:** std::map and std::unordered_map allocate per node and are slow. Games mostly look up and iterate.
 
-**Options considered:**
-- STL containers only: no dependency, slow maps.
-- Boost header-only parts: fast flat containers, big dependency tree.
-- ankerl::unordered_dense or similar: small, one more library.
-
 **Decision:**
 - STL by default. Instead of std::map and std::unordered_map use boost::unordered_flat_map or boost::container::flat_map (verify versions and header-only status).
 - Boost is allowed only as separate header-only libraries.
@@ -139,7 +119,7 @@ load can finish after the owner is gone.
 
 **Why:** Lookup and iteration dominate; flat tables are compact and fast. std::flat_map is C++23, so C++20 needs a library.
 
-**Consequences:** common gets one header per container alias.
+**Rejected:** STL containers only (slow maps); ankerl::unordered_dense (one more library).
 
 **Revisit if:** the wasm size or build time of the Boost parts breaks the budget.
 
@@ -154,11 +134,6 @@ load can finish after the owner is gone.
 **Context:** Failures come from two sources: outside data (files, user input) and bugs
 in our code. Exceptions cost wasm size and speed (verify). A bug must be found by the
 developer, not hidden.
-
-**Options considered:**
-- Exceptions: simple call sites, wasm cost (verify), unsafe in per-frame code.
-- Result types everywhere: explicit, but they spread through most of the code.
-- Result types only for outside data, contract checks for bugs in code.
 
 **Decision:**
 - Exceptions are banned: no throw, no try/catch. The build uses -fno-exceptions.
@@ -179,9 +154,9 @@ developer, not hidden.
 
 **Why:** Release of an unfinished game crashes loudly, debug reports everything it can. Outside data is a normal source of failure.
 
-**Consequences:** conventions.md "Errors" is rewritten. Libraries must build with -fno-exceptions (verify spdlog, Boost parts, tl::expected).
+**Rejected:** exceptions (wasm cost, verify; unsafe in per-frame code); result types everywhere (they spread through most of the code).
 
-**Revisit if:** a needed library cannot be built without exceptions.
+**Revisit if:** a needed library cannot be built without exceptions (verify that spdlog, the Boost parts and tl::expected build with -fno-exceptions).
 
 ## ADR-006: Namespaces
 
@@ -193,12 +168,6 @@ developer, not hidden.
 
 **Context:** Names of all modules must not clash. Some modules keep process-wide state behind free functions (ADR-007).
 
-**Options considered:**
-- One namespace `arf` for everything: short names, small risk of clashes with one author.
-- A namespace per module: clear origin, but longer code and awkward aliases from common.
-- `arf` for the public API and `arf::detail` for internals.
-- No nested namespaces, a module prefix in class names: ugly, no gain over one namespace.
-
 **Decision:**
 - Types (class, struct, enum, aliases, Handle) live in `arf`.
 - Free functions over hidden module state live in `arf::<module>`, for example `arf::clock::now()`.
@@ -207,7 +176,7 @@ developer, not hidden.
 
 **Why:** Types keep short names. Functions that touch module state read better with the module name. Tests are not affected: fakes are plugged in by interfaces or by the module's setter (ADR-007).
 
-**Consequences:** conventions.md gets a "Namespaces" section (not in this Delta, conventions.md is not in the brief). modules/common.md already says "Namespace: arf".
+**Rejected:** a namespace per module (longer code, awkward aliases from common); a module prefix in class names (ugly, no gain over one namespace).
 
 **Revisit if:** name clashes between modules appear.
 
@@ -221,11 +190,6 @@ developer, not hidden.
 
 **Context:** Loggers, time and the platform exist once per process. Godot-style singletons and global state hidden in functions are the two usual ways. Tests must replace them with fakes.
 
-**Options considered:**
-- Singleton classes (Godot-style): an extra layer. Their only gain is a controlled creation order, and we have no scripting that needs them.
-- Free functions over hidden module state: simple call sites, hidden dependency, one instance per process.
-- Objects passed explicitly everywhere: the most testable, but long parameter lists for logging and time.
-
 **Decision:**
 - No singleton classes: no `instance()` or `get()` static getters.
 - State that exists once per process is hidden in the module and used through free functions in `arf::<module>` (ADR-006).
@@ -234,7 +198,7 @@ developer, not hidden.
 
 **Why:** Same global state, less code, no pretence of an object. Classes stay for what can be multiplied.
 
-**Consequences:** logging, clock and platform follow this rule. conventions.md gets a "Global state" section (later).
+**Rejected:** singleton classes (an extra layer, we have no scripting that needs them); objects passed explicitly everywhere (long parameter lists for logging and time).
 
 **Revisit if:** resetting global state between tests becomes painful.
 
@@ -248,14 +212,12 @@ developer, not hidden.
 
 **Context:** The event loop design uses C++20 coroutines (Task<T>, awaiters). The build uses -fno-exceptions (ADR-005), and the main target is wasm via emcc.
 
-**Options considered:**
-- Coroutines as designed: the API follows JS async code, the code reads linearly.
-- Only callbacks (post, postDelayed, postRepeated, postFrame): no compiler risk, but nested callbacks.
-
 **Decision:** Coroutines stay in the design as written in modules/eventloop.md.
 
 **Why:** A spike on emcc 7.0.0 (Clang 24.0.0git), Node 24, with -fno-exceptions, -O0 and -O2: co_await, co_yield and co_return work; 5M create/resume/destroy cycles took 0.24 s with no heap growth; ASan on 50k cycles was clean (reported by another agent, the output was not seen). A leaked frame costs about 37 bytes, so frames must always be destroyed (B8, B9). The human accepted this evidence as enough.
 
-**Consequences:** Not checked, by the human's decision: native gcc 14 and clang 19, destroying a frame suspended mid-way (B8), wasm size added, a mobile browser. The report quotes an open Clang -O2 coroutine miscompile (llvm#236815, not verified). Tests of B8 and B9 in the roadmap are the place where these gaps will show.
+**Not checked (human's decision):** native gcc 14 and clang 19, destroying a frame suspended mid-way (B8), wasm size added, a mobile browser. The report quotes an open Clang -O2 coroutine miscompile (llvm#236815, not verified). Tests of B8 and B9 will show these gaps.
+
+**Rejected:** only callbacks (post, postDelayed, postRepeated, postFrame): no compiler risk, but nested callbacks.
 
 **Revisit if:** a coroutine bug appears in a shipping build, or the wasm size added by coroutines breaks the budget.

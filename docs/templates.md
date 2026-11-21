@@ -18,23 +18,13 @@ Index line: `| ADR-NNN | <title> | accepted | <modules> |`
 
     **Context:** <2-4 lines: what problem forced the decision>
 
-    **Options considered:**
-    - <A>: <one line pro/con>
-    - <B>: <one line pro/con>
-
     **Decision:** <1-3 lines, imperative>
 
     **Why:** <2-4 lines, tied to constraints or vision>
 
-    **Consequences:** <what becomes easier, what becomes harder; docs that must change>
+    **Rejected:** <options not chosen, one line: "A (reason); B (reason)", or "none">
 
     **Revisit if:** <observable condition, or "never">
-
-## Digest block (docs/decisions-digest.md)
-Only for an ADR of scope global. At most 8 lines. No reasons, options or dates.
-
-    ## ADR-NNN <short title> [modules]
-    - <imperative rule: "use A, not B" | "use C instead of D" | "do not E">
 
 ## Open question (docs/open-questions.md)
 Max 8 lines.
@@ -48,11 +38,10 @@ Max 8 lines.
 
 ## Module list line (docs/modules/README.md)
 
-Table row with four columns: name, purpose, status, depends on.
+Table row with three columns: name, purpose, depends on.
 
-    | <name> | <purpose, one short phrase> | <status> | <depends on> |
+    | <name> | <purpose, one short phrase> | <depends on> |
 
-status: exactly one of planned, in progress, stable.
 depends on: module and lib names separated by commas, or "none".
 
 ## Roadmap index (docs/roadmap/_INDEX.md)

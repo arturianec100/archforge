@@ -39,7 +39,6 @@ The docs brief holds process, templates, chat prompts and scripts, but no record
 - Estimate = characters / 4. Code and non-English text cost more.
 - When decisions.md exceeds ~8k tokens, add a script mode that prints the index table
   plus only the entries whose "Affects" mention the named modules.
-  (The roadmap chat and the agents already read docs/decisions-digest.md instead of decisions.md.)
 
 ## Delegated tasks (strong browser chat instead of the agent)
 For tasks the human chooses to delegate (responsible work).

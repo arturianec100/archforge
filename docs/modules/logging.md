@@ -1,6 +1,5 @@
 # Module: logging
 
-**Status:** planned
 Max 120 lines. Contract only. Implementation details are read from code.
 
 ## Requirements (from the human)

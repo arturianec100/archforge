@@ -14,8 +14,7 @@ C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC i
 Before writing code read docs/conventions.md.
 
 ## Decisions
-Never read docs/decisions.md. Accepted decisions are in docs/decisions-digest.md: read it if your
-task's Read field lists it. A candidate in docs/open-questions.md is not a decision: do not assume it.
+Accepted decisions are in docs/decisions.md: entries of scope global apply to every task. A candidate in docs/open-questions.md is not a decision: do not assume it.
 
 ## Commands
 Setup (once):  git submodule update --init --recursive

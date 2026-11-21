@@ -18,8 +18,7 @@ touched by an agent unless the task lists them.
 | vision.md | human | rarely; goals changed |
 | open-questions.md | anyone adds, human closes | add when a fork is found; close by writing an ADR |
 | decisions.md | architecture chat drafts, human accepts | when a Q is decided |
-| decisions-digest.md | architecture chat, in the same Delta as the ADR | when an ADR is accepted or superseded (section 2) |
-| modules/README.md | architecture chat | a module is added, renamed, or changes status |
+| modules/README.md | architecture chat | a module is added or renamed |
 | modules/<name>.md | architecture chat; an agent only if a task lists it in "Touch" | when the contract changes (see section 3) |
 | libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
 | roadmap/<stage>.md, planning part of tasks | roadmap chat, or /plan-stage (agent), human reads the diff | see section 4 |
@@ -62,7 +61,6 @@ caused the change go together.
 - **Q decided**: write ADR-NNN ("Closes: Q-NNN"), delete the Q entry, then update
   every document listed in the ADR's "Affects" in the same commit. If the ADR
   changes a limit, update constraints.md. If it changes a contract, see section 3.
-  Also write its block in decisions-digest.md (replace the block of a superseded ADR).
 - **Module contract changed**: see section 3.
 - **Library spike finished**: update libs/<name>.md (Pinned, Verified, pitfalls).
   If the choice changed status, update its ADR or Q.
@@ -156,7 +154,9 @@ Diff rules for chats:
 - Each hunk has at least 3 lines of context before and after, copied exactly from the file in
   the brief (or from an earlier part of this Delta). Never invent context. If the needed
   text is not available, say so and ask.
-- Line numbers in `@@` may be approximate; the human's tool ignores the counts.
+- Line numbers in `@@` may be approximate; the human's tool ignores the counts. But the start
+  line must not be 1 (or 0) unless the hunk really is at the start of the file: git then anchors
+  the hunk to the file start and fails. A hunk in the middle has at least 3 lines of context before.
 - Keep trailing double spaces of markdown lines as they are in the file.
 - Changes of existing files are hunks, not full files. Full text only for new files.
 - Only confirmed things go into the diff. Undecided things go to "New questions" or "Not decided".

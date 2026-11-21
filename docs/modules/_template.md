@@ -1,6 +1,5 @@
 # Module: <name>
 
-**Status:** planned | in progress | stable
 Max 120 lines. Contract only. Implementation details are read from code.
 
 ## Requirements (from the human)
