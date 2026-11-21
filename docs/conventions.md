@@ -19,6 +19,9 @@ Not covered yet (ask, do not invent): smart pointers and ownership style, loggin
 - Public field: plain name, no accessors (`width`).
 
 ## Files
+- Layout: `engine/<module>/` and `editor/<module>/`, the same rules for both. A `.h` and its `.cpp` are in the same directory (no separate include/src).
+- `engine/topmost.h` and `editor/topmost.h` (with their .cpp) hold code that belongs to no module. No module code there.
+- Games are not in this repository: a game includes it as a git submodule. The engine knows no game path.
 - snake_case.h / snake_case.cpp. `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
 - Do not write the file path or file name in a comment at the top of a file.
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.

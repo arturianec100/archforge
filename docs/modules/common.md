@@ -39,13 +39,15 @@ It holds no logic of any module.
 Other basic types: not decided yet.
 
 ## Public API
-Headers: not written yet (interface-first, next topic).
-- Handle<Tag>: a runtime reference to an object in some storage.
-- One small header per container alias (rules: ADR-004 in docs/decisions-digest.md).
-- `expected`: alias of tl::expected (verify), the only name code uses for it.
-- String hash: alias `hashed_string` of entt::hashed_string.
-- `move_only_function<Sig>`: a callable wrapper that may hold a move-only callable (not copyable).
-- `Duration`: the one time-span type of all APIs.
+Headers in engine/common/ (layout and names: docs/conventions.md):
+- handle.h: Handle<Tag>, a runtime reference to an object in some storage.
+- unordered_flat_map.h, flat_map.h, small_vector.h, circular_buffer.h: one container alias each
+  (rules: ADR-004 in docs/decisions-digest.md). A new alias is a new header.
+- expected.h: `expected`, `unexpected`, `make_unexpected` from tl (verify), the only names code uses.
+- hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
+- move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
+  wrapper for move-only callables.
+- duration.h: `Duration`, the one time-span type of all APIs.
 
 ## Dependencies
 - **Uses:** Boost header-only parts: flat containers, small_vector, circular_buffer (verify versions, header-only
@@ -65,10 +67,18 @@ is that of the STL or Boost type behind the alias.
 - B4: The hash of the same string is the same at compile time and at run time (suggested).
 - B5: Known strings give fixed hash values; a test holds a list of strings with their expected
   hashes, so a change of the hash function is noticed.
-- B6: A default-constructed move_only_function is empty; calling an empty one is a contract violation (suggested).
+- B6: A default-constructed move_only_function is empty. Calling an empty one is a violation of
+  the caller. common cannot use `check` (it is in logging, which depends on common), so the call
+  always traps, it is never undefined behavior and never returns a value. Debug build: first a
+  message and a stack trace go to stderr, written and flushed, then the trap. Release: trap only,
+  no strings in the binary (default).
 - B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
 - B8: A chrono duration that converts without loss (for example 1000ms) converts to Duration
   implicitly; a floating-point duration needs an explicit cast (suggested).
+- B9: A Handle with generation 0 is invalid, whatever its index (suggested).
+- B10: Handle<Tag> is trivially copyable and takes 8 bytes (suggested).
+- B11: Handles of one Tag are ordered (index, then generation) and work as keys of the container
+  aliases (suggested, verify boost::hash finds hash_value).
 
 ## Design rules
 - Handle<Tag> holds an index (32 bits) and a generation counter (32 bits).
@@ -81,6 +91,20 @@ is that of the STL or Boost type behind the alias.
 - The entt version is pinned, because hashes are stored in files. If the hash function changes,
   a new type is made under the same alias; code that follows the rule above does not change.
 - An alias keeps the name of the original type with its case (hashed_string, small_vector, expected).
+- Handle: default-constructed means index 0, generation 0. A storage starts generations at 1.
+- Container, expected and hashed_string aliases are using-declarations, not wrappers: same template,
+  same defaults.
+- The literal `_hs` lives in `arf::literals`, an inline namespace of arf.
+- move_only_function: only the plain signature R(Args...) and a non-const operator(); no allocator.
+  Storage: small buffer of 3 pointers; larger, over-aligned or not nothrow-movable callables on
+  the heap (default).
+- Type erasure lives in the non-template class `arf::detail::MoveOnlyStorage` (the .cpp); the
+  template in the header is a thin wrapper over it.
+- The trap of B6 is `arf::detail::failEmptyCall()` in the .cpp. It writes to stderr directly
+  (no logging, no spdlog). Debug is `!defined(NDEBUG)` (default). The stack trace is
+  `backtrace` on Linux and `emscripten_log` on wasm (verify both).
+- Boost and tl::expected build with -fno-exceptions (verify). Boost may need our own
+  boost::throw_exception; who defines it: not decided.
 
 ## Test strategy
 To be written by the roadmap chat.

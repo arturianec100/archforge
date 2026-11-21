@@ -42,3 +42,7 @@
 	path = thirdparty/entt
 	url = https://github.com/skypjack/entt.git
 	shallow = true
+[submodule "thirdparty/expected"]
+	path = thirdparty/expected
+	url = https://github.com/TartanLlama/expected.git
+	shallow = true
