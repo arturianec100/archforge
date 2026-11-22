@@ -5,12 +5,12 @@ disable-model-invocation: true
 metadata:
   opencode/autoinvoke: false
 ---
-Arguments: the task ID (first word), then the requested changes: $ARGUMENTS
+Arguments: the module name (first word), then the requested changes: $ARGUMENTS
 
 Rules:
-1. Read the pack /tmp/agent/pack-revise-<task ID>.md with ONE Read call; do not search the
+1. Read the pack /tmp/agent/pack-revise-<module>.md with ONE Read call; do not search the
    repository. If it is missing, stop and tell the human to run
-   ./scripts/agent-pack.mjs revise <task ID>.
+   ./scripts/module-pack.mjs revise <module>.
    Change only files that the diff in the pack shows as changed. If you cannot identify
    the files, stop and report.
 2. Make exactly the requested changes, nothing else. The code is already correct and passes

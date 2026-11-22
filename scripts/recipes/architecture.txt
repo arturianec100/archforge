@@ -12,4 +12,3 @@ docs/modules/README.md
 ?docs/modules/_template.md
 docs/libs/_template.md
 docs/lifecycle.md
-@stage-index

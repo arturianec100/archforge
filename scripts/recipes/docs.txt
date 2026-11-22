@@ -8,9 +8,7 @@ docs/templates.md
 docs/defaults.md
 docs/modules/_template.md
 docs/libs/_template.md
-docs/roadmap/_template.md
 docs/chats/architecture.md
-docs/chats/roadmap.md
 docs/chats/spike.md
 scripts/
 @file-sizes

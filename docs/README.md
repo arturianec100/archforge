@@ -14,7 +14,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | File | Limit | Reader | Content |
 |---|---|---|---|
 | AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
-| docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap versioning; Delta format |
+| docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap files; Delta format |
 | docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
 | docs/conventions.md | 110 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
 | docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
@@ -111,23 +111,23 @@ Rules:
 - A skill does not have to be about code: it may be a docs task,
   a review, or a revision of the last result.
 
-Existing skills: implement, write-tests, fix-build, review-task, revise.
+Existing skills: implement, write-tests, fix-build, revise.
 
 ## Context for agents
 
-The unit of work is a module. /implement, /write-tests, /review-task and /revise read ONE file,
+The unit of work is a module. /implement, /write-tests and /revise read ONE file,
 the module pack. The human builds it first with ./scripts/module-pack.mjs <mode> <module>
 (/tmp/agent/pack-<skill>-<module>.md). Reason: free endpoints bill every request as uncached, so
-fewer tool calls cost fewer tokens. Each mode runs in a fresh session.
+fewer tool calls cost fewer tokens. Each mode runs in a fresh session. The script is not written yet.
 
 The pack holds, stable first (AGENTS.md is loaded by the harness, not in the pack):
 1. docs/conventions.md
 2. docs/decisions.md: the entries of Scope global and the entries of the module
 3. docs/modules/<module>.md
-4. the headers (.h) of the module; the .cpp only for implement, review and revise
+4. the headers (.h) of the module; the .cpp only for implement and revise
 5. for each dependency in the "depends on" column of docs/modules/README.md: the module doc and
    headers of a module, or docs/libs/<name>.md of a lib
-6. git diff HEAD, for review and revise
+6. git diff HEAD, for revise
 
 Rules:
 - The module's files are found by the script: .h and .cpp recursively in engine/<module>/ or

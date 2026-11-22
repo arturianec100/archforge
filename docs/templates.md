@@ -1,7 +1,7 @@
 # Templates of records inside shared files
 
 Format of entries that live in one file together with other entries. Templates of whole files
-(module, lib, stage) are the _template.md files next to them. Rules of when and who writes an
+(module, lib) are the _template.md files next to them. Rules of when and who writes an
 entry are in docs/lifecycle.md; here is only the form. Line labels: bold with a colon, and two
 spaces at the end of a field line where the file already does that.
 

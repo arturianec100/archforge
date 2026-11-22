@@ -77,65 +77,6 @@ export function reportTotal() {
     }
 }
 
-export function emitStageIndex() {
-    const roadmapDir = path.join(ROOT, 'docs', 'roadmap');
-    if (!fs.existsSync(roadmapDir)) return;
-
-    const files = fs.readdirSync(roadmapDir)
-        .filter(f => f.endsWith('.md') && !f.startsWith('_'))
-        .sort();
-
-    let blockContent = '';
-    for (const f of files) {
-        const content = fs.readFileSync(path.join(roadmapDir, f), 'utf8');
-        const lines = content.split('\n');
-        let title = '';
-        let doneWhen = '';
-
-        for (const line of lines) {
-            if (!title && line.startsWith('# ')) title = line;
-            if (!doneWhen && line.startsWith('**Done when:**')) doneWhen = line;
-            if (title && doneWhen) break;
-        }
-        blockContent += `${f}: ${title}\n${doneWhen}\n`;
-    }
-    emitBlock('stage-index', blockContent.trim());
-}
-
-export function getTaskBlock(id) {
-    const stagePrefix = id.split('-')[0];
-    const f = path.join(ROOT, 'docs', 'roadmap', `${stagePrefix}.md`);
-    if (!fs.existsSync(f)) {
-        process.stderr.write(`error: ${f} not found\n`);
-        return null;
-    }
-
-    const content = fs.readFileSync(f, 'utf8');
-    const lines = content.split('\n');
-    let on = false;
-    const res = [];
-
-    for (const line of lines) {
-        if (line.startsWith('## ')) {
-            on = line.startsWith(`## ${id}:`);
-        }
-        if (on) res.push(line);
-    }
-    return res.join('\n');
-}
-
-export function getTaskField(id, fieldName) {
-    const block = getTaskBlock(id);
-    if (!block) return '';
-    const prefix = `**${fieldName}:**`;
-    for (const line of block.split('\n')) {
-        if (line.startsWith(prefix)) {
-            return line.slice(prefix.length).trim();
-        }
-    }
-    return '';
-}
-
 // One line per text file of the repository: "<line count> <path>". Contents are not read into the brief.
 export function emitFileSizes() {
     const res = spawnSync('git', ['-C', ROOT, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' });
