@@ -41,18 +41,12 @@ Other basic types: not decided yet.
 Headers in engine/common/ (layout and names: docs/conventions.md):
 - handle.h: Handle<Tag>, a runtime reference to an object in some storage.
 - unordered_flat_map.h, flat_map.h, small_vector.h, circular_buffer.h: one container alias each
-  (rules: ADR-004 in docs/decisions-digest.md). A new alias is a new header.
+  (rules: ADR-004). A new alias is a new header.
 - expected.h: `expected`, `unexpected`, `make_unexpected` from tl (verify), the only names code uses.
 - hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
 - duration.h: `Duration`, the one time-span type of all APIs.
-
-## Dependencies
-- **Uses:** Boost header-only parts: flat containers, small_vector, circular_buffer (verify versions, header-only
-  status, build with -fno-exceptions), tl::expected (verify), entt for hashed_string only
-  (verify: id width, does not own the string; there is no ADR for entt yet)
-- **Used by:** all modules
 
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
@@ -104,9 +98,11 @@ is that of the STL or Boost type behind the alias.
   `backtrace` on Linux and `emscripten_log` on wasm (verify both).
 - Boost and tl::expected build with -fno-exceptions (verify). Boost may need our own
   boost::throw_exception; who defines it: not decided.
+- Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
+  tl::expected; entt for hashed_string only (id width, it does not own the string; there is no ADR for entt yet).
 
 ## Test strategy
-To be written by the roadmap chat.
+To be written by the architecture chat.
 
 ## Decisions
 ADR-001, ADR-004, ADR-005

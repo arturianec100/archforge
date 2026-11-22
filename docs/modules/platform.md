@@ -22,10 +22,6 @@ Headers: not written yet (interface-first, later topic).
 - Input and window events: one queue read once per frame (types not designed yet).
 - A null window for tests (suggested).
 
-## Dependencies
-- **Uses:** [eventloop](eventloop.md), [common](common.md)
-- **Used by:** not designed yet
-
 ## Threading model
 - Window, input and the queue are used from the loop thread only (suggested).
 
@@ -39,7 +35,7 @@ Headers: not written yet (interface-first, later topic).
 - Desktop: events are pumped from the window library at the start of every loop turn.
 
 ## Test strategy
-To be written by the roadmap chat.
+To be written by the architecture chat.
 
 ## Decisions
 none

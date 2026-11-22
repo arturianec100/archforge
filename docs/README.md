@@ -21,16 +21,15 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
-| docs/roadmap/<stage>.md | 300 lines, hard | agent and human | tasks of one stage |
-| docs/roadmap/_INDEX.md | 60 lines, soft | human, chats, /plan-stage | status of the global roadmap phases, last stage ID, candidates for detailing |
-| docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats, /plan-stage | phases of the whole path to Game 1 and their dependencies (no status) |
+| docs/roadmap/_INDEX.md | 60 lines, soft | human, chats | status of phases and modules, the next module |
+| docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats | phases of the whole path to Game 1 and their dependencies (no status) |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
 | docs/decisions.md | 150 lines, soft | agent, human, chats | ADR log: index table + short entries (max 15 lines each) |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
-| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, roadmap, spike, docs) |
+| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, spike, docs) |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
 deleting facts.
@@ -42,17 +41,16 @@ Go from top to bottom. Stop at the first "yes".
 1. Every coding task needs it (build command, code rule)?       -> AGENTS.md or conventions.md
 2. It is the format of an agent's report?                       -> reports.md
 3. It is a rule about who updates which document and when?      -> lifecycle.md
-4. It is which phase of the global roadmap is done or next to detail? -> docs/roadmap/_INDEX.md
+4. It is the status of a phase or a module, or which module is next? -> docs/roadmap/_INDEX.md
 5. It is an external limit we cannot choose (budget, platform)? -> constraints.md
 6. It is a choice between options and the choice is made?       -> decisions.md
 7. The choice is not made, or the option is a "candidate"?      -> open-questions.md
 8. It describes the contract or behavior of one module?         -> modules/<name>.md
 9. It describes how to use a third-party library?               -> libs/<name>.md
-10. It is a piece of work with an acceptance criterion?          -> roadmap/<stage>.md
-11. It explains why or for whom?                                 -> vision.md
-12. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
-13. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
-14. It is the form of an entry inside a shared file?             -> docs/templates.md
+10. It explains why or for whom?                                -> vision.md
+11. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
+12. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
+13. It is the form of an entry inside a shared file?            -> docs/templates.md
 
 ## If it fits two places
 
@@ -65,7 +63,7 @@ Go from top to bottom. Stop at the first "yes".
   docs/modules/<name>.md ("Design rules" or "Behavior rules"), the ADR (if any) keeps the why.
   A thin wrapper over a library has one doc, the module doc, not two.
 - Example: "no threads in single-threaded games" fits a decision and a
-  constraint. Rule 3 comes first, so it lives in constraints.md and an ADR may link to it.
+  constraint. The constraints rule comes first, so it lives in constraints.md and an ADR may link to it.
 - If a file stays unclear without the copied text, it was cut badly. Re-cut it.
 
 ## Life of an idea
@@ -80,14 +78,13 @@ question (Q-NNN in open-questions.md)
   When superseded, delete the entry body. Keep only its index line and a
   one-line reason. Git has the old text.
 - decisions.md starts with an index table: ID | title | status | modules.
-- A finished roadmap stage file is deleted by /close-stage; its phase row in
-  docs/roadmap/_INDEX.md gets a note. There is no file for "the current state":
-  it is the git log, the open tasks in stage files and _INDEX.md.
+- Status of phases and modules lives only in docs/roadmap/_INDEX.md. There is no file for
+  "the current state": it is the git log and _INDEX.md.
 
 ## Skills
 
 A skill is a reusable prompt. The human types a slash command (for example
-/implement R1-T03). The harness replaces the command with the skill body and
+/implement common). The harness replaces the command with the skill body and
 sends that body to the model as the human's request. The model never chooses
 skills by itself, so a description is only a note for the human.
 
@@ -103,53 +100,46 @@ File: .agents/skills/<name>/SKILL.md
     <prompt body>
 
 Rules:
-- A skill that works with a roadmap task contains the task rules (what to read,
-  what to touch, when to stop). The file lists themselves come from the task in
-  docs/roadmap/ (fields Read, Touch), never from the human or the skill.
+- A skill that works with a module contains the rules of the work (what to read, what to
+  touch, when to stop). The files come from the module pack, never from the human or the skill.
 - Report formats come from docs/reports.md. A skill only names the format.
 - Rules that hold for any request about code belong to AGENTS.md, not to skills.
 - A skill contains no project knowledge. Knowledge lives in docs; the skill
   only points to it.
-- Arguments (task ID, free text) are passed by the human after the command
+- Arguments (module name, free text) are passed by the human after the command
   and appear in the body as $ARGUMENTS.
-- A skill does not have to be about code or roadmap: it may be a docs task,
+- A skill does not have to be about code: it may be a docs task,
   a review, or a revision of the last result.
 
-Existing skills: implement, write-tests, fix-build, review-task, revise, plan-stage, prepare-stage, close-stage.
+Existing skills: implement, write-tests, fix-build, review-task, revise.
 
 ## Context for agents
 
-For skills that work with a roadmap task, the agent reads files itself. The human
-does not paste files. What the agent reads is set by the task's "Read" field, filled
-by /prepare-stage. For other requests the agent reads what the request names, plus AGENTS.md.
-/prepare-stage is the only skill that may search the repository.
+The unit of work is a module. /implement, /write-tests, /review-task and /revise read ONE file,
+the module pack. The human builds it first with ./scripts/module-pack.mjs <mode> <module>
+(/tmp/agent/pack-<skill>-<module>.md). Reason: free endpoints bill every request as uncached, so
+fewer tool calls cost fewer tokens. Each mode runs in a fresh session.
 
-/implement, /write-tests, /revise and /review-task read ONE file, the pack. The human builds it first with
-./scripts/agent-pack.mjs <skill> <task ID> (/tmp/agent/pack-<skill>-<task ID>.md). The pack is
-made from the same "Read" and "Touch" fields, so the rules below still hold. Reason: free
-endpoints bill every request as uncached, so fewer tool calls cost fewer tokens.
-
-Order of context (stable first):
-1. AGENTS.md (loaded by the harness)
-2. docs/conventions.md (only if the task writes code)
-3. the task text
-4. the module doc(s) of the module(s) the task touches
-5. the lib doc(s) of the libraries the task uses
-6. headers (.h) named in "Read"
+The pack holds, stable first (AGENTS.md is loaded by the harness, not in the pack):
+1. docs/conventions.md
+2. docs/decisions.md: the entries of Scope global and the entries of the module
+3. docs/modules/<module>.md
+4. the headers (.h) of the module; the .cpp only for implement, review and revise
+5. for each dependency in the "depends on" column of docs/modules/README.md: the module doc and
+   headers of a module, or docs/libs/<name>.md of a lib
+6. git diff HEAD, for review and revise
 
 Rules:
-- Prefer headers to .cpp. Put a .cpp in "Read" only if the task changes it.
-- A task text is at most 40 lines.
-- Accepted decisions are in docs/decisions.md (short entries). /prepare-stage puts it into "Read" of code and tests tasks; entries of scope global apply to every task.
-- Budget for "Read" content: target 15k tokens, hard cap 25k. These numbers are
+- The module's files are found by the script: .h and .cpp recursively in engine/<module>/ or
+  editor/<module>/. Docs do not list them.
+- Tests are written from the module doc and the headers only; the write-tests pack has no .cpp.
+- Budget for the pack: target 15k tokens, hard cap 25k. These numbers are
   guesses, to be calibrated (see Q-001).
 - Estimates: 1 line of markdown ~ 12 tokens; a 200-line header ~ 2.5k tokens.
-  Typical sizes: AGENTS.md 0.7k, conventions.md 1k, module doc 1.5k, lib doc 1k, task 0.6k.
-- If a task needs more than the budget, the task is too big. Split it, do not
-  raise the budget.
-- If the agent says it lacks context, fix the "Read" field. Do not tell it to search.
+  Typical sizes: AGENTS.md 0.7k, conventions.md 1k, module doc 1.5k, lib doc 1k.
+- If a pack is over the budget, the module is too big. Split the module, do not raise the budget.
+- If the agent lacks context, it stops and names the missing path. It does not search.
 - Free models often work worse on long contexts than the nominal size. When in doubt, cut.
-- At review, the human checks: "Read" within budget, "Touch" is minimal.
 
 ## Scripts
 

@@ -36,10 +36,6 @@ Headers: not written yet (interface-first, later topic).
   loop thread, so a game awaiter needs only its subscription code.
 - A hook run at the start of every loop turn; platform pumps window events with it (name: default).
 
-## Dependencies
-- **Uses:** [common](common.md), clock (doc not written yet), [logging](logging.md)
-- **Used by:** [platform](platform.md), loading modules (not designed yet)
-
 ## Threading model
 - wasm: one thread; the loop runs on the emscripten callback.
 - desktop: the main thread runs the loop; the io thread posts its completions back with `post`.
@@ -109,7 +105,7 @@ Task<void> countdown(int n) {
 ```
 
 ## Test strategy
-To be written by the roadmap chat.
+To be written by the architecture chat.
 
 ## Decisions
 ADR-005, ADR-007, ADR-008

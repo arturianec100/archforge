@@ -42,9 +42,11 @@ Table row with three columns: name, purpose, depends on.
 
     | <name> | <purpose, one short phrase> | <depends on> |
 
-depends on: module and lib names separated by commas, or "none".
+depends on: module and lib names separated by commas, or "none". The only place of dependencies: module docs do not repeat them.
 
 ## Roadmap index (docs/roadmap/_INDEX.md)
-Phase row: `| P<N> | <name> | <status> | <stages> | <note> |`
-status: exactly one of not started, planned, done.
-Candidates line: `P<N> [part of the phase] | why now | blocked by: <ADR, Q, module docs, or "none"> `
+Phase row: `| P<N> | <name> | <status> | <note> |`
+status: exactly one of not started, in progress, done.
+Module row: `| <module> | <status> | <note> |`
+status: exactly one of not designed, designed, headers, implemented, tested.
+Next line: `<module> | why now | blocked by: <ADR, Q, module docs, or "none">`

@@ -20,10 +20,6 @@ Header: not written yet (interface-first, next topic).
 - Generation of a new AssetId (uses the clock module).
 - The check of the direct asset references of a scene at load and save.
 
-## Dependencies
-- **Uses:** [common](common.md), clock (doc not written yet), [logging](logging.md)
-- **Used by:** scene and loading modules (not designed yet)
-
 ## Threading model
 Single-threaded in the first games (docs/constraints.md). Which threads may call it
 in a multithreaded design: not decided.
@@ -54,7 +50,7 @@ in a multithreaded design: not decided.
 To be listed when the header is written (functions that build texts for the player, ADR-005).
 
 ## Test strategy
-To be written by the roadmap chat.
+To be written by the architecture chat.
 
 ## Decisions
 ADR-001, ADR-003, ADR-005

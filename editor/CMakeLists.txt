@@ -7,7 +7,7 @@ if(EMSCRIPTEN)
 endif()
 
 af_add_executable(archforge_editor
-  src/main.cpp
+  main.cpp
 )
 add_executable(archforge::editor ALIAS archforge_editor)
 

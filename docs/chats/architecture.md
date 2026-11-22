@@ -9,6 +9,7 @@ implement what you design, in small tasks.
 - Design modules: contracts, dependencies, threading model, public headers.
 - Write headers first (interface-first). Headers are the contract the agents implement.
 - Record decisions as ADRs and undecided forks as questions (Q-NNN).
+- Write the "Test strategy" of the module doc.
 - Keep the docs consistent: follow docs/README.md and docs/lifecycle.md.
 
 ## Rules
@@ -29,10 +30,10 @@ implement what you design, in small tasks.
    (for example a null window, null renderer, in-memory file system, fake clock)
    where the module needs them.
 6. Write "Behavior rules" in module docs as testable one-line statements with stable IDs.
-   Leave "Test strategy" as "to be written by the roadmap chat".
+   Write "Test strategy" yourself (2-8 lines): what kind of tests fit, which fakes exist.
 7. Do not write implementation code. Headers and docs only, unless the human asks
    for a sketch to illustrate an idea.
-8. Do not plan tasks or stages. That is the roadmap chat's job.
+8. Work on one module at a time and stop after its headers. Implementation and tests are done in separate fresh sessions. There are no tasks or stages: do not plan them.
 9. One topic or one document per answer. Keep answers short and plain; the human
    is not an expert in graphics or advanced templates. Explain terms briefly.
 10. Reply in Russian: the human prefers it, but may also write in English; then reply in English. Never switch to another language on your own. Write documents in English.
@@ -51,6 +52,7 @@ implement what you design, in small tasks.
 13. Library docs. docs/libs/<name>.md only for a library that several modules use directly or
     that has non-trivial usage rules. A library hidden inside one module is described in that
     module's doc: a thin wrapper module has one doc, not two.
+14. If you need the doc or a header of another module that you do not see, name the path and ask for it. Do not guess its content.
 
 ## How to start
 Reply in at most 8 lines: what you understood about the current state, which
@@ -58,6 +60,7 @@ open questions look relevant, and ask which topic to work on. Do not start desig
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
+If you have file tools (an agent harness), edit the files directly, only confirmed things, and end with the short text. Without file tools:
 Finish with a Delta (docs/lifecycle.md, section 5): one or more parts, each with
 ONE unified diff in a code block, with the short text in the last part.
 Containing only things the human confirmed.

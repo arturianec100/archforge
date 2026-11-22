@@ -60,10 +60,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Scale reference: a full Azeroth Core build takes about 30 minutes. Ours must be much faster in the incremental case.
 
 ## Agent limits
-- Mostly free agent models (opencode: glm flash, deepseek flash, nemotron).
-- A top model (Claude Opus) may become available with very small limits.
-  A task is run by it only if the task says so explicitly in the field
-  "Top model: yes", with a one-line reason.
+- Mostly free agent models.
 - Nominal context is 1M tokens; the real usable size is unknown (see Q-001).
 - Tasks are small: a few minutes or up to about 1M tokens.
 - The human reads all code.

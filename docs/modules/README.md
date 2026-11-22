@@ -4,7 +4,7 @@ Hard limit: 1 line per module. Module list: one line each, no prose.
 Details of a module live in docs/modules/<name>.md; this file only lists them.
 
 Row format: docs/templates.md (module list row).
-- depends on: module names and libs separated by commas, or "none"
+- depends on: the only place of dependencies; module docs do not list them. Module names and lib names (docs/libs/<name>.md, the doc may not exist yet) separated by commas, or "none". Scripts read this column; "used by" is computed
 - keep the list sorted by dependency level: modules with no dependencies first
 - a module is added here in the same Delta as its first docs/modules/<name>.md,
   or earlier, when the architecture chat names it
@@ -13,7 +13,7 @@ Row format: docs/templates.md (module list row).
 
 | name | purpose | depends on |
 |---|---|---|
-| common | runtime handles, container aliases, expected alias | none |
+| common | runtime handles, container aliases, expected alias | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected |
 | clock | current time, with a fake clock for tests | common |
 | logging | loggers, sinks, contract check | common, spdlog |
 | resources | AssetId and asset references | common, clock, logging |

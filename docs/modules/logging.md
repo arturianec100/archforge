@@ -28,10 +28,6 @@ Header: not written yet (interface-first, planned as the next topic).
 - `check`: the contract check of ADR-005 (name is a placeholder, a macro or a function is decided
   with the header). It uses the replaceable handler of violations: one global function.
 
-## Dependencies
-- **Uses:** [common](common.md), spdlog (source and pinned version not set yet)
-- **Used by:** all modules
-
 ## Threading model
 Single-threaded in the first games (docs/constraints.md). The module creates no threads and
 uses no async mode. Which threads may call it in a multithreaded design: not decided.
@@ -74,7 +70,7 @@ uses no async mode. Which threads may call it in a multithreaded design: not dec
   library is added.
 
 ## Test strategy
-To be written by the roadmap chat.
+To be written by the architecture chat.
 
 ## Decisions
 ADR-002, ADR-005
