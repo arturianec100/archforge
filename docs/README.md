@@ -13,7 +13,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 
 | File | Limit | Reader | Content |
 |---|---|---|---|
-| AGENTS.md | 50 lines, hard | agent, always | general code rules, build/test commands, links |
+| AGENTS.md | 80 lines, hard | agent, always | general code rules, what to read before code, build/test commands, links |
 | docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap files; Delta format |
 | docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
 | docs/conventions.md | 110 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
@@ -136,7 +136,7 @@ Rules:
 - Budget for the pack: target 15k tokens, hard cap 25k. These numbers are
   guesses, to be calibrated (see Q-001).
 - Estimates: 1 line of markdown ~ 12 tokens; a 200-line header ~ 2.5k tokens.
-  Typical sizes: AGENTS.md 0.7k, conventions.md 1k, module doc 1.5k, lib doc 1k.
+  Typical sizes: AGENTS.md 1.2k, conventions.md 1k, module doc 1.5k, lib doc 1k.
 - If a pack is over the budget, the module is too big. Split the module, do not raise the budget.
 - If the agent lacks context, it stops and names the missing path. It does not search.
 - Free models often work worse on long contexts than the nominal size. When in doubt, cut.

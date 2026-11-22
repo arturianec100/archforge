@@ -2,7 +2,7 @@
 // usage: ./scripts/brief.mjs <type> [names...]   (types = files in scripts/recipes/)
 import fs from 'node:fs';
 import path from 'node:path';
-import { __dirname, ROOT, emitFile, emitDir, emitStageIndex, emitFileSizes, reportTotal } from './lib.mjs';
+import { __dirname, ROOT, emitFile, emitDir, emitFileSizes, reportTotal } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const type = args[0];
