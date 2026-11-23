@@ -22,8 +22,10 @@ add_library(archforge::engine ALIAS archforge_engine)
 target_include_directories(archforge_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(archforge_engine PUBLIC cxx_std_20)
 target_link_libraries(archforge_engine
-  PUBLIC
+  PRIVATE
     Boost::headers
+    af_stacktrace
+  PUBLIC
     af_reflect
   PRIVATE
     af_common_options

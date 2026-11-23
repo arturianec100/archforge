@@ -18,6 +18,28 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+  set(_af_stacktrace_backend_default noop)
+elseif(EMSCRIPTEN)
+  set(_af_stacktrace_backend_default emscripten)
+else()
+  set(_af_stacktrace_backend_default boost)
+endif()
+set(ARF_STACKTRACE_BACKEND "${_af_stacktrace_backend_default}" CACHE STRING "Stacktrace backend")
+set_property(CACHE ARF_STACKTRACE_BACKEND PROPERTY STRINGS boost emscripten noop)
+unset(_af_stacktrace_backend_default)
+
+if(NOT ARF_STACKTRACE_BACKEND STREQUAL "boost"
+    AND NOT ARF_STACKTRACE_BACKEND STREQUAL "emscripten"
+    AND NOT ARF_STACKTRACE_BACKEND STREQUAL "noop")
+  message(FATAL_ERROR
+    "Invalid ARF_STACKTRACE_BACKEND='${ARF_STACKTRACE_BACKEND}'. Allowed values: boost, emscripten, noop.")
+endif()
+if(ARF_STACKTRACE_BACKEND STREQUAL "boost" AND EMSCRIPTEN)
+  message(FATAL_ERROR
+    "ARF_STACKTRACE_BACKEND=boost is only supported for native builds. Allowed values on Emscripten: emscripten, noop.")
+endif()
+
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -37,6 +59,17 @@ endif()
 # ---------------------------------------------------------------------------
 option(AF_BUILD_TESTS "Build the tests from tests/ (run with ctest)" OFF)
 option(AF_RENDERER_COMPATIBILITY "Build the compatibility renderer (SDL3 + RmlUi, OpenGL 3 / WebGL2); OFF = headless" ON)
+option(ARF_STRIP_MESSAGES "Remove message strings from the build (for release wasm)" OFF)
+
+if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
+  set(ARF_STRIP_MESSAGES ON)
+else()
+  set(ARF_STRIP_MESSAGES OFF)
+endif()
+
+if(ARF_STRIP_MESSAGES)
+  add_compile_definitions(ARF_STRIP_MESSAGES)
+endif()
 
 # ---------------------------------------------------------------------------
 # Module search paths

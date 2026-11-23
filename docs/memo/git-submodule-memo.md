@@ -2,6 +2,12 @@
 
 Example: `doctest` v2.5.3 in `thirdparty/doctest`, `--depth 1`.
 
+## Get current tag name
+
+```bash
+git -C thirdparty/doctest describe --tags --exact-match
+```
+
 ## Adding
 
 ```bash

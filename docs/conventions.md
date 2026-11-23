@@ -1,7 +1,6 @@
 # Conventions
 
 Hard limit: 110 lines. C++ style for all engine and game code. Read before writing code.
-Not covered yet (ask, do not invent): smart pointers and ownership style, logging API, containers.
 
 ## Names
 - Namespaces (ADR-006): types, aliases and Handle are in `arf`. Free functions over hidden module
@@ -13,9 +12,10 @@ Not covered yet (ask, do not invent): smart pointers and ownership style, loggin
 - Class, struct, enum, type alias: PascalCase. Enum values: PascalCase.
 - Exception: an alias of a library type keeps the library's name and case (`hashed_string`,
   `small_vector`, `expected`), see modules/common.md.
-- Function, method, variable, parameter: camelCase.
+- Function, method, variable, parameter: snake_case.
 - Constant: UPPER_SNAKE_CASE. No prefixes of any kind (no `m_`, `k`, `I`, `Q`).
-- Private field that has accessors: camelCase with trailing underscore (`count_`).
+- Macros: UPPER_SNAKE_CASE with the `ARF_` prefix (ADR-009). The only exception to the line above.
+- Private field that has accessors: snake_case with trailing underscore (`count_`).
 - Public field: plain name, no accessors (`width`).
 
 ## Files
@@ -73,7 +73,7 @@ struct Settings {
 };
 ```
 
-## Errors (ADR-005)
+## Errors (ADR-009)
 No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure:
 1. Outside data failed (file, user input, parsed data): return `std::optional<T>` if the reason
    does not matter, `expected<T, E>` if it does. `E` is an enum class of the module (a module may
@@ -81,20 +81,17 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
    with gameplay code. Do not spread it further.
 2. Bad input the caller cannot know beforehand (stale Handle, index from data): return empty
    (optional, nullptr, false). This is not a violation. The module doc says what is returned.
-3. The caller broke a documented guarantee (null pointer, out of range): `check(condition,
-   "message", fallback)`. If the condition is false: in debug it logs in detail and returns
-   `fallback` from the enclosing function (`check(condition, "message")` in a void function);
-   in release it crashes. Release desktop: file:line to the log, a message for the player.
-   Release wasm: silent crash, the message string is not compiled in.
-   `check` lives in the logging module. Its name and form (macro or function) are a placeholder.
+3. The caller broke a documented guarantee (null pointer, out of range): `if (!ARF_CHECK(cond,
+   "message")) return fallback;`. `check` logs in every build and returns false, so the function
+   returns a safe value and goes on. It never crashes. Release wasm: the message is stripped (ADR-009).
 4. A message for the player is built by a function of the module (its own template per
    function, arguments are plain values). The module doc lists them under "User messages".
 5. A function states in its header comment which of 1-3 it uses.
 
 ```cpp
-expected<int, ParseStatus> parsePositive(std::string_view text);// 1: reason matters
-std::optional<Mesh> findMesh(MeshHandle handle) const;          // 2: stale handle gives empty
-float safeDivide(float a, float b);                             // 3: check(b != 0, "divide by zero", 0.0f)
+expected<int, ParseStatus> parse_positive(std::string_view text);// 1: reason matters
+std::optional<Mesh> find_mesh(MeshHandle handle) const;          // 2: stale handle gives empty
+float safe_divide(float a, float b);                             // 3: if (!ARF_CHECK(b != 0, "divide by zero")) return 0.0f;
 ```
 
 ## RTTI

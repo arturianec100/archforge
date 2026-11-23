@@ -37,6 +37,25 @@ target_compile_options(af_no_exceptions INTERFACE
 )
 
 # ---------------------------------------------------------------------------
+# Stacktrace backend
+# ---------------------------------------------------------------------------
+add_library(af_stacktrace INTERFACE)
+
+if(ARF_STACKTRACE_BACKEND STREQUAL "boost")
+  target_link_libraries(af_stacktrace INTERFACE Boost::stacktrace_backtrace)
+  target_compile_definitions(af_stacktrace INTERFACE ARF_STACKTRACE_BACKEND_BOOST)
+  if(MSVC)
+    target_compile_options(af_stacktrace INTERFACE /Zi)
+  else()
+    target_compile_options(af_stacktrace INTERFACE -g)
+  endif()
+elseif(ARF_STACKTRACE_BACKEND STREQUAL "emscripten")
+  target_compile_definitions(af_stacktrace INTERFACE ARF_STACKTRACE_BACKEND_EMSCRIPTEN)
+else()
+  target_compile_definitions(af_stacktrace INTERFACE ARF_STACKTRACE_BACKEND_NOOP)
+endif()
+
+# ---------------------------------------------------------------------------
 # reflect (header-only, single file thirdparty/reflect/reflect)
 #
 # Upstream ships the header without a file extension. A forwarding header

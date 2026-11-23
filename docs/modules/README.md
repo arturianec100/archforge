@@ -13,9 +13,10 @@ Row format: docs/templates.md (module list row).
 
 | name | purpose | depends on |
 |---|---|---|
-| common | runtime handles, container aliases, expected alias | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected |
+| diagnostics | stack traces: capture and format (boost, emscripten, noop backends) | boost-stacktrace (system) |
+| common | runtime handles, container aliases, expected alias, failEmptyCall | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics |
 | clock | current time, with a fake clock for tests | common |
-| logging | loggers, sinks, contract check | common, spdlog |
+| logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | resources | AssetId and asset references | common, clock, logging |
 | eventloop | main loop, timers, coroutines, io thread of the desktop | common, clock, logging |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |

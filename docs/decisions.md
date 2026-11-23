@@ -8,10 +8,12 @@ Index (one line per ADR, newest last):
 | ADR-002 | Logging: spdlog, loggers by topic, sinks by purpose | accepted | logging, common |
 | ADR-003 | Ownership and smart pointers | accepted | all |
 | ADR-004 | Default containers | accepted | common |
-| ADR-005 | Error handling | accepted | all |
+| ADR-005 | Error handling | superseded by ADR-009 | all |
 | ADR-006 | Namespaces | accepted | all |
 | ADR-007 | Global state: free functions, no singletons | accepted | all |
 | ADR-008 | Coroutines in the event loop | accepted | eventloop |
+| ADR-009 | Error handling: check never traps | accepted | all |
+| ADR-010 | Test framework: doctest | accepted | all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -125,38 +127,7 @@ load can finish after the owner is gone.
 
 ## ADR-005: Error handling
 
-**Status:** accepted
-**Date:** 2026-11-14
-**Closes:** Q-010
-**Affects:** docs/conventions.md, modules/common.md, modules/logging.md
-**Scope:** global
-
-**Context:** Failures come from two sources: outside data (files, user input) and bugs
-in our code. Exceptions cost wasm size and speed (verify). A bug must be found by the
-developer, not hidden.
-
-**Decision:**
-- Exceptions are banned: no throw, no try/catch. The build uses -fno-exceptions.
-- Failure of outside data: std::optional for "value or empty"; `expected` (alias to
-  tl::expected in common, verify) when the reason matters. Error types are enum class,
-  one or several per module; conversion between modules is allowed.
-- `expected` is used only in modules that work with outside data, up to their border with
-  gameplay code.
-- A bad input the caller cannot know beforehand (stale Handle, index from data) is not a
-  violation: the function returns empty, its module doc says so.
-- A contract violation (the caller broke a documented guarantee): in debug, log in detail,
-  return a safe value and go on. In release desktop, log file:line, show the player a message
-  that explains the cause, then crash. In release wasm, crash silently, no strings in the binary.
-- Contract checks (`check`) live in the logging module, because debug logs in detail. The handler
-  of violations is replaceable by one global function there, so tests can record.
-- Player-facing texts are built by functions of the modules (own template per function), see
-  "User messages" in the module docs.
-
-**Why:** Release of an unfinished game crashes loudly, debug reports everything it can. Outside data is a normal source of failure.
-
-**Rejected:** exceptions (wasm cost, verify; unsafe in per-frame code); result types everywhere (they spread through most of the code).
-
-**Revisit if:** a needed library cannot be built without exceptions (verify that spdlog, the Boost parts and tl::expected build with -fno-exceptions).
+Superseded by ADR-009: `check` no longer traps in any build.
 
 ## ADR-006: Namespaces
 
@@ -194,7 +165,7 @@ developer, not hidden.
 - No singleton classes: no `instance()` or `get()` static getters.
 - State that exists once per process is hidden in the module and used through free functions in `arf::<module>` (ADR-006).
 - Anything that can have several instances is a class, passed by reference (a server may run several worlds in one process).
-- A fake is installed through a setter function of the module, as the handler of `check` in ADR-005. A test restores the default at its end.
+- A fake is installed through a setter function of the module. A test restores the default at its end.
 
 **Why:** Same global state, less code, no pretence of an object. Classes stay for what can be multiplied.
 
@@ -221,3 +192,48 @@ developer, not hidden.
 **Rejected:** only callbacks (post, postDelayed, postRepeated, postFrame): no compiler risk, but nested callbacks.
 
 **Revisit if:** a coroutine bug appears in a shipping build, or the wasm size added by coroutines breaks the budget.
+
+## ADR-009: Error handling: check never traps
+
+**Status:** accepted
+**Date:** 2026-11-23
+**Closes:** Q-013 (form of `check`)
+**Replaces:** ADR-005
+**Affects:** docs/conventions.md, modules/common.md, modules/logging.md, modules/diagnostics.md
+**Scope:** global
+
+**Context:** The editor is planned. A contract violation must reach the log where the developer sees it, without losing scene state, in every build.
+
+**Decision:**
+- No exceptions: no throw, no try/catch. The build uses -fno-exceptions.
+- Outside data failures: `std::optional`, or `expected` (alias in common, verify) when the reason matters. Used up to the border with gameplay code.
+- Bad input the caller cannot know beforehand (stale Handle): return empty. The module doc says so.
+- A contract violation: `check` (module logging) logs and returns false in every build. It never traps and never crashes. The caller returns a safe value.
+- Release wasm strips message and condition text (ARF_STRIP_MESSAGES). The return value stays the same.
+
+**Why:** A crash in release hides where and in what state the code failed. A log entry keeps the state and shows the place in the editor log.
+
+**Rejected:** trap in release (ADR-005; loses the state and the place of failure); exceptions (wasm cost, verify; unsafe in per-frame code).
+
+**Revisit if:** violations are repeatedly missed because nobody reads the log, or a needed library cannot be built without exceptions (verify).
+
+## ADR-010: Test framework: doctest
+
+**Status:** accepted
+**Date:** 2026-11-23
+**Closes:** none
+**Affects:** all modules with tests, docs/constraints.md (Testing)
+**Scope:** global
+
+**Context:** Module docs describe tests in "Test strategy", but no framework was chosen. Tests are written by agents from module docs and headers, so one framework must be known to all of them.
+
+**Decision:**
+- All tests use doctest. It is used as a git submodule, header-only (tag to be pinned in libs/doctest.md, verify).
+- Tests check behavior only. No test checks a trap, a process exit or a crash (ADR-009).
+- Build without exceptions: doctest is configured for -fno-exceptions (verify the define name).
+
+**Why:** Chosen by the human, already connected with a test that runs. Header-only and light to compile (verify).
+
+**Rejected:** Catch2, GoogleTest (reason not recorded; add one if known).
+
+**Revisit if:** doctest does not build with -fno-exceptions on the pinned compilers, or test compile time becomes a bottleneck.
