@@ -28,6 +28,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
+- Tests: one file per module, `tests/<module>_test.cpp`, never next to the code. `tests/main.cpp` holds only the doctest entry point (ADR-013).
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.
