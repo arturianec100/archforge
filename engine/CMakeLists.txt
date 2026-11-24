@@ -21,6 +21,7 @@ add_library(archforge::engine ALIAS archforge_engine)
 
 target_include_directories(archforge_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(archforge_engine PUBLIC cxx_std_20)
+target_compile_definitions(archforge_engine PUBLIC SPDLOG_ACTIVE_LEVEL=${SPDLOG_ACTIVE_LEVEL})
 target_link_libraries(archforge_engine
   PRIVATE
     Boost::headers

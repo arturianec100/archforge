@@ -119,6 +119,10 @@ Diff rules for chats:
   line must not be 1 (or 0) unless the hunk really is at the start of the file: git then anchors
   the hunk to the file start and fails. A hunk in the middle has at least 3 lines of context before.
 - Keep trailing double spaces of markdown lines as they are in the file.
+- Fences inside file content: three backticks in a row anywhere in a diff line break the chat
+  interface. Write every such triple as the token @@FENCE@@, also in context lines (the script
+  turns it back). The outer code block of a part stays as it is. Never switch to full files
+  because of this: new files with code blocks use the same token.
 - Changes of existing files are hunks, not full files. Full text only for new files.
 - Only confirmed things go into the diff. Undecided things go to "New questions" or "Not decided".
 - The diff touches only docs and headers that the chat is responsible for.

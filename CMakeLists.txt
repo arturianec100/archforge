@@ -60,6 +60,12 @@ endif()
 option(AF_BUILD_TESTS "Build the tests from tests/ (run with ctest)" OFF)
 option(AF_RENDERER_COMPATIBILITY "Build the compatibility renderer (SDL3 + RmlUi, OpenGL 3 / WebGL2); OFF = headless" ON)
 option(ARF_STRIP_MESSAGES "Remove message strings from the build (for release wasm)" OFF)
+# Numeric values correspond to spdlog's level definitions:
+# 0 = SPDLOG_LEVEL_TRACE, 1 = SPDLOG_LEVEL_DEBUG, 2 = SPDLOG_LEVEL_INFO,
+# 3 = SPDLOG_LEVEL_WARN, 4 = SPDLOG_LEVEL_ERROR, 5 = SPDLOG_LEVEL_CRITICAL,
+# 6 = SPDLOG_LEVEL_OFF.
+set(SPDLOG_ACTIVE_LEVEL "3" CACHE STRING "Compile-time spdlog active level")
+set_property(CACHE SPDLOG_ACTIVE_LEVEL PROPERTY STRINGS 0 1 2 3 4 5 6)
 
 if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
   set(ARF_STRIP_MESSAGES ON)
@@ -81,7 +87,9 @@ if(EMSCRIPTEN)
   list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/thirdparty/RmlUi/CMake/Modules/Emscripten")
 endif()
 
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/Common.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Functions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Dependencies.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Targets.cmake")
 
 # ---------------------------------------------------------------------------
 # Project targets

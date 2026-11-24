@@ -102,20 +102,3 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
 
-### Q-014: How is the fake stack-trace backend selected in tests?
-**Asked:** 2026-11-23  
-**Blocks:** modules/diagnostics.md (Test strategy, B5 format predictability)  
-**Options:** a CMake test target that defines the fake backend at compile time / a setter function
-of the module that tests call at runtime (ADR-007)  
-**How to decide:** write one test with each; pick the one that keeps the test target free of
-extra CMake setup. Leaning: setter, because ADR-007 already uses setters for fakes  
-**Leaning:** setter
-
-### Q-015: What stack data does the emscripten backend give?
-**Asked:** 2026-11-23  
-**Blocks:** modules/diagnostics.md (emscripten backend scope, B4)  
-**Options:** emscripten_get_callstack (text, names if built with debug info) / only the emscripten_log
-C stack flag / noop until a spike is done  
-**How to decide:** spike in a debug emcc build: call each option from a nested function; check names,
-file and line, and the wasm size added. Time-box to one evening  
-**Leaning:** emscripten_get_callstack (unverified)

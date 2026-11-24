@@ -14,6 +14,7 @@ Index (one line per ADR, newest last):
 | ADR-008 | Coroutines in the event loop | accepted | eventloop |
 | ADR-009 | Error handling: check never traps | accepted | all |
 | ADR-010 | Test framework: doctest | accepted | all |
+| ADR-011 | Stack trace on emscripten: text only, debug only | accepted | diagnostics |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -133,16 +134,17 @@ Superseded by ADR-009: `check` no longer traps in any build.
 
 **Status:** accepted
 **Date:** 2026-11-20
+**Amended:** 2026-11-24 (rule for types and free functions)
 **Closes:** none
-**Affects:** docs/conventions.md, modules/common.md
+**Affects:** docs/conventions.md, modules/common.md, modules/logging.md, modules/diagnostics.md
 **Scope:** global
 
 **Context:** Names of all modules must not clash. Some modules keep process-wide state behind free functions (ADR-007).
 
 **Decision:**
-- Types (class, struct, enum, aliases, Handle) live in `arf`.
-- Free functions over hidden module state live in `arf::<module>`, for example `arf::clock::now()`.
-- What a header must expose but other modules must not use lives in `arf::detail`.
+- A type (class, struct, enum, alias, Handle) lives in `arf` when its name shows its module (`Handle`, `Duration`). Otherwise it lives in `arf::<module>` (`arf::logging::InitSettings`).
+- A free function follows the same rule: `arf` when its name shows its module, otherwise `arf::<module>`, for example `arf::clock::now()`.
+- What a header must expose but other modules must not use lives in `arf::<module>::detail`.
 - Fakes and null implementations live in the namespace of what they replace.
 
 **Why:** Types keep short names. Functions that touch module state read better with the module name. Tests are not affected: fakes are plugged in by interfaces or by the module's setter (ADR-007).
@@ -237,3 +239,24 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** Catch2, GoogleTest (reason not recorded; add one if known).
 
 **Revisit if:** doctest does not build with -fno-exceptions on the pinned compilers, or test compile time becomes a bottleneck.
+## ADR-011: Stack trace on emscripten: text only, debug only
+
+**Status:** accepted
+**Date:** 2026-11-24
+**Closes:** Q-015
+**Affects:** modules/diagnostics.md, modules/logging.md, modules/common.md, docs/constraints.md
+**Scope:** module diagnostics
+
+**Context:** Release wasm will be the only public executable of many games. On emscripten the stack can only be read as text; frame objects are not available or are costly.
+
+**Decision:**
+- `diagnostics` exposes one function, `stacktrace()`, that returns the current stack as a string.
+- The emscripten backend uses `emscripten_get_callstack` with names. It is used in debug wasm only.
+- Release wasm uses the noop backend (empty string).
+- Debug wasm is built with source maps (docs/constraints.md).
+
+**Why:** A string is the only result every backend can give. Names need debug information and source maps. Release strips messages anyway (ADR-009). The human checked the minimum in the emscripten docs.
+
+**Rejected:** frame objects shared by all backends (not available on emscripten); stack trace in release wasm (cost; names are stripped).
+
+**Revisit if:** a game needs stack traces in release wasm, or emscripten gives frame access.

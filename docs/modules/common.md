@@ -7,7 +7,7 @@ Max 120 lines. Contract only. Implementation details are read from code.
 - A default-constructed Handle is invalid: confirmed.
 - Handle width: the human left the choice to the chat, 32 + 32 bits (see Design rules).
 - Container aliases, one small header per container: confirmed (ADR-004).
-- Alias `expected` for tl::expected: confirmed (ADR-005), verify that it builds without exceptions.
+- Alias `expected` for tl::expected: confirmed (ADR-009), verify that it builds without exceptions.
 - String hash: an alias of entt::hashed_string, computed at compile time: confirmed.
   Start with the bare hash (no name table). A switch later to a hash plus a name table with
   reverse lookup, in debug and editor only (like StringName), must stay possible: confirmed.
@@ -28,12 +28,14 @@ Max 120 lines. Contract only. Implementation details are read from code.
   become an alias of std::move_only_function (C++23), see Polyfills in conventions.md: confirmed.
 - Time span: alias `Duration` of `std::chrono::duration<int64_t, std::nano>` (int64 nanoseconds,
   range about 292 years each way): confirmed. How the inspector and saves show or edit it: not decided.
+- `failEmptyCall` (B6) takes its stack trace from module diagnostics and writes the text itself.
+  Its message and its trap stay here: confirmed.
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
-and the string hash alias.
+and the string hash alias. It also holds `failEmptyCall`, the one trap of the engine's own contract (B6).
 It is NOT the place for AssetId (module resources), for the contract check `check` (module logging),
-for allocators (a later module memory) or for error enums (each module has its own, ADR-005).
+for allocators (a later module memory) or for error enums (each module has its own, ADR-009).
 It holds no logic of any module.
 Other basic types: not decided yet.
 
@@ -50,7 +52,7 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
-is that of the STL or Boost type behind the alias.
+is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the calling thread.
 
 ## Behavior rules
 - B1: A default-constructed Handle<Tag> is invalid.
@@ -61,10 +63,11 @@ is that of the STL or Boost type behind the alias.
 - B5: Known strings give fixed hash values; a test holds a list of strings with their expected
   hashes, so a change of the hash function is noticed.
 - B6: A default-constructed move_only_function is empty. Calling an empty one is a violation of
-  the caller. common cannot use `check` (it is in logging, which depends on common), so the call
-  always traps, it is never undefined behavior and never returns a value. Debug build: first a
-  message and a stack trace go to stderr, written and flushed, then the trap. Release: trap only,
-  no strings in the binary (default).
+  the caller. The call always traps; it is never undefined behavior and never returns a value.
+  Before the trap, `failEmptyCall` writes a message to stderr, flushed. Debug build: the message
+  is followed by a stack trace from module diagnostics (`format(capture())`). Release: the message
+  and the trap only (see Design rules for the exact text rule). This is the only trap in the engine;
+  `check` never traps (ADR-009).
 - B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
 - B8: A chrono duration that converts without loss (for example 1000ms) converts to Duration
   implicitly; a floating-point duration needs an explicit cast (suggested).
@@ -76,7 +79,7 @@ is that of the STL or Boost type behind the alias.
 ## Design rules
 - Handle<Tag> holds an index (32 bits) and a generation counter (32 bits).
 - Handle does not know whether it is stale. The storage that issues handles checks it; access
-  through a stale Handle returns empty, it is not a violation (ADR-005).
+  through a stale Handle returns empty, it is not a violation (ADR-009).
 - A new container alias: take the std type; if std has none, a header-only Boost type;
   if Boost has none, ask the human before adding anything else.
 - Code uses the string hash only through: creation from a literal, the constexpr hash value,
@@ -93,11 +96,14 @@ is that of the STL or Boost type behind the alias.
   the heap (default).
 - Type erasure lives in the non-template class `arf::detail::MoveOnlyStorage` (the .cpp); the
   template in the header is a thin wrapper over it.
-- The trap of B6 is `arf::detail::failEmptyCall()` in the .cpp. It writes to stderr directly
-  (no logging, no spdlog). Debug is `!defined(NDEBUG)` (default). The stack trace is
-  `backtrace` on Linux and `emscripten_log` on wasm (verify both).
+- The trap of B6 is `arf::detail::failEmptyCall()` in the .cpp. Its stack trace comes only from
+  module diagnostics (`capture` and `format`); common does not call backtrace or emscripten APIs itself.
+  The message goes to stderr directly, not through logging (logging depends on common).
+  Debug is `!defined(NDEBUG)` (default). Release prints the message only if it is compiled with the
+  same string rules as ARF_STRIP_MESSAGES (default: the message is kept in desktop release, stripped on release wasm).
 - Boost and tl::expected build with -fno-exceptions (verify). Boost may need our own
   boost::throw_exception; who defines it: not decided.
+- Dependencies (modules/README.md): common depends on diagnostics for B6 only.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
   tl::expected; entt for hashed_string only (id width, it does not own the string; there is no ADR for entt yet).
 
@@ -105,4 +111,4 @@ is that of the STL or Boost type behind the alias.
 To be written by the architecture chat.
 
 ## Decisions
-ADR-001, ADR-004, ADR-005
+ADR-001, ADR-004, ADR-009

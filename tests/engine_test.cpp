@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "engine/engine.h"
+#include "engine.h"
 
 #include <string_view>
 

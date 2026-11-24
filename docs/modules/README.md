@@ -13,7 +13,7 @@ Row format: docs/templates.md (module list row).
 
 | name | purpose | depends on |
 |---|---|---|
-| diagnostics | stack traces: capture and format (boost, emscripten, noop backends) | boost-stacktrace (system) |
+| diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
 | common | runtime handles, container aliases, expected alias, failEmptyCall | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics |
 | clock | current time, with a fake clock for tests | common |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |

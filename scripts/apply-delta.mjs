@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // usage: wl-paste | ./scripts/apply-delta.mjs     or: ./scripts/apply-delta.mjs patch.diff
+// the token @@FENCE@@ in the input stands for three backticks (docs/lifecycle.md, section 5)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -25,7 +26,8 @@ let cleaned = cleanedLines.join('\n');
 if (!cleaned.endsWith('\n')) cleaned += '\n';
 
 const tmp = path.join(os.tmpdir(), `patch_${Math.random().toString(36).slice(2)}.diff`);
-fs.writeFileSync(tmp, cleaned, 'utf8');
+const fence = String.fromCharCode(96).repeat(3);
+fs.writeFileSync(tmp, cleaned.replaceAll('@@FENCE@@', fence), 'utf8');
 
 try {
     const opts = ['--recount', '--ignore-whitespace', '--whitespace=nowarn'];

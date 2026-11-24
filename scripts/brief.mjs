@@ -31,11 +31,6 @@ for (let line of recipeContent.split('\n')) {
         line = line.slice(1);
     }
 
-    if (line === '@stage-index') {
-        emitStageIndex();
-        continue;
-    }
-
     if (line === '@file-sizes') {
         emitFileSizes();
         continue;
