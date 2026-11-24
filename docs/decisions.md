@@ -69,9 +69,10 @@ The file holds only a number, so the asset type cannot be checked by the compile
 - Loggers by topic: main (anything else), resources, engine, game, network
   (network is not needed in the first game).
 - Sinks by destination: browser console (web), an error file next to the
-  executable, a detailed file for developer or LLM analysis, an in-memory ring
-  buffer (tests), later the editor output widget and an in-game console.
-- A separate detailed (verbose) default logger exists in every build.
+  executable, an in-memory ring buffer (tests), later the editor output widget
+  and an in-game console.
+- A separate detailed (verbose) default logger exists in every build: stdout on
+  desktop, emscripten_log on wasm.
 - Trace, debug and info calls go through macros with a compile-time level,
   rest calls go through suitable logger object. In release, trace, debug
   and info are removed; warn, err and critical stay.
