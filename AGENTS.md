@@ -6,7 +6,7 @@ C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC i
 1. Do not create threads (std::thread, std::async, pthread).
 2. Do not add dependencies, submodules or CMake options unless the human asks.
 3. Do not edit or delete existing tests to make them pass.
-4. Do not guess library APIs. Read docs/libs/<name>.md or stop and ask.
+4. Do not guess library APIs. Read docs/libs/<name>.md; if it is missing, follow step 7.
 5. Do only what was asked. If the request needs a design decision, stop and give options.
 6. Do not run git commit or git push. The human commits.
 
@@ -43,8 +43,13 @@ order. Do not skip a step, even if the task looks small.
    Then read the relevant files from the lists. Usually: headers of the target module and of
    its dependencies; the .cpp files only of the target module, and only if the task changes or
    fixes them. Tests are written from the module doc and the headers.
-7. If a doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
+7. If a module doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
    content and do not search for it.
+   If a lib doc named in step 5 does not exist, stop and name its path, then ask the human
+   whether to use the library from memory for this task. Ask only if you know the API the task
+   needs; if you do not, say which API you lack and stop. Use memory only after an explicit yes
+   for this task; a yes does not carry over to other tasks. Do not search. In Problems of the
+   report write one line per library: "<name> used from memory, verify".
 
 If the task came with a module pack (a file /tmp/agent/pack-*.md or text that starts with
 one), steps 1-6 are already done inside it: do not read those files again and do not run find.

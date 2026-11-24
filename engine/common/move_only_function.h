@@ -41,7 +41,7 @@ public:
 
     // Precondition: empty. Reserves room for one callable (inline or on the heap) and
     // returns its address. The caller constructs the callable there at once.
-    void* acquire(const Ops& ops, bool fitsInline);
+    void* acquire(const Ops& ops, bool fits_inline);
 
     // Destroys the callable and frees the heap block, if any. Afterwards: empty.
     void reset() noexcept;
@@ -50,7 +50,7 @@ public:
 
 private:
     // Precondition: this is empty.
-    void takeFrom(MoveOnlyStorage& other) noexcept;
+    void take_from(MoveOnlyStorage& other) noexcept;
 
     alignas(BUFFER_ALIGN) unsigned char buffer_[BUFFER_SIZE];
     void* heap_ = nullptr;
@@ -58,20 +58,20 @@ private:
 };
 
 template <class F>
-void relocateInline(void* from, void* to) noexcept {
+void relocate_inline(void* from, void* to) noexcept {
     F* source = static_cast<F*>(from);
     ::new (to) F(std::move(*source));
     source->~F();
 }
 
 template <class F>
-void destroyObject(void* object) noexcept {
+void destroy_object(void* object) noexcept {
     static_cast<F*>(object)->~F();
 }
 
 template <class F>
 inline constexpr MoveOnlyStorage::Ops MOVE_ONLY_OPS = {
-    &relocateInline<F>, &destroyObject<F>, sizeof(F), alignof(F)};
+    &relocate_inline<F>, &destroy_object<F>, sizeof(F), alignof(F)};
 
 // A callable lives in the buffer if it fits and moving it cannot fail.
 template <class F>
@@ -82,7 +82,7 @@ inline constexpr bool STORED_INLINE = sizeof(F) <= MoveOnlyStorage::BUFFER_SIZE 
 // Called when an empty move_only_function is invoked (B6). Never returns.
 // Debug: message and stack trace to stderr, written and flushed, then trap.
 // Release: trap only, no strings in the binary. Defined in move_only_function.cpp.
-[[noreturn]] void failEmptyCall() noexcept;
+[[noreturn]] void fail_empty_call() noexcept;
 
 }// namespace detail
 
@@ -114,7 +114,7 @@ public:
         void* where = storage_.acquire(detail::MOVE_ONLY_OPS<Callable>,
                                        detail::STORED_INLINE<Callable>);
         ::new (where) Callable(std::forward<F>(callable));
-        invoke_ = &invokeObject<Callable>;
+        invoke_ = &invoke_object<Callable>;
     }
 
     ~move_only_function() = default;
@@ -147,7 +147,7 @@ public:
     // Not const, like std::move_only_function<R(Args...)>.
     R operator()(Args... args) {
         if (invoke_ == nullptr) [[unlikely]] {
-            detail::failEmptyCall();
+            detail::fail_empty_call();
         }
         return invoke_(storage_.object(), std::forward<Args>(args)...);
     }
@@ -159,7 +159,7 @@ public:
 
 private:
     template <class Callable>
-    static R invokeObject(void* object, Args... args) {
+    static R invoke_object(void* object, Args... args) {
         if constexpr (std::is_void_v<R>) {
             std::invoke(*static_cast<Callable*>(object), std::forward<Args>(args)...);
         } else {

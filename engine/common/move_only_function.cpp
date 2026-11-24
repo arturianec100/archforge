@@ -1,28 +1,21 @@
 #include "common/move_only_function.h"
 
+#include "diagnostics/stacktrace.h"
+
 #include <cstdio>
 #include <new>
 #include <utility>
 
-#ifndef NDEBUG
-#if defined(__EMSCRIPTEN__)
-#include <emscripten/em_log.h>// verify
-#elif defined(__linux__)
-#include <execinfo.h>
-#include <unistd.h>
-#endif
-#endif
-
 namespace arf::detail {
 
 MoveOnlyStorage::MoveOnlyStorage(MoveOnlyStorage&& other) noexcept {
-    takeFrom(other);
+    take_from(other);
 }
 
 MoveOnlyStorage& MoveOnlyStorage::operator=(MoveOnlyStorage&& other) noexcept {
     if (this != &other) {
         reset();
-        takeFrom(other);
+        take_from(other);
     }
     return *this;
 }
@@ -39,9 +32,9 @@ void* MoveOnlyStorage::object() noexcept {
     return heap_ != nullptr ? heap_ : static_cast<void*>(buffer_);
 }
 
-void* MoveOnlyStorage::acquire(const Ops& ops, bool fitsInline) {
+void* MoveOnlyStorage::acquire(const Ops& ops, bool fits_inline) {
     ops_ = &ops;
-    if (fitsInline) {
+    if (fits_inline) {
         return buffer_;
     }
     // verify: aligned operator new under emcc with -fno-exceptions.
@@ -67,7 +60,7 @@ void MoveOnlyStorage::swap(MoveOnlyStorage& other) noexcept {
     *this = std::move(temp);
 }
 
-void MoveOnlyStorage::takeFrom(MoveOnlyStorage& other) noexcept {
+void MoveOnlyStorage::take_from(MoveOnlyStorage& other) noexcept {
     if (other.ops_ == nullptr) {
         return;
     }
@@ -81,23 +74,11 @@ void MoveOnlyStorage::takeFrom(MoveOnlyStorage& other) noexcept {
     other.ops_ = nullptr;
 }
 
-void failEmptyCall() noexcept {
+void fail_empty_call() {
 #ifndef NDEBUG
-    // Synchronous on purpose: every write is flushed before the trap.
+    // Synchronous on purpose: write is flushed before the trap.
     std::fputs("arf: call of an empty move_only_function (null function pointer)\n", stderr);
-    std::fflush(stderr);
-#if defined(__EMSCRIPTEN__)
-    // verify: EM_LOG_C_STACK prints the C stack; needs a build with function names.
-    emscripten_log(EM_LOG_ERROR | EM_LOG_C_STACK, "stack trace:");
-#elif defined(__linux__)
-    // backtrace_symbols_fd writes straight to the fd with write(), no buffering.
-    // Function names need the executable linked with -rdynamic (verify); else addresses.
-    void* frames[64];
-    const int count = backtrace(frames, 64);
-    backtrace_symbols_fd(frames, count, STDERR_FILENO);
-#else
-    std::fputs("arf: no stack trace on this platform\n", stderr);
-#endif
+    std::fputs(diagnostics::stacktrace().c_str(), stderr);
     std::fflush(stderr);
 #endif
     __builtin_trap();
