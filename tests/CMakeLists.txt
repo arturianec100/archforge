@@ -4,7 +4,7 @@
 # Added by the root CMakeLists.txt only when AF_BUILD_TESTS=ON. Sources are
 # collected by glob and mirror the layout of engine/:
 #   tests/main.cpp                   doctest entry point
-#   tests/<module>/<name>_test.cpp   tests for engine/<module>/<name>.*
+#   tests/<module>_test.cpp   tests for engine/<module>/<name>.*
 # A subset can be run directly: archforge_tests -tc="<pattern>"
 # ---------------------------------------------------------------------------
 file(GLOB_RECURSE AF_TEST_SOURCES CONFIGURE_DEPENDS

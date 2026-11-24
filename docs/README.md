@@ -134,6 +134,7 @@ Rules:
 - The module's files are found by the script: .h and .cpp recursively in engine/<module>/ or
   editor/<module>/. Docs do not list them.
 - Tests are written from the module doc and the headers only; the write-tests pack has no .cpp.
+- Tests live in `tests/`, outside the module directories, so the pack script never includes them (ADR-013).
 - Budget for the pack: target 15k tokens, hard cap 25k. These numbers are
   guesses, to be calibrated (see Q-001).
 - Estimates: 1 line of markdown ~ 12 tokens; a 200-line header ~ 2.5k tokens.
