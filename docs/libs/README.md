@@ -1,0 +1,30 @@
+# Libraries read on every relevant task
+
+Max 1 line per library. Read by agents (AGENTS.md, before any C++ task) and chats.
+Added or removed only by the human, after the architecture chat or an agent proposes it.
+Each library in the first table has docs/libs/<name>.md. Libraries in the second table may have one.
+
+## Read on every relevant task
+
+| Library | Serves modules | Why it is listed |
+|---|---|---|
+| reflect | ? | ? |
+
+## Approved by the human
+
+Rules for these libraries are in AGENTS.md. Each one is used only as those rules allow.
+
+| Library | Why it is listed |
+|---|---|
+| sdl3 | approved by human |
+| sdl_image | approved by human |
+| sdl_mixer | approved by human |
+| sdl_ttf | approved by human |
+| spdlog | approved by human |
+| diligent engine | approved by human |
+| doctest | approved by human |
+| entt | approved by human |
+| expected (tl::expected) | approved by human |
+| jolt physics | approved by human |
+| rml ui | approved by human |
+| bvh | approved by human |

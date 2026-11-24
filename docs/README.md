@@ -21,6 +21,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template) |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
+| docs/libs/README.md | 1 line per lib, soft | agent, chats | libraries read for every relevant task (the list) |
 | docs/roadmap/_INDEX.md | 60 lines, soft | human, chats | status of phases and modules, the next module |
 | docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats | phases of the whole path to Game 1 and their dependencies (no status) |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |

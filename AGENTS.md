@@ -6,13 +6,15 @@ C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC i
 1. Do not create threads (std::thread, std::async, pthread).
 2. Do not add dependencies, submodules or CMake options unless the human asks.
 3. Do not edit or delete existing tests to make them pass.
-4. Do not guess library APIs. Read docs/libs/<name>.md; if it is missing, follow step 7.
+4. Use only libraries listed in docs/libs/README.md (step 5) or named by the human (step 8). Do not guess library APIs.
 5. Do only what was asked. If the request needs a design decision, stop and give options.
 6. Do not run git commit or git push. The human commits.
 
 ## Before you write or edit code
 Applies to every task that writes, edits or fixes C++ code or its tests. Do the steps in this
 order. Do not skip a step, even if the task looks small.
+
+Files you already read in this session (conventions, decisions, module and lib docs, headers) are not read again unless the human asks for it.
 
 1. Read docs/conventions.md.
 2. Read docs/decisions.md completely. Entries with "Scope: global" apply to every task.
@@ -32,6 +34,8 @@ order. Do not skip a step, even if the task looks small.
    - a lib: read docs/libs/<name>.md.
    Only the names in that column. Do not follow the dependencies of the dependencies.
    Do not read the docs of any other module.
+   Read docs/libs/README.md. Also read docs/libs/<name>.md of every library listed there that
+   serves the target module, even if it is not in the column.
 6. List the source files with these commands, and only with them (no ls, no glob, no grep).
    The lists are a hint: you decide which files of them are relevant to the task.
 
@@ -43,13 +47,14 @@ order. Do not skip a step, even if the task looks small.
    Then read the relevant files from the lists. Usually: headers of the target module and of
    its dependencies; the .cpp files only of the target module, and only if the task changes or
    fixes them. Tests are written from the module doc and the headers.
-7. If a module doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
+7. If a module or lib doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
    content and do not search for it.
-   If a lib doc named in step 5 does not exist, stop and name its path, then ask the human
-   whether to use the library from memory for this task. Ask only if you know the API the task
-   needs; if you do not, say which API you lack and stop. Use memory only after an explicit yes
-   for this task; a yes does not carry over to other tasks. Do not search. In Problems of the
-   report write one line per library: "<name> used from memory, verify".
+8. If the task needs a library that is neither in docs/libs/README.md nor in the "depends on"
+   column, and you know its API well enough for this task, write in Problems of the report:
+   "<lib> used from memory, verify", and continue. If you do not know it well enough, stop, name
+   the library and the knowledge you lack, and wait. You may propose a library with a reason in
+   Questions of the report; it is not added. Only the human adds a library to docs/libs/README.md
+   or allows it for one task. Do not search.
 
 If the task came with a module pack (a file /tmp/agent/pack-*.md or text that starts with
 one), steps 1-6 are already done inside it: do not read those files again and do not run find.

@@ -46,3 +46,7 @@
 	path = thirdparty/expected
 	url = https://github.com/TartanLlama/expected.git
 	shallow = true
+[submodule "thirdparty/bvh"]
+	path = thirdparty/bvh
+	url = https://github.com/madmann91/bvh.git
+	branch = master

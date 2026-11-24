@@ -82,7 +82,7 @@ inline constexpr bool STORED_INLINE = sizeof(F) <= MoveOnlyStorage::BUFFER_SIZE 
 // Called when an empty move_only_function is invoked (B6). Never returns.
 // Debug: message and stack trace to stderr, written and flushed, then trap.
 // Release: trap only, no strings in the binary. Defined in move_only_function.cpp.
-[[noreturn]] void fail_empty_call() noexcept;
+[[noreturn]] void fail_empty_call();
 
 }// namespace detail
 

@@ -21,6 +21,7 @@ touched by an agent.
 | modules/README.md | architecture chat | a module is added or renamed |
 | modules/<name>.md | architecture chat | when the contract changes (see section 3) |
 | libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
+| libs/README.md | architecture chat or agent proposes, human confirms | a library is added to or removed from the list |
 | roadmap/_GLOBAL_ROADMAP.md | human, with the architecture chat | when a phase or a dependency between phases changes |
 | roadmap/_INDEX.md | human | when a module or a phase changes status, or the next module is chosen |
 | templates.md | docs chat, with the chat that owns the entries | when the form of an entry changes |

@@ -7,6 +7,7 @@ docs/conventions.md
 docs/decisions.md
 docs/open-questions.md
 docs/modules/README.md
+docs/libs/README.md
 ?docs/modules/@.md
 ?docs/libs/@.md
 ?docs/modules/_template.md
