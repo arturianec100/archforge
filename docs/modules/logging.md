@@ -8,7 +8,8 @@ Max 120 lines. Contract only. Implementation details are read from code.
   thirdparty/spdlog, header-only, built with SPDLOG_NO_EXCEPTIONS: confirmed.
 - Loggers by topic: main, resources, engine, game, network (network is not needed in the first game): confirmed.
 - Sinks: browser console via emscripten_log (web), error file `error.log` in the current working
-  directory (desktop), in-memory record buffer for tests: confirmed. A detailed file is not built now.
+  directory (desktop), in-memory record buffer for tests: confirmed. The detailed default logger (B3)
+  writes to stdout on desktop and to emscripten_log on wasm: confirmed.
 - Later: editor output widget and in-game console: confirmed (ADR-002).
 - Compile-time level: `SPDLOG_ACTIVE_LEVEL` per build, applied to spdlog's own macros
   (SPDLOG_LOGGER_TRACE, _DEBUG, _INFO). No module defines its own level macros: confirmed.
@@ -28,16 +29,18 @@ Create and configure all loggers and sinks. Other modules only use them. Owns th
 
 ## Public API
 All names are in `arf::logging` (ADR-006).
-- Logger accessors (free functions): `main_logger()`, `resources_logger()`, `engine_logger()`,
-  `game_logger()`, `network_logger()`. Each returns `spdlog::logger&` (default names).
+- Logger accessors (free functions): `main()`, `resources()`, `engine()`,
+  `game()`, `network()`. Each returns `spdlog::logger&` (default names).
+- `detailed()` (suggested name): the detailed default logger of B3, returns `spdlog::logger&`.
 - Logging calls: spdlog's own macros `SPDLOG_LOGGER_TRACE`, `SPDLOG_LOGGER_DEBUG`, `SPDLOG_LOGGER_INFO`
   with a logger argument. warn, err and critical are called on the logger object (ADR-002).
 - `init(InitSettings)`: creates all loggers and sinks. Called once at program start.
 - `InitSettings`: one field, the error file path. Empty means no file. Ignored on wasm.
 - Sinks are single-thread spdlog types; there is no thread-safe switch.
 - `check`: contract check (ADR-009). Overloads: default logger, an explicit spdlog logger, a file descriptor.
-- `ARF_CHECK(cond, fmt, args...)` and `ARF_CHECK_TO(target, cond, fmt, args...)`: add the condition text
-  and `std::source_location::current()`. With `ARF_STRIP_MESSAGES` they pass empty text.
+- `ARF_CHECK(cond, fmt, args...)` and `ARF_CHECK_TO(target, cond, fmt, args...)`: macros that pass
+  the condition text and `std::source_location::current()` to the function `check`. With
+  `ARF_STRIP_MESSAGES` they pass empty text.
 - `RecordBuffer`: collects `Record` (level, topic, text) from test sinks. `set_test_sink(RecordBuffer*)`
   connects one test sink to each topic logger; `nullptr` restores the default sinks. The sink sets the topic.
 
@@ -50,7 +53,8 @@ log (default; a change needs an ADR). No spdlog async mode.
 - B1: With `SPDLOG_ACTIVE_LEVEL` above trace/debug/info, the SPDLOG_LOGGER_TRACE, _DEBUG and _INFO
   macros compile to nothing and their arguments are not evaluated (verify with the pinned spdlog).
 - B2: warn, err and critical are called on the logger object, so `SPDLOG_ACTIVE_LEVEL` does not remove them.
-- B3: removed (detailed default logger is deferred).
+- B3: A detailed default logger exists in every build. It receives every record that the macros of B1 keep:
+  in release that is warn and above. It writes to stdout on desktop and to emscripten_log on wasm (confirmed).
 - B4: Before initialization, every topic logger writes to stderr at error level only (default).
 - B5: Each accessor returns the same logger object for the whole process lifetime.
 - B6: removed (`ARF_LOG_MT` dropped; sinks are single-thread, see Threading model).
@@ -75,6 +79,7 @@ log (default; a change needs an ADR). No spdlog async mode.
 - Wasm console sink: emscripten_log. Level mapping (default, verify flags):
   trace, debug, info -> EM_LOG_INFO; warn -> EM_LOG_WARN; err, critical -> EM_LOG_ERROR.
 - Desktop console: stderr via spdlog (default).
+- Detailed default logger (B3): stdout via spdlog on desktop, the same emscripten_log sink on wasm (default).
 - The error file is `error.log` in the current working directory.
 - Each sink has its own pattern. There is no shared format.
 - `RecordBuffer` stores `Record` values (level, topic, text) in a `std::vector<Record>`. The `where` location is part of the text, not a field. The test sink sets `topic` when it is connected to a logger.
@@ -98,6 +103,7 @@ Tests use doctest (ADR-010). No test of this module checks a trap or a process e
   record that contains the message and the expression text (B8).
 - With `ARF_STRIP_MESSAGES`, the record text is empty and the return value is still false (B10).
 - Level: a SPDLOG_LOGGER_TRACE record is absent when `SPDLOG_ACTIVE_LEVEL` is above trace (B1).
+- Detailed logger (B3): it exists after `init`; test its level and sink type, not its output text.
 - Fd overload: write into a pipe and read it back (B11).
 - Each test that calls `set_test_sink` restores the default with `nullptr` at its end (ADR-007).
 

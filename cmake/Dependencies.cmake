@@ -23,6 +23,10 @@ set(SPDLOG_BUILD_TESTS OFF)
 set(SPDLOG_INSTALL OFF)
 add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/spdlog" SYSTEM)
 
+add_library(af_spdlog INTERFACE)
+target_link_libraries(af_spdlog INTERFACE spdlog::spdlog_header_only)
+target_compile_definitions(af_spdlog INTERFACE SPDLOG_NO_EXCEPTIONS)
+
 # ---------------------------------------------------------------------------
 # Boost (headers required by all backends; compiled Stacktrace for boost backend)
 #
