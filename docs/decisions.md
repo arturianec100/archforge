@@ -15,6 +15,7 @@ Index (one line per ADR, newest last):
 | ADR-009 | Error handling: check never traps | accepted | all |
 | ADR-010 | Test framework: doctest | accepted | all |
 | ADR-011 | Stack trace on emscripten: text only, debug only | accepted | diagnostics |
+| ADR-012 | Fixed-width integer types in arf | accepted | common, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -260,3 +261,24 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** frame objects shared by all backends (not available on emscripten); stack trace in release wasm (cost; names are stripped).
 
 **Revisit if:** a game needs stack traces in release wasm, or emscripten gives frame access.
+
+## ADR-012: Fixed-width integer types in arf
+
+**Status:** accepted
+**Date:** 2026-11-24
+**Closes:** none
+**Affects:** docs/conventions.md, modules/common.md
+**Scope:** global
+
+**Context:** Code states the width of integers (asset ids, file formats, handles). The std:: spellings are long and would repeat in every file.
+
+**Decision:**
+- engine/common/types.h brings int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and uintptr_t into arf with using-declarations.
+- Engine code in arf writes these names unqualified. A game that uses them writes arf:: or its own using-declaration.
+- Plain int stays where the width does not matter.
+
+**Why:** Shorter code, and one header controls the set. Using-declarations keep the std types, so there are no new types and no conversions.
+
+**Rejected:** own integer typedefs (a second set of names for the same types); std:: spelling everywhere (verbose).
+
+**Revisit if:** a platform needs a type that std does not provide.

@@ -30,6 +30,8 @@ Max 120 lines. Contract only. Implementation details are read from code.
   range about 292 years each way): confirmed. How the inspector and saves show or edit it: not decided.
 - `failEmptyCall` (B6) takes its stack trace from module diagnostics and writes the text itself.
   Its message and its trap stay here: confirmed.
+- Fixed-width integer types int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and
+  uintptr_t, in arf through `common/types.h` (ADR-012): confirmed.
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
@@ -49,6 +51,7 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
 - duration.h: `Duration`, the one time-span type of all APIs.
+- types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
 
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
@@ -111,4 +114,4 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 To be written by the architecture chat.
 
 ## Decisions
-ADR-001, ADR-004, ADR-009
+ADR-001, ADR-004, ADR-009, ADR-012

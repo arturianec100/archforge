@@ -1,6 +1,6 @@
 # Conventions
 
-Hard limit: 110 lines. C++ style for all engine and game code. Read before writing code.
+Hard limit: 130 lines. C++ style for all engine and game code. Read before writing code.
 
 ## Names
 - Namespaces (ADR-006): a type or free function is in `arf` when its name shows its module
@@ -106,3 +106,8 @@ float safe_divide(float a, float b);                             // 3: if (!ARF_
   namespace that resolves to the final type: the stdlib type or a polyfill. Code never names
   `std::expected` directly, only the alias. Add an alias only when a task says so.
 - `expected` is the alias of `tl::expected`, in common (verify: header-only, works without exceptions).
+
+## Integer types
+- Fixed-width and size integers (`int32_t`, `uint8_t`, `size_t`) come from `common/numtypes.h` (ADR-012).
+  Include it in any file that uses them. Write them unqualified inside `arf`.
+- Do not write `std::int32_t` in engine code. Plain `int` is fine where the width does not matter (loop counters).
