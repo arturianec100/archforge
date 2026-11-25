@@ -9,6 +9,7 @@ C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC i
 4. Use only libraries listed in docs/libs/README.md (step 5) or named by the human (step 8). Do not guess library APIs.
 5. Do only what was asked. If the request needs a design decision, stop and give options.
 6. Do not run git commit or git push. The human commits.
+7. For a task that edits C++ code (or its tests): do not read or edit CMake files, and do not read or edit anything under `thirdparty/` (any depth). Exception: if the task is about CMake, read and edit only CMake files, nothing else.
 
 ## Before you write or edit code
 Applies to every task that writes, edits or fixes C++ code or its tests. Do the steps in this
@@ -47,7 +48,7 @@ Files you already read in this session (conventions, decisions, module and lib d
    Then read the relevant files from the lists. Usually: headers of the target module and of
    its dependencies; the .cpp files only of the target module, and only if the task changes or
    fixes them. Tests are written from the module doc and the headers.
-7. If a module or lib doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
+7. If a module doc named in steps 4-5 does not exist, stop and name its path. Do not guess its
    content and do not search for it.
 8. If the task needs a library that is neither in docs/libs/README.md nor in the "depends on"
    column, and you know its API well enough for this task, write in Problems of the report:

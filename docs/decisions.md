@@ -16,6 +16,7 @@ Index (one line per ADR, newest last):
 | ADR-010 | Test framework: doctest | accepted | all |
 | ADR-011 | Stack trace on emscripten: text only, debug only | accepted | diagnostics |
 | ADR-012 | Fixed-width integer types in arf | accepted | common, all |
+| ADR-014 | Frame and fixed schedules with numbered stages | accepted | eventloop, platform, input, scene |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -241,6 +242,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** Catch2, GoogleTest (reason not recorded; add one if known).
 
 **Revisit if:** doctest does not build with -fno-exceptions on the pinned compilers, or test compile time becomes a bottleneck.
+
 ## ADR-011: Stack trace on emscripten: text only, debug only
 
 **Status:** accepted
@@ -283,3 +285,25 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** own integer typedefs (a second set of names for the same types); std:: spelling everywhere (verbose).
 
 **Revisit if:** a platform needs a type that std does not provide.
+
+## ADR-014: Frame and fixed schedules with numbered stages
+
+**Status:** accepted
+**Date:** 2026-11-25
+**Closes:** none (question asked in chat only)
+**Affects:** modules/eventloop.md, modules/platform.md
+**Scope:** module eventloop
+
+**Context:** Games need functions at different rates: rendering follows the display, physics a fixed step. Input must be read once per rendered frame, so every function of that frame sees the same state.
+
+**Decision:**
+- Two schedules: `frame` (once per rendered frame) and `fixed` (steps of a fixed length, zero or more per frame).
+- Stages are `stage_t` numbers in one space shared by both schedules. A fixed stage runs its steps at the place of its number among the frame stages.
+- `alpha()` is the render interpolation factor after the fixed steps of the current frame.
+- `post_delayed` and `post_frame` stay as they are; schedules are added on top of them.
+
+**Why:** One frame function cannot run physics at another rate. Separate loops would split input from the frame that uses it. Option "all fixed steps before frame stages" would delay input by one frame before physics sees it.
+
+**Rejected:** one frame function (no fixed rate); all fixed steps before the frame stages (one frame of input lag).
+
+**Revisit if:** a game needs stages on different threads or reordering at run time.

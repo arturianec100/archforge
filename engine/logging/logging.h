@@ -49,67 +49,47 @@ void set_test_sink(RecordBuffer* buffer);
 
 namespace detail {
 
-// Defined in check.cpp; the templates below forward to these.
+// Defined in check.cpp.
 bool check_failed(bool condition, spdlog::logger& target, std::string_view expression,
                   std::string_view message, std::source_location where);
 bool check_failed(bool condition, int fd, std::string_view expression,
                   std::string_view message, std::source_location where);
 
+// Returns true when the condition holds. Otherwise formats the message (only on failure, B8)
+// and reports it to the target: a logger or a file descriptor.
+// Used only through the ARF_CHECK macros, which pass the call-site location.
+template <class Target, class... Args>
+bool check_impl(Target&& target, bool condition, std::source_location where,
+                std::string_view expression, std::format_string<Args...> fmt, Args&&... args) {
+    if (condition) {
+        return true;
+    }
+    return check_failed(false, std::forward<Target>(target), expression,
+                        std::format(fmt, std::forward<Args>(args)...), where);
+}
+
 }// namespace detail
-
-#ifdef ARF_STRIP_MESSAGES
-
-// B10: no message text and no stack trace; the return value is unchanged.
-bool check(bool condition, std::string_view, std::string_view);
-bool check(spdlog::logger& target, bool condition, std::string_view, std::string_view);
-bool check(int fd, bool condition, std::string_view, std::string_view);
-
-#else
-
-// Returns false and logs one error record only when the condition is false (B8).
-// The message is formatted only on failure, as required by the module contract.
-template <class... Args>
-bool check(bool condition, std::string_view expression, std::format_string<Args...> fmt,
-           Args&&... args, std::source_location where = std::source_location::current()) {
-    if (!condition) {
-        return detail::check_failed(false, main(), expression,
-                                    std::format(fmt, std::forward<Args>(args)...), where);
-    }
-    return true;
-}
-
-template <class... Args>
-bool check(spdlog::logger& target, bool condition, std::string_view expression,
-           std::format_string<Args...> fmt, Args&&... args,
-           std::source_location where = std::source_location::current()) {
-    if (!condition) {
-        return detail::check_failed(false, target, expression,
-                                    std::format(fmt, std::forward<Args>(args)...), where);
-    }
-    return true;
-}
-
-template <class... Args>
-bool check(int fd, bool condition, std::string_view expression,
-           std::format_string<Args...> fmt, Args&&... args,
-           std::source_location where = std::source_location::current()) {
-    if (!condition) {
-        return detail::check_failed(false, fd, expression,
-                                    std::format(fmt, std::forward<Args>(args)...), where);
-    }
-    return true;
-}
-
-#endif
 
 }// namespace arf::logging
 
+// The macros are the public interface. They capture the call-site location.
 #ifdef ARF_STRIP_MESSAGES
-#define ARF_CHECK(cond, ...) ::arf::logging::check(static_cast<bool>(cond), "", "")
+
+// B10: no message text and no stack trace; the return value is unchanged.
+#define ARF_CHECK(cond, ...) \
+    ::arf::logging::detail::check_impl(::arf::logging::main(), static_cast<bool>(cond), \
+                                       std::source_location::current(), "", "")
 #define ARF_CHECK_TO(target, cond, ...) \
-    ::arf::logging::check((target), static_cast<bool>(cond), "", "")
+    ::arf::logging::detail::check_impl((target), static_cast<bool>(cond), \
+                                       std::source_location::current(), "", "")
+
 #else
-#define ARF_CHECK(cond, ...) ::arf::logging::check(static_cast<bool>(cond), #cond, __VA_ARGS__)
+
+#define ARF_CHECK(cond, ...) \
+    ::arf::logging::detail::check_impl(::arf::logging::main(), static_cast<bool>(cond), \
+                                       std::source_location::current(), #cond, __VA_ARGS__)
 #define ARF_CHECK_TO(target, cond, ...) \
-    ::arf::logging::check((target), static_cast<bool>(cond), #cond, __VA_ARGS__)
+    ::arf::logging::detail::check_impl((target), static_cast<bool>(cond), \
+                                       std::source_location::current(), #cond, __VA_ARGS__)
+
 #endif

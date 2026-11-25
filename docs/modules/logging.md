@@ -25,7 +25,7 @@ Max 120 lines. Contract only. Implementation details are read from code.
 
 ## Purpose
 Create and configure all loggers and sinks. Other modules only use them. Owns the contract check
-`check` (ADR-009). It does not decide what other modules log.
+`ARF_CHECK` (ADR-009). It does not decide what other modules log.
 
 ## Public API
 All names are in `arf::logging` (ADR-006).
@@ -37,10 +37,15 @@ All names are in `arf::logging` (ADR-006).
 - `init(InitSettings)`: creates all loggers and sinks. Called once at program start.
 - `InitSettings`: one field, the error file path. Empty means no file. Ignored on wasm.
 - Sinks are single-thread spdlog types; there is no thread-safe switch.
-- `check`: contract check (ADR-009). Overloads: default logger, an explicit spdlog logger, a file descriptor.
-- `ARF_CHECK(cond, fmt, args...)` and `ARF_CHECK_TO(target, cond, fmt, args...)`: macros that pass
-  the condition text and `std::source_location::current()` to the function `check`. With
-  `ARF_STRIP_MESSAGES` they pass empty text.
+- `ARF_CHECK(cond, fmt, args...)` and `ARF_CHECK_TO(target, cond, fmt, args...)`: the only public
+  contract check (ADR-009). Each is a macro that captures the condition text and
+  `std::source_location::current()` and calls the internal `detail::check_impl`. With
+  `ARF_STRIP_MESSAGES` they pass empty text. Target: the default logger `main()` for `ARF_CHECK`;
+  any spdlog logger or a file descriptor for `ARF_CHECK_TO`.
+- Internal, not for callers (namespace `arf::logging::detail`): `check_impl` (template, formats the
+  message only on failure, B8) and `check_failed` (overloads for logger and fd, defined in check.cpp).
+  The public surface is macros only: the call-site location and the argument pack need a template,
+  and a template is not a stable public function here.
 - `RecordBuffer`: collects `Record` (level, topic, text) from test sinks. `set_test_sink(RecordBuffer*)`
   connects one test sink to each topic logger; `nullptr` restores the default sinks. The sink sets the topic.
 
@@ -59,9 +64,9 @@ log (default; a change needs an ADR). No spdlog async mode.
 - B5: Each accessor returns the same logger object for the whole process lifetime.
 - B6: removed (`ARF_LOG_MT` dropped; sinks are single-thread, see Threading model).
 - B7: Initialization sets each logger's runtime level from `SPDLOG_ACTIVE_LEVEL` (suggested).
-- B8: A failed `check` returns false in every build and never traps (ADR-009). It logs at error level
+- B8: A failed `ARF_CHECK` returns false in every build and never traps (ADR-009). It logs at error level
   to the chosen target.
-- B9: With ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS defined, a failed `check` appends
+- B9: With ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS defined, a failed `ARF_CHECK` appends
   `diagnostics::stacktrace()` to its message. Default: defined in debug builds only.
 - B10: With `ARF_STRIP_MESSAGES`, `ARF_CHECK` and `ARF_CHECK_TO` pass empty strings and no stack trace
   is printed (ADR-009). The call still returns false.
@@ -70,7 +75,7 @@ log (default; a change needs an ADR). No spdlog async mode.
 - B12: The desktop error file receives err and critical records from every topic logger (default).
 - B13: Every err and critical record flushes all sinks before the call returns (default).
 - B14: spdlog does not throw (SPDLOG_NO_EXCEPTIONS). How spdlog reports its own errors: verify.
-- B15: `init` called a second time is a violation of the caller: `check` logs and returns false, and the first setup stays.
+- B15: `init` called a second time is a violation of the caller: `ARF_CHECK` logs and returns false, and the first setup stays.
 
 ## Design rules
 - Use spdlog directly. No own facade. Link it header-only from the submodule.
@@ -83,8 +88,8 @@ log (default; a change needs an ADR). No spdlog async mode.
 - The error file is `error.log` in the current working directory.
 - Each sink has its own pattern. There is no shared format.
 - `RecordBuffer` stores `Record` values (level, topic, text) in a `std::vector<Record>`. The `where` location is part of the text, not a field. The test sink sets `topic` when it is connected to a logger.
-- `check` formats its message only when the condition is false (`std::format_string` and a pack of arguments).
-- The fd overload formats with `std::format` into a string first, then writes it with `write(2)`.
+- `check_impl` formats its message only when the condition is false (`std::format_string` and a pack of arguments).
+- The fd overload of `check_failed` formats with `std::format` into a string first, then writes it with `write(2)`.
 - `SPDLOG_ACTIVE_LEVEL` must be defined the same way for every target that includes spdlog, otherwise
   the same call compiles differently in different modules (default: set in the top-level CMake).
 - Level meanings:
@@ -99,7 +104,7 @@ log (default; a change needs an ADR). No spdlog async mode.
 
 ## Test strategy
 Tests use doctest (ADR-010). No test of this module checks a trap or a process exit.
-- Record buffer: a `check` with a true condition writes nothing; with a false condition it writes one error
+- Record buffer: an `ARF_CHECK` with a true condition writes nothing; with a false condition it writes one error
   record that contains the message and the expression text (B8).
 - With `ARF_STRIP_MESSAGES`, the record text is empty and the return value is still false (B10).
 - Level: a SPDLOG_LOGGER_TRACE record is absent when `SPDLOG_ACTIVE_LEVEL` is above trace (B1).

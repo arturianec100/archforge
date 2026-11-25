@@ -78,18 +78,4 @@ bool detail::check_failed(bool condition, int fd, std::string_view expression,
     return false;
 }
 
-#ifdef ARF_STRIP_MESSAGES
-bool check(bool condition, std::string_view, std::string_view) {
-    return detail::check_failed(condition, main(), {}, {}, {});
-}
-
-bool check(spdlog::logger& target, bool condition, std::string_view, std::string_view) {
-    return detail::check_failed(condition, target, {}, {}, {});
-}
-
-bool check(int fd, bool condition, std::string_view, std::string_view) {
-    return detail::check_failed(condition, fd, {}, {}, {});
-}
-#endif
-
 }// namespace arf::logging

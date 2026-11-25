@@ -18,7 +18,9 @@ Row format: docs/templates.md (module list row).
 | clock | current time, with a fake clock for tests | common |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | resources | AssetId and asset references | common, clock, logging |
-| eventloop | main loop, timers, coroutines, io thread of the desktop | common, clock, logging |
+| eventloop | main loop, frame and fixed schedules, timers, coroutines, io thread of the desktop | common, clock, logging |
+| scene | transforms, render interpolation (previous and current state, teleport); contract not written yet | eventloop, common |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
-| platform | window, input, lifecycle; one module, split inside by files | eventloop, common |
+| platform | window, lifecycle, graphics API context, platform events; one module, split inside by files | eventloop, common |
+| input | keys, mouse, gamepads, sensors, action mapping; contract not written yet | platform, eventloop |
