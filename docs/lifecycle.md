@@ -16,11 +16,14 @@ touched by an agent.
 | AGENTS.md, conventions.md, reports.md | human, with the architecture chat | when a rule changes |
 | constraints.md | human | when a real limit changes (a measurement, a platform change). Not for preferences. |
 | vision.md | human | rarely; goals changed |
-| open-questions.md | anyone adds, human closes | add when a fork is found; close by writing an ADR |
-| decisions.md | architecture chat drafts, human accepts | when a Q is decided |
+| open-questions.md | anyone adds, human closes | add when a fork is found; close by writing a global ADR or a module doc rule |
+| decisions.md | architecture chat drafts, human accepts | when a global Q is decided; module decisions never go here |
 | modules/README.md | architecture chat | a module is added or renamed |
-| modules/<name>.md | architecture chat | when the contract changes (see section 3) |
-| libs/<name>.md | human or spike result | after a spike, or when the submodule moves |
+| modules/<name>.md | architecture chat drafts, human confirms | when the contract changes; completeness check before implementation (section 2) |
+| engine/<module>/*.h, *.cpp | implementation agent, human reviews | after the module doc passes the completeness check |
+| tests/ | test agent, separate session | after the module is implemented |
+| spikes/<name>/ | coding agent from a spike prompt | throwaway; never imported into engine/ |
+| libs/<name>.md | architecture chat drafts from spike results, human confirms | after a spike, or when the submodule moves |
 | libs/README.md | architecture chat or agent proposes, human confirms | a library is added to or removed from the list |
 | roadmap/_GLOBAL_ROADMAP.md | human, with the architecture chat | when a phase or a dependency between phases changes |
 | roadmap/_INDEX.md | human | when a module or a phase changes status, or the next module is chosen |
@@ -33,21 +36,34 @@ touched by an agent.
 Use this as a checklist. "Same commit" means the documents and the code that
 caused the change go together.
 
-- **Module about to be implemented, tested or revised** (/implement, /write-tests, /revise):
-  the human builds the module pack (docs/README.md, "Context for agents"), then runs the
-  slash command. The pack is a snapshot: rebuild it after any change of the files it holds.
-- **Work accepted** (after /implement, /write-tests, optional /revise):
+- **Module to be implemented:**
+  1. The human asks the architecture chat for the completeness check (docs/chats/architecture.md).
+     Gaps come back as questions.
+  2. The human answers; the architecture chat returns a Delta with the module doc, ADRs and Qs.
+     The human saves it. Repeat until the check passes.
+  3. The human starts an implementation session with the module pack (docs/README.md, "Context
+     for agents"). The agent writes the headers and .cpp files. Corrections go in the same session
+     or in a revision session.
+  4. The human starts a fresh session for tests. Tests are written from the module doc and
+     the headers only.
+  5. The human runs the build and the tests.
+- **Work accepted** (after implementation, tests and optional revision):
   1. Set the module's status in docs/roadmap/_INDEX.md.
   2. Commit code, tests and _INDEX.md together. The message starts with the module name.
   3. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
      (needs a decision) or is fixed at once. Do not leave them only in the chat.
 - **Fork found** (agent report, review, or chat): add Q-NNN. Do not decide it in the code.
-- **Q decided**: write ADR-NNN ("Closes: Q-NNN"), delete the Q entry, then update
-  every document listed in the ADR's "Affects" in the same commit. If the ADR
-  changes a limit, update constraints.md. If it changes a contract, see section 3.
-- **Module contract changed**: see section 3.
-- **Library spike finished**: update libs/<name>.md (Pinned, Verified, pitfalls).
-  If the choice changed status, update its ADR or Q.
+- **Q decided**:
+  - Global decision: write ADR-NNN in decisions.md, delete the Q entry. Then update every module doc
+    and lib doc that the ADR changes, in the same commit. If the ADR changes a limit, update
+    constraints.md. If it changes a contract, see section 3.
+  - Module decision: write the rule into the module doc (Behavior rules or Design rules), delete
+    the Q entry, in the same commit. No ADR is written. The human confirms the module doc.
+- **Spike** (one open question about a library or technique):
+  1. The architecture chat writes the spike prompt for one Q; the human gives it to a coding agent.
+  2. The agent builds and runs the spike in spikes/<name>/. The human runs the measurements.
+  3. The human pastes the results into the architecture chat. It proposes libs/<name>.md and the Q
+     update (or a draft ADR, if global) in a Delta.
 - **Submodule moved**: the same commit updates "Pinned" in libs/<name>.md.
 - **Build commands changed**: the same commit updates AGENTS.md "Commands".
 - **Before a commit with C++ changes**: the human runs ./scripts/check-format.mjs (it only
@@ -65,11 +81,12 @@ caused the change go together.
 
 ## 3. Module contracts
 
-The contract is the module doc (Purpose, Behavior rules, Threading model) plus
-the public headers. They must agree.
+The contract is the module doc (Purpose, Public API, Threading model, Behavior rules,
+Design rules) plus the headers. The headers follow the doc: the implementation agent writes
+them from it, never the other way round.
 
-- A change of a public header or of an observable behavior is made by the architecture chat
-  together with the module doc. An agent that needs such a change stops and reports.
+- A change of a public header or of an observable behavior starts in the module doc, made by
+  the architecture chat with the human. Then the code follows, in a new implementation session.
 - The human checks it in the diff: a header change without a module doc change is a violation.
 - If an agent finds that the module doc and the headers disagree, it stops and
   reports. The human decides which side is right: the doc for intent, the code
@@ -103,7 +120,8 @@ prose or in examples, is written with the words FILE-OPEN and FILE-CLOSE instead
 the saving script does not read it as a block.
 
 The human saves a part with `wl-paste | ./scripts/apply-files.mjs` (run it with --dry-run first).
-Each file replaces the old one, or is created if it is new.
+Each file replaces the old one, or is created if it is new. apply-files does not delete files:
+deletions are done by the human with git rm.
 
 The last part also has a short text after its code block: topic, "What changed" (one line each),
 "New questions" (titles only), "Not decided" (one line each), "Defaults taken".
@@ -150,3 +168,4 @@ never from the transcript of the previous chat.
   goes to "Do not ask" in docs/defaults.md.
 - If a doc is repeatedly wrong, do not patch it again. Ask whether the fact
   should live in code (a header comment, a test) instead of a document.
+

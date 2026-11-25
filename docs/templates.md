@@ -5,16 +5,12 @@ Format of entries that live in one file together with other entries. Templates o
 entry are in docs/lifecycle.md; here is only the form. Line labels: bold with a colon, and two
 spaces at the end of a field line where the file already does that.
 
-## ADR entry (docs/decisions.md)
+## ADR entry (docs/decisions.md, global decisions only)
 Index line: `| ADR-NNN | <title> | accepted | <modules> |`
 
     ## ADR-NNN: <title>
 
     **Status:** accepted | superseded by ADR-NNN | rejected
-    **Date:** YYYY-MM-DD
-    **Closes:** Q-NNN (or "none")
-    **Affects:** <modules/<name>.md, libs/<name>.md, constraints.md>
-    **Scope:** global | module <name>
 
     **Context:** <2-4 lines: what problem forced the decision>
 
@@ -50,3 +46,4 @@ status: exactly one of not started, in progress, done.
 Module row: `| <module> | <status> | <note> |`
 status: exactly one of not designed, designed, headers, implemented, tested.
 Next line: `<module> | why now | blocked by: <ADR, Q, module docs, or "none">`
+

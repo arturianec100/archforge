@@ -21,8 +21,7 @@ between sessions; the brief rebuilds the context from files.
 ## Chat types
 | Type | Command | Arguments | Output of the chat |
 |---|---|---|---|
-| architecture | ./scripts/brief.mjs architecture [names] | modules or libs under discussion | Delta (ADRs, module docs, Qs) |
-| spike | ./scripts/brief.mjs spike [names] | the lib or module under test | Delta (libs doc, Q update) |
+| architecture | ./scripts/brief.mjs architecture [names] | modules or libs under discussion | Delta (module docs, ADRs, Qs, spike prompts) |
 | docs | ./scripts/brief.mjs docs [paths] | extra files the change needs (a skill, a doc) | Delta (docs, prompts, skills, scripts) |
 
 Usage: ./scripts/brief.mjs architecture vfs | wl-copy   (or xclip -selection clipboard)
@@ -31,7 +30,6 @@ The docs brief holds process, templates, chat prompts and scripts, but no record
 
 ## Typical sizes (estimates, tokens; replace with measured values after the first runs)
 - architecture: 12-20k. Grows with decisions.md and with each named module (~1.5k).
-- spike: ~10k.
 - Estimate = characters / 4. Code and non-English text cost more.
 - When decisions.md exceeds ~8k tokens, add a script mode that prints the index table
   plus only the entries whose "Affects" mention the named modules.

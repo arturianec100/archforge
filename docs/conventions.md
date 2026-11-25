@@ -28,7 +28,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
-- Tests: one file per module, `tests/<module>_test.cpp`, never next to the code. `tests/main.cpp` holds only the doctest entry point (ADR-013).
+- Tests: one file per module, `tests/<module>_test.cpp`, never next to the code. `tests/main.cpp` holds only the doctest entry point.
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.
@@ -42,7 +42,6 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Trivial getters may be inline in the class; anything else goes to the .cpp.
 - (assumed) Use this plain overload form until Q-012 decides on a property type.
 
-```cpp
 namespace demo {
 
 class Counter {
@@ -60,20 +59,17 @@ private:
 };
 
 }// namespace demo
-```
 
 ## Class or struct
 - Invariants or logic: `class`, private fields.
 - Plain data for serialization and the inspector: `struct`, public fields, default
   initializers, no virtual functions, no constructors. Reflection reads these fields.
 
-```cpp
 struct Settings {
     std::string title;
     int width = 1280;
     bool fullscreen = false;
 };
-```
 
 ## Errors (ADR-009)
 No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure:
@@ -90,11 +86,9 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
    function, arguments are plain values). The module doc lists them under "User messages".
 5. A function states in its header comment which of 1-3 it uses.
 
-```cpp
 expected<int, ParseStatus> parse_positive(std::string_view text);// 1: reason matters
 std::optional<Mesh> find_mesh(MeshHandle handle) const;          // 2: stale handle gives empty
 float safe_divide(float a, float b);                             // 3: if (!ARF_CHECK(b != 0, "divide by zero")) return 0.0f;
-```
 
 ## RTTI
 - Code builds with `-fno-rtti` (assumed, see Q-011). Do not use `dynamic_cast` or `typeid`.
@@ -112,3 +106,4 @@ float safe_divide(float a, float b);                             // 3: if (!ARF_
 - Fixed-width and size integers (`int32_t`, `uint8_t`, `size_t`) come from `common/numtypes.h` (ADR-012).
   Include it in any file that uses them. Write them unqualified inside `arf`.
 - Do not write `std::int32_t` in engine code. Plain `int` is fine where the width does not matter (loop counters).
+

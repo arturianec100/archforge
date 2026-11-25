@@ -1,13 +1,14 @@
 # Module: diagnostics
 
 Max 120 lines. Contract only. Implementation details are read from code.
+Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
 - Thin wrappers over boost::stacktrace. A later move to std::stacktrace must stay possible: confirmed.
 - The only API is one function, `stacktrace()`, returning the stack as text. It is the common
   denominator of all backends (weakest: emscripten): confirmed.
 - Backends chosen at build time: boost (desktop), emscripten (wasm), noop (release wasm and other
-  platforms): confirmed. The emscripten backend returns text only (ADR-011): confirmed.
+  platforms): confirmed. The emscripten backend returns text only: confirmed.
 - Desktop links dynamically to the system Boost and its system libbacktrace. The Boost version is
   not pinned: the Stacktrace API is stable, and the system package is used as it is: confirmed.
 - Callers: `logging` (in `check`, only when ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS is defined) and
@@ -21,8 +22,15 @@ Capture the current stack and turn it into text. Callers decide where the text g
 
 ## Public API
 - `stacktrace()`: returns the current stack as a `std::string`. Empty on the noop backend. The text format is not fixed (B8).
-- No other public names. Frame objects, capture and format are not part of the API (ADR-011).
+- No other public names. Frame objects, capture and format are not part of the API.
   (The boost backend may allocate inside `stacktrace()`: verify.)
+
+## Consumer summary
+For agents of other modules that want a stack trace as text. Facts only; the rules below state them.
+- Call `stacktrace()` to get the current stack as a string. It is empty on release wasm (B3).
+- It never throws, traps or terminates; unresolved frames appear as addresses (B7).
+- Do not parse the text: its format is not fixed (B8).
+- Threading: runs on the calling thread; no shared state (Threading model).
 
 ## Threading model
 No shared state and no locks. `stacktrace()` runs on the calling thread. Single-threaded in the
@@ -47,7 +55,7 @@ at once: verify.
 - Desktop backend: target `Boost::stacktrace_backtrace`, system packages `libboost-stacktrace-dev`
   and `libbacktrace-dev` (verify names and that the target exists on Debian 13).
 - Names need debug information (-g). The engine is a static library: no -rdynamic.
-- Emscripten backend: `emscripten_get_callstack` with names, debug wasm only, built with source maps (ADR-011).
+- Emscripten backend: `emscripten_get_callstack` with names, debug wasm only, built with source maps.
 
 ## User messages
 None. The module does not show text to the player.
@@ -60,4 +68,5 @@ Tests use doctest (ADR-010, to be written).
 - No fake backend is needed, because no test depends on the text format.
 
 ## Decisions
-ADR-009 (`check` and its logging live outside this module), ADR-011 (emscripten backend returns text only).
+Global ADR-009 (`check` and its logging live outside this module). No module-specific ADRs.
+

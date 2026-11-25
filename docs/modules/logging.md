@@ -1,16 +1,17 @@
 # Module: logging
 
 Max 120 lines. Contract only. Implementation details are read from code.
+Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
-- Modules do not know where output goes: confirmed (ADR-002).
+- Modules do not know where output goes: confirmed.
 - spdlog is used directly, without an own facade. Version: tag v1.17.0, git submodule at
   thirdparty/spdlog, header-only, built with SPDLOG_NO_EXCEPTIONS: confirmed.
 - Loggers by topic: main, resources, engine, game, network (network is not needed in the first game): confirmed.
 - Sinks: browser console via emscripten_log (web), error file `error.log` in the current working
   directory (desktop), in-memory record buffer for tests: confirmed. The detailed default logger (B3)
   writes to stdout on desktop and to emscripten_log on wasm: confirmed.
-- Later: editor output widget and in-game console: confirmed (ADR-002).
+- Later: editor output widget and in-game console: confirmed.
 - Compile-time level: `SPDLOG_ACTIVE_LEVEL` per build, applied to spdlog's own macros
   (SPDLOG_LOGGER_TRACE, _DEBUG, _INFO). No module defines its own level macros: confirmed.
   At init, each logger's runtime level is set from the same value: confirmed.
@@ -21,7 +22,7 @@ Max 120 lines. Contract only. Implementation details are read from code.
 - err and critical records flush every sink at once: confirmed.
 - Initialization takes one struct, `InitSettings`, with one field: the error file path. Empty means no file; ignored on wasm: confirmed.
 - All sinks are single-thread: no locks, no `ARF_LOG_MT`: confirmed.
-- Log calls come from the main thread only; the desktop io thread does not log (default; a change needs an ADR).
+- Log calls come from the main thread only; the desktop io thread does not log (default; a change is made in this doc).
 
 ## Purpose
 Create and configure all loggers and sinks. Other modules only use them. Owns the contract check
@@ -33,7 +34,7 @@ All names are in `arf::logging` (ADR-006).
   `game()`, `network()`. Each returns `spdlog::logger&` (default names).
 - `detailed()` (suggested name): the detailed default logger of B3, returns `spdlog::logger&`.
 - Logging calls: spdlog's own macros `SPDLOG_LOGGER_TRACE`, `SPDLOG_LOGGER_DEBUG`, `SPDLOG_LOGGER_INFO`
-  with a logger argument. warn, err and critical are called on the logger object (ADR-002).
+  with a logger argument. warn, err and critical are called on the logger object.
 - `init(InitSettings)`: creates all loggers and sinks. Called once at program start.
 - `InitSettings`: one field, the error file path. Empty means no file. Ignored on wasm.
 - Sinks are single-thread spdlog types; there is no thread-safe switch.
@@ -49,10 +50,23 @@ All names are in `arf::logging` (ADR-006).
 - `RecordBuffer`: collects `Record` (level, topic, text) from test sinks. `set_test_sink(RecordBuffer*)`
   connects one test sink to each topic logger; `nullptr` restores the default sinks. The sink sets the topic.
 
+## Consumer summary
+For agents of other modules that log or check contracts. Facts only; the rules below state them.
+- Get a logger with the topic accessor (`main()`, `engine()`, ...). The same object is returned for the
+  whole process lifetime (B5).
+- Use the SPDLOG_LOGGER_TRACE, _DEBUG and _INFO macros with a logger argument. In a build with a higher
+  `SPDLOG_ACTIVE_LEVEL` they compile to nothing and their arguments are not evaluated (B1).
+  warn, err and critical are called on the logger object and stay in every build (B2).
+- `ARF_CHECK(cond, fmt, ...)` for a broken caller contract. It logs at error level and returns false in
+  every build; it never traps. Return a safe value when it is false (B8, ADR-009).
+- A failed check can append a stack trace (B9). Messages are stripped in release wasm; the return value stays (B10).
+- Tests may connect a `RecordBuffer` sink (`set_test_sink`); it is for tests only (Public API).
+- Threading: call logging from the main thread only (Threading model).
+
 ## Threading model
 All sinks are single-thread: no locks, no spdlog thread-safe types. Log calls come from the main thread
 only (default). Wasm is single-threaded (docs/constraints.md). The desktop io thread (eventloop) does not
-log (default; a change needs an ADR). No spdlog async mode.
+log (default; a change is made in this doc). No spdlog async mode.
 
 ## Behavior rules
 - B1: With `SPDLOG_ACTIVE_LEVEL` above trace/debug/info, the SPDLOG_LOGGER_TRACE, _DEBUG and _INFO
@@ -113,4 +127,5 @@ Tests use doctest (ADR-010). No test of this module checks a trap or a process e
 - Each test that calls `set_test_sink` restores the default with `nullptr` at its end (ADR-007).
 
 ## Decisions
-ADR-002 (logging), ADR-009 (check), ADR-011 (stack text on emscripten). Open: none for this module.
+Global ADR-006, ADR-007, ADR-009, ADR-010. No module-specific ADRs.
+

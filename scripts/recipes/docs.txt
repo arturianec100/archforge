@@ -9,6 +9,5 @@ docs/defaults.md
 docs/modules/_template.md
 docs/libs/_template.md
 docs/chats/architecture.md
-docs/chats/spike.md
 scripts/
 @file-sizes

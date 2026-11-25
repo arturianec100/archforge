@@ -1,11 +1,12 @@
 # Module: eventloop
 
 Max 120 lines. Contract only. Implementation details are read from code.
+Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
 - The game never writes the loop: it registers stage functions (`on_frame`, `on_fixed`) and the loop calls them: confirmed.
 - run() is called from main() of an executable, never from a library. Desktop: it holds the `while` and returns when the loop quits. Wasm: it registers the callbacks and returns at once: confirmed.
-- Browser: a thin wrapper over the emscripten callback. Other platforms: own implementation (may use libraries), same API, about the same behavior: confirmed. These differences live here, not in an ADR.
+- Browser: a thin wrapper over the emscripten callback. Other platforms: own implementation (may use libraries), same API, about the same behavior: confirmed. These differences live here.
 - Desktop, unlike wasm: one io thread does async io. The exception to the thread ban is in docs/constraints.md. The main target is wasm32 without SharedArrayBuffer, so every feature must work without that thread: confirmed.
 - The API follows the browser JavaScript event loop, so one short "JS to arf" list serves any LLM. JS promises are not copied: confirmed.
 - post, post_delayed, post_repeated, post_frame: every one callable and cancellable from any thread: confirmed.
@@ -33,6 +34,17 @@ Headers: not written yet (interface-first, later topic).
 - `post(fn)`, `post_delayed(duration, fn)`, `post_repeated(duration, fn)`, `post_frame(fn)`: each returns `Handle<TimerTag>`; `cancel(handle)` returns bool for these and for `on_frame` and `on_fixed` (B7).
 - `Task<T>`; `spawn(task)` hands it to the loop. Awaiters `delay(duration)`, `next_frame()`, an io result; combinators `all`, `race`, `any` (names: default). A helper resumes a coroutine on the loop thread, so a game awaiter needs only its subscription code.
 - A hook run at the start of every loop turn; platform pumps window events with it (name: default).
+
+## Consumer summary
+For agents of other modules that schedule work or await in this loop. Facts only; the rules below state them.
+- Register per-frame code with `on_frame(stage, fn)` and per-step code with `on_fixed(stage, step, fn)`. Both return a `Handle<TimerTag>` (Public API).
+- `alpha()` is valid for rendering: it is the value after the fixed steps already run in the current frame (B20).
+- `post`, `post_delayed`, `post_repeated`, `post_frame` and `cancel` may be called from any thread (Threading model).
+  `cancel` returns false for a stale handle; that is not a violation (B7).
+- Callbacks and coroutine continuations run on the loop thread, including io completions (B1).
+- A `Task<T>` does not run until awaited or spawned (B6). Destroying a suspended Task frees it without running its code (B8).
+- `all`, `race`, `any` finish the other tasks as described in B10–B12. Every awaiter cancels its subscription when destroyed (B9).
+- On wasm `run()` returns at once: keep game state in objects that outlive `main()` (B13).
 
 ## Threading model
 - wasm: one thread; the loop runs on the emscripten callback.
@@ -64,4 +76,20 @@ Headers: not written yet (interface-first, later topic).
 ## Design rules
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
 - A Task owns its coroutine frame and destroys it if the coroutine did not finish.
-- `unhandled_exception` of the promise, if the compiler needs it,
+- `unhandled_exception` of the promise: not decided. With -fno-exceptions (ADR-009) the compiler may still require it; verify when the header is written.
+
+## User messages
+None.
+
+## Test strategy
+Tests use doctest (ADR-010). Behavior is checked with the fake loop and the fake clock.
+Open checks not yet covered by a test or a build:
+- Native gcc 14 and clang 19 build and run the coroutine code (Task, awaiters).
+- Destroying a suspended Task (B8) does not leak and does not run its code; test with ASan.
+- Coroutine code adds a measurable size to the wasm build; measure against docs/constraints.md.
+- A mobile browser runs the wasm build with coroutines.
+- Clang -O2 coroutine miscompile reported upstream (llvm#236815, unverified): check with the pinned compiler.
+
+## Decisions
+Global ADR-007, ADR-009, ADR-010. No module-specific ADRs.
+

@@ -1,9 +1,10 @@
 # Module: common
 
 Max 120 lines. Contract only. Implementation details are read from code.
+Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
-- Handle<Tag>: one template for runtime references, index plus generation counter: confirmed (ADR-001).
+- Handle<Tag>: one template for runtime references, index plus generation counter: confirmed.
 - A default-constructed Handle is invalid: confirmed.
 - Handle width: the human left the choice to the chat, 32 + 32 bits (see Design rules).
 - Container aliases, one small header per container: confirmed (ADR-004).
@@ -53,6 +54,19 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - duration.h: `Duration`, the one time-span type of all APIs.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
 
+## Consumer summary
+For agents of other modules that call common. Facts only; the rules below state them.
+- `Handle<Tag>`: a runtime reference to an object in a storage. Default-constructed is invalid (B1).
+  Equal only if index and generation both match (B2). Handles of different Tag do not convert (B3).
+  A stale handle gives empty from the storage, not a violation (Design rules).
+- Container, `expected` and `hashed_string` aliases: use them as the std or Boost type they name (Public API).
+- `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
+- `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
+  Moving it leaves the source empty (B7).
+- `Duration`: the one time-span type. A lossless chrono duration converts implicitly (B8).
+- Threading: value types and aliases only, no shared state. Container thread-safety is that of the
+  underlying STL or Boost type. `failEmptyCall` runs on the calling thread.
+
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
 is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the calling thread.
@@ -68,7 +82,7 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - B6: A default-constructed move_only_function is empty. Calling an empty one is a violation of
   the caller. The call always traps; it is never undefined behavior and never returns a value.
   Before the trap, `failEmptyCall` writes a message to stderr, flushed. Debug build: the message
-  is followed by a stack trace from module diagnostics (`format(capture())`). Release: the message
+  is followed by a stack trace from module diagnostics (`stacktrace()`). Release: the message
   and the trap only (see Design rules for the exact text rule). This is the only trap in the engine;
   `check` never traps (ADR-009).
 - B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
@@ -100,7 +114,7 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - Type erasure lives in the non-template class `arf::detail::MoveOnlyStorage` (the .cpp); the
   template in the header is a thin wrapper over it.
 - The trap of B6 is `arf::detail::failEmptyCall()` in the .cpp. Its stack trace comes only from
-  module diagnostics (`capture` and `format`); common does not call backtrace or emscripten APIs itself.
+  module diagnostics (`stacktrace()`); common does not call backtrace or emscripten APIs itself.
   The message goes to stderr directly, not through logging (logging depends on common).
   Debug is `!defined(NDEBUG)` (default). Release prints the message only if it is compiled with the
   same string rules as ARF_STRIP_MESSAGES (default: the message is kept in desktop release, stripped on release wasm).
@@ -108,10 +122,11 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   boost::throw_exception; who defines it: not decided.
 - Dependencies (modules/README.md): common depends on diagnostics for B6 only.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
-  tl::expected; entt for hashed_string only (id width, it does not own the string; there is no ADR for entt yet).
+  tl::expected; entt for hashed_string only (id width, it does not own the string).
 
 ## Test strategy
 To be written by the architecture chat.
 
 ## Decisions
-ADR-001, ADR-004, ADR-009, ADR-012
+Global ADR-004, ADR-009, ADR-012. No module-specific ADRs.
+
