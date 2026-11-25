@@ -60,12 +60,14 @@ open questions look relevant, and ask which topic to work on. Do not start desig
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-If you have file tools (an agent harness), edit the files directly, only confirmed things, and end with the short text. Without file tools:
-Finish with a Delta (docs/lifecycle.md, section 5): one or more parts, each with
-ONE unified diff in a code block, with the short text in the last part.
-Containing only things the human confirmed.
+If you have file tools (an agent harness), write the files directly, only confirmed things,
+and end with the short text.
+Without file tools, finish with a Delta (docs/lifecycle.md, section 5): whole files in FILE
+blocks, one or more parts, the short text after the last part. It contains only things the
+human confirmed. A file over the part size (for example decisions.md) is sent alone in its part.
+Inside a FILE block never write a line `=== FILE` or `=== END FILE`: for such text in prose or
+examples use FILE-OPEN and FILE-CLOSE.
 Module docs follow docs/modules/_template.md; ADRs follow the format in docs/templates.md
 (Decision as imperative rules, no list of options, one-line Rejected).
-New headers and new docs are new-file diffs; changes to existing files are hunks with
-context copied exactly from the brief.
-The short text also lists "Defaults taken" (rule 1).
+Copy the current text of every existing file you change from the brief. If you do not have it,
+ask for it. The short text also lists "Defaults taken" (rule 1).

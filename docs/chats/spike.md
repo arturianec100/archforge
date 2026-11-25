@@ -28,10 +28,9 @@ you need from the human. Wait for confirmation.
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta (docs/lifecycle.md, section 5): one or more parts, each with ONE unified diff
-in a code block, with the short text in the last part:
-- docs/libs/<name>.md following docs/libs/_template.md: Pinned, minimal example
-  that compiled, pitfalls found, Verified with date and what was actually checked;
-  everything else stays "unverified".
+A Delta (docs/lifecycle.md, section 5): whole files in FILE blocks, one or more parts. The short
+text after the last part:
+- docs/libs/<name>.md following docs/libs/_template.md: Pinned, minimal example that compiled,
+  pitfalls found, Verified with date and what was actually checked; everything else stays "unverified".
 - Update of the question: measurements, or a draft ADR if the human decided.
 - New questions found along the way.

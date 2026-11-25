@@ -31,6 +31,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, spike, docs) |
+| docs/delta-diff.md | soft | nobody now; kept for a possible return to diff Deltas | the old unified-diff rules |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
 deleting facts.
@@ -148,6 +149,8 @@ Rules:
 Usage of each script is in the comment at its top. Documents only say when to run it.
 Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below; agents do not.
 
+- scripts/apply-files.mjs: saves the FILE blocks of a Delta as whole files; --dry-run only lists them.
+- scripts/apply-delta.mjs: applies an old unified-diff Delta (docs/delta-diff.md); not used now.
 - scripts/check-format.mjs: checks C++ formatting, changes nothing.
 - scripts/check-sanitizer-preset.mjs: checks that the asan/ubsan presets really enable the sanitizers.
 - scripts/size-report.mjs: raw and brotli size of wasm files. Used by the CI size job

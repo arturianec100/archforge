@@ -61,7 +61,7 @@ caused the change go together.
   agents.
 - **Phase finished**: the human sets the phase row in docs/roadmap/_INDEX.md to done and
   names the next module in its "Next" section.
-- **Chat ended with decisions**: the chat gives a Delta (section 5); the human applies it.
+- **Chat ended with decisions**: the chat gives a Delta (section 5); the human saves it.
 
 ## 3. Module contracts
 
@@ -91,50 +91,48 @@ Git is the version history. There are no version numbers and no archive.
 ## 5. Deltas between chats
 
 A chat has no memory between sessions. Everything that must survive is written
-to files. A Delta is the way a chat hands its results to the human.
+to files. A Delta is the way a chat hands its results to the human. A Delta sends
+whole files, never diffs and never edit instructions. The old diff format is kept in
+docs/delta-diff.md.
 
 A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
-backticks) holding a unified diff, which the human applies with `wl-paste | ./scripts/apply-delta.mjs`.
-The last part also has a short text: topic, "New questions" (titles only), "Not decided"
-(one line each).
+backticks). The block holds one or more FILE blocks. A FILE block opens with a line
+`=== FILE <path> ===` and closes with a line `=== END FILE ===`. Inside a FILE block the
+text is the complete new content of that file. Text that merely mentions these markers, in
+prose or in examples, is written with the words FILE-OPEN and FILE-CLOSE instead, so that
+the saving script does not read it as a block.
 
-Parts:
-- Default size of a part: 150 changed lines. The human may tell the chat a smaller output limit
-  at the start of the session; then the chat uses it.
-- Parts are numbered "Delta part N of M" and are applied in order, on the working tree, with no
-  commit between them. The context of part N+1 must take parts 1..N into account.
-- Keep one file in one part. A new file larger than a part is split: the first part creates
-  it, the next parts add lines after the last lines of the previous part.
-- If a part fails to apply, the earlier parts stay applied. The human pastes the error into the
-  same chat, and the chat resends only the failed part, corrected.
+The human saves a part with `wl-paste | ./scripts/apply-files.mjs` (run it with --dry-run first).
+Each file replaces the old one, or is created if it is new.
 
-Diff rules for chats:
-- Standard `git diff` format: `diff --git a/<path> b/<path>`, then `---` / `+++` lines, then
-  hunks starting with `@@`. Paths are relative to the repository root.
-- New file: `new file mode 100644`, `--- /dev/null`, `+++ b/<path>`, all lines start with `+`.
-  Deleted file: `deleted file mode 100644`, `--- a/<path>`, `+++ /dev/null`, all lines start with `-`.
-- Each hunk has at least 3 lines of context before and after, copied exactly from the file in
-  the brief (or from an earlier part of this Delta). Never invent context. If the needed
-  text is not available, say so and ask.
-- Line numbers in `@@` may be approximate; the human's tool ignores the counts. But the start
-  line must not be 1 (or 0) unless the hunk really is at the start of the file: git then anchors
-  the hunk to the file start and fails. A hunk in the middle has at least 3 lines of context before.
-- Keep trailing double spaces of markdown lines as they are in the file.
-- Fences inside file content: three backticks in a row anywhere in a diff line break the chat
-  interface. Write every such triple as the token @@FENCE@@, also in context lines (the script
-  turns it back). The outer code block of a part stays as it is. Never switch to full files
-  because of this: new files with code blocks use the same token.
-- Changes of existing files are hunks, not full files. Full text only for new files.
-- Only confirmed things go into the diff. Undecided things go to "New questions" or "Not decided".
-- The diff touches only docs and headers that the chat is responsible for.
+The last part also has a short text after its code block: topic, "What changed" (one line each),
+"New questions" (titles only), "Not decided" (one line each), "Defaults taken".
+
+Rules:
+- Send only changed files, each in full, even if one line changed. Never write "replace this
+  section", "insert after line N" or "add this at the end". The text inside a FILE block is the
+  whole file.
+- Text outside FILE blocks is for the human and is not saved.
+- Default size of a part: 300 lines of file content in total. A file is never split across parts.
+  A file over 300 lines is sent alone in its part. The human may set a smaller limit at the start
+  of a session; then the chat uses it.
+- Parts are numbered "Delta part N of M". A later part may use the content of earlier parts.
+- Full content is copied from the brief or from an earlier part of this Delta, never from memory.
+  If the current text of a file is not in the conversation, the chat says so and asks for it.
+- Three backticks in a row inside file content break the chat interface: write each such triple
+  as the token ```. The outer code block stays as it is.
+- Only confirmed things go into a Delta. Undecided things go to "New questions" or "Not decided".
+- A Delta touches only files the chat is responsible for.
+- If a part fails to save, the earlier parts stay saved. The human pastes the error into the same
+  chat, and the chat resends only the failed part, corrected.
 
 Commits:
-- Applying a part does not require a commit. The working tree accumulates changes,
+- Saving a part does not require a commit. The working tree accumulates changes,
   and `git diff` shows all of them.
 - The human commits when a topic is finished and its diff is read: one commit per topic,
   message "docs: <topic>" plus the IDs involved.
 
-If a Delta is over about 400 changed lines in total, the chat did too much in one session:
+If a Delta is over about 400 lines in total, the chat did too much in one session:
 next time split the topic. The next chat gets context from files (see docs/briefs.md),
 never from the transcript of the previous chat.
 
