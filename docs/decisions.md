@@ -71,12 +71,12 @@ Superseded by ADR-009: `check` no longer traps in any build.
 ## ADR-006: Namespaces
 
 **Status:** accepted
-**Amended:** 2026-11-24 (rule for types and free functions)
+**Amended:** 2026-11-26 (rule for types and free functions)
 **Context:** Names of all modules must not clash. Some modules keep process-wide state behind free functions (ADR-007).
 
 **Decision:**
-- A type (class, struct, enum, alias, Handle) lives in `arf` when its name shows its module (`Handle`, `Duration`). Otherwise it lives in `arf::<module>` (`arf::logging::InitSettings`).
-- A free function follows the same rule: `arf` when its name shows its module, otherwise `arf::<module>`, for example `arf::clock::now()`.
+- A type (class, struct, enum, alias) lives in `arf` if a reader (a person or an LLM), knowing its name and the list of modules, can determine or guess its owning module. Otherwise it lives in `arf::<module>`. Examples: `Handle` and `duration` in `arf`; `arf::logging::InitSettings`.
+- A free function follows the same rule. A module may state in its doc that all its free functions live in `arf::<module>` (a module decision, not an ADR change).
 - What a header must expose but other modules must not use lives in `arf::<module>::detail`.
 - Fakes and null implementations live in the namespace of what they replace.
 
@@ -153,4 +153,3 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** own integer typedefs (a second set of names for the same types); std:: spelling everywhere (verbose).
 
 **Revisit if:** a platform needs a type that std does not provide.
-

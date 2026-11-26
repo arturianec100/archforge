@@ -15,7 +15,7 @@ Row format: docs/templates.md (module list row).
 |---|---|---|
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
 | common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics |
-| clock | current time, with a fake clock for tests | common |
+| clock | duration, monotonic_now() and time_now(), with a fake clock for tests | common |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | resources | AssetId and asset references | common, clock, logging |
 | eventloop | main loop, frame and fixed schedules, timers, coroutines, io thread of the desktop | common, clock, logging |

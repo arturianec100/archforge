@@ -3,16 +3,14 @@
 Hard limit: 130 lines. C++ style for all engine and game code. Read before writing code.
 
 ## Names
-- Namespaces (ADR-006): a type or free function is in `arf` when its name shows its module
-  (`Handle`, `Duration`); otherwise it is in `arf::<module>` (`arf::logging::InitSettings`,
-  `arf::clock::now()`). Internals a header must expose are in `arf::<module>::detail`.
+- Namespaces: rule in ADR-006. Internals a header must expose are in `arf::<module>::detail`.
   Fakes are in the namespace of what they replace. No namespace aliases.
 - Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
   the module behind free functions. Anything that can have several instances is a class.
   A fake is installed through a setter of the module; a test restores the default at its end.
-- Class, struct, enum, type alias: PascalCase. Enum values: PascalCase.
-- Exception: an alias of a library type keeps the library's name and case (`hashed_string`,
-  `small_vector`, `expected`), see modules/common.md.
+- Class, struct, enum: PascalCase. Enum values: PascalCase.
+- Type alias: the same case as the type it names (`duration`, `hashed_string`, `small_vector`,
+  `expected`), unless the module doc names it otherwise.
 - Function, method, variable, parameter: snake_case.
 - Constant: UPPER_SNAKE_CASE. No prefixes of any kind (no `m_`, `k`, `I`, `Q`).
 - Macros: UPPER_SNAKE_CASE with the `ARF_` prefix (ADR-009). The only exception to the line above.
@@ -103,7 +101,6 @@ float safe_divide(float a, float b);                             // 3: if (!ARF_
 - `expected` is the alias of `tl::expected`, in common (verify: header-only, works without exceptions).
 
 ## Integer types
-- Fixed-width and size integers (`int32_t`, `uint8_t`, `size_t`) come from `common/numtypes.h` (ADR-012).
+- Fixed-width and size integers (`int32_t`, `uint8_t`, `size_t`) come from `common/types.h` (ADR-012).
   Include it in any file that uses them. Write them unqualified inside `arf`.
 - Do not write `std::int32_t` in engine code. Plain `int` is fine where the width does not matter (loop counters).
-

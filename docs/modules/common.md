@@ -27,8 +27,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
   later module memory, planned for the last phase before the first game.
 - Callback type: `move_only_function<Signature>` in common, a small own polyfill that may later
   become an alias of std::move_only_function (C++23), see Polyfills in conventions.md: confirmed.
-- Time span: alias `Duration` of `std::chrono::duration<int64_t, std::nano>` (int64 nanoseconds,
-  range about 292 years each way): confirmed. How the inspector and saves show or edit it: not decided.
+- Time span: moved to module clock (`duration`, see docs/modules/clock.md): confirmed.
 - `failEmptyCall` (B6) takes its stack trace from module diagnostics and writes the text itself.
   Its message and its trap stay here: confirmed.
 - Fixed-width integer types int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and
@@ -38,8 +37,8 @@ Headers and .cpp files are written from this doc by an implementation agent.
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
 and the string hash alias. It also holds `failEmptyCall`, the one trap of the engine's own contract (B6).
 It is NOT the place for AssetId (module resources), for the contract check `check` (module logging),
-for allocators (a later module memory) or for error enums (each module has its own, ADR-009).
-It holds no logic of any module.
+for allocators (a later module memory), for the time span (module clock) or for error enums
+(each module has its own, ADR-009). It holds no logic of any module.
 Other basic types: not decided yet.
 
 ## Public API
@@ -51,7 +50,6 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
-- duration.h: `Duration`, the one time-span type of all APIs.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
 
 ## Consumer summary
@@ -63,7 +61,6 @@ For agents of other modules that call common. Facts only; the rules below state 
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
   Moving it leaves the source empty (B7).
-- `Duration`: the one time-span type. A lossless chrono duration converts implicitly (B8).
 - Threading: value types and aliases only, no shared state. Container thread-safety is that of the
   underlying STL or Boost type. `failEmptyCall` runs on the calling thread.
 
@@ -86,8 +83,7 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   and the trap only (see Design rules for the exact text rule). This is the only trap in the engine;
   `check` never traps (ADR-009).
 - B7: A move_only_function can hold a move-only callable; moving it leaves the source empty (suggested).
-- B8: A chrono duration that converts without loss (for example 1000ms) converts to Duration
-  implicitly; a floating-point duration needs an explicit cast (suggested).
+- B8: removed (moved to module clock as B8).
 - B9: A Handle with generation 0 is invalid, whatever its index (suggested).
 - B10: Handle<Tag> is trivially copyable and takes 8 bytes (suggested).
 - B11: Handles of one Tag are ordered (index, then generation) and work as keys of the container
@@ -129,4 +125,3 @@ To be written by the architecture chat.
 
 ## Decisions
 Global ADR-004, ADR-009, ADR-012. No module-specific ADRs.
-
