@@ -13,4 +13,6 @@ Do not ask about these and do not raise them as questions. Take the simplest opt
 A class of questions the human answered with "skip" / "default". The chat adds a line in the
 same Delta and never raises that class again. Format: `<class of question> -> <what was chosen>`
 
-(empty)
+- Timing limits: config key names and default values (max_frame_dt) -> key `max_frame_dt` in project config, default 250 ms.
+- Unverified checks and unenforced conventions in module docs (eventloop open checks, clock owner rule) -> kept as written with "verify" or "convention" marks; not raised again.
+

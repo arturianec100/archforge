@@ -4,105 +4,116 @@ Max 120 lines. Contract only. Implementation details are read from code.
 Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
-- The game never writes the loop: it registers frame stage functions (`on_frame`) and fixed step functions (`on_fixed`), and the loop calls them: confirmed.
-- run() is called from main() of an executable, never from a library. Desktop: it holds the `while` and returns when the loop quits. Wasm: it registers the callbacks and returns at once: confirmed.
-- Browser: a thin wrapper over the emscripten callback. Other platforms: own implementation (may use libraries), same API, about the same behavior: confirmed. These differences live here.
-- Desktop, unlike wasm: one io thread does async io. The exception to the thread ban is in docs/constraints.md. The main target is wasm32 without SharedArrayBuffer, so every feature must work without that thread: confirmed.
-- The API follows the browser JavaScript event loop, so one short "JS to arf" list serves any LLM. JS promises are not copied: confirmed.
-- post, post_delayed, post_repeated, post_frame: every one callable and cancellable from any thread: confirmed.
-- Frame stages run once per rendered frame with real dt; their stages share one number space, and the game sets the order: confirmed.
-- Fixed steps run through post_repeated with the step as period, so they are not ordered against frame stages (changed from the first version; the human accepted this, see B15).
-- `alpha()` is the interpolation factor for rendering. Transforms are interpolated by module scene, not by each game: confirmed.
-- Coroutines: Task<T> template (T may be void), lazy start, [[nodiscard]]: confirmed.
+- The game never writes the loop: it registers frame stage functions and fixed step functions, and the loop calls them: confirmed.
+- run() is called from main() of an executable, never from a library. Desktop: it holds the loop and returns when the loop quits. Wasm: it registers callbacks and returns at once: confirmed.
+- Browser: a thin wrapper over the emscripten callback. Other platforms: own implementation, same API and about the same behavior: confirmed.
+- Desktop only: one io thread does async io. The main target is wasm32 without threads, so every feature works without that thread: confirmed.
+- The API follows the browser event loop model; JS promises are not copied: confirmed.
+- post, post_delayed, post_repeated, post_frame: callable and cancellable from any thread: confirmed.
+- Frame stages run once per rendered frame; stages share one number space and the game sets the order: confirmed.
+- Each timer, frame stage, fixed schedule and awaiter is bound to a `Clock&` (clock module). The default is the simulation clock. Frame stages on a stopped clock run with `dt = 0`: confirmed.
+- Awaiters that wait on time or on a frame take the `Clock&`: `delay(Clock&, ...)` and `next_frame(Clock&)`. The awaiter stores the clock and is registered on it: confirmed.
+- One fixed step length for the engine, default 1/60 s from project config, changeable at runtime: confirmed.
+- Fixed steps have one accumulator per clock. `alpha(clock)` is relative to the fixed step: confirmed.
+- Fixed steps are not ordered against frame stages: confirmed.
+- Coroutines: Task<T> (T may be void), lazy start, [[nodiscard]]: confirmed.
 - The set of awaiters is open: a game adds its own without changing the engine: confirmed.
-- Analogs of Promise.all, allSettled, any, race: confirmed.
-- A discarded (destroyed while suspended) coroutine causes no UB and no leak: confirmed.
-- Time values are `duration` from module clock, int64 nanoseconds: confirmed.
-- A fake loop for tests with a manual step() and the fake clock: confirmed.
-- Async io is an awaitable over a clean `run_io` call; a later vfs module builds specialized awaiters on it: confirmed.
-- Future parallel ECS systems may run coroutines on a thread pool: the design keeps room for it, the first game is single-threaded: confirmed.
-- All free functions of this module live in `arf::eventloop`, even where ADR-006 would put a type-like name elsewhere: confirmed (module decision by the human).
+- Analogs of Promise.all, any, race: confirmed.
+- A destroyed suspended coroutine causes no UB and no leak: confirmed.
+- Fake loop and fake io for tests, driven by `turn(real_dt)`: confirmed.
+- Async io is an awaitable over a clean `run_io` call: confirmed.
+- All free functions of this module live in `arf::eventloop` (module decision): confirmed.
+- The loop computes the real dt of each turn from `clock::monotonic_now()` and passes it to `advance` (changed, confirmed).
+- A long pause must not make the fixed schedule run thousands of steps: the real dt is clamped by `max_frame_dt` (confirmed in chat, value default 250 ms).
 
 ## Purpose
-The main event loop, frame and fixed schedules, timers, coroutines and the io thread of the desktop, one API for all platforms.
-It is NOT window or input (platform, input), NOT file reading (vfs) and NOT time (clock).
+The main loop, frame stages, fixed steps, timers, coroutines and desktop io, with one API for all platforms.
+It is NOT window or input (platform, input), NOT the clocks themselves (clock), NOT file reading (vfs).
 
 ## Public API
-Headers: not written yet (interface-first, later topic).
-- Free functions in `arf::eventloop` (ADR-007). Callbacks are `move_only_function<void()>` (common); schedule callbacks take a `duration` argument (see below).
-- `stage_t` is an alias of `uint8_t` (name: default), in namespace `arf::eventloop::stage`, which holds the engine's stages: `input` 32, `update` 64, `physics` 64, `render` 96 (values: default). A game adds its own as a `constexpr stage_t`.
-- `on_frame(stage, fn)`: fn runs once per rendered frame; `duration` is the real time since the last frame. Returns `Handle<TimerTag>`.
-- `on_fixed(step, fn)`: fn runs once per fixed step of length `step` (default 1/60 s). Implemented through `post_repeated`. Returns `Handle<TimerTag>`.
-- `alpha()`: fraction in [0, 1) of the time since the last step of the default fixed schedule, divided by its length (name: default).
-- `run()`: no arguments. The game registers schedules and starts coroutines before it; more may be added later, on the loop thread.
-- `post(fn)`, `post_delayed(duration, fn)`, `post_repeated(duration, fn)`, `post_frame(fn)`: each returns `Handle<TimerTag>`; `cancel(handle)` returns bool for these and for `on_frame` and `on_fixed` (B7).
-- `Task<T>`; `spawn(task)` hands it to the loop (any thread, B22). Awaiters `delay(duration)`, `next_frame()`, `run_io(work)`; combinators `all`, `race`, `any` (names: default). A helper resumes a coroutine on its executor, so a game awaiter needs only its subscription code.
-- `run_io(work)`: an awaitable that runs `work` on the io thread (desktop) and resumes the coroutine on the loop thread with its result (name: default). On wasm `work` runs on the loop thread in the next loop turn, through `post`; the API is the same, but a blocking `work` stalls the game there.
-- A hook run at the start of every loop turn; platform pumps window events with it (name: default).
+Headers are not written yet (interface-first, later topic).
+- Free functions in `arf::eventloop`. Callbacks are `move_only_function<void()>` (common); frame stage callbacks take `duration dt`.
+- Every function that takes a clock has an overload without it, which uses `simulation_clock()`.
+- `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`: `input` 32, `update` 64, `physics` 64, `render` 96. A game adds its own.
+- `on_frame(Clock&, stage_t, fn)`: `fn(dt)` runs once per rendered frame, with `dt` equal to the clock's `dt()` of that frame. Returns `Handle<TimerTag>`.
+- `on_fixed(Clock&, fn)`: `fn()` runs once per fixed step of that clock. Returns `Handle<TimerTag>`.
+- `fixed_step()` and `set_fixed_step(duration)`: one engine-wide step.
+- `alpha(Clock&)`: the fraction in [0, 1) of time since the last fixed step of that clock, divided by `fixed_step()`.
+- `post(fn)`, `post_frame(fn)`: no clock. `post_delayed(Clock&, duration, fn)` and `post_repeated(Clock&, duration, fn)`: time counted on the given clock. Each returns `Handle<TimerTag>`.
+- `cancel(handle)`: returns bool for all handles above.
+- `Task<T>`: move-only, [[nodiscard]], lazy. `spawn(Task<void>)` hands it to the loop from any thread. A Task has no clock of its own; the awaiters it waits on carry one.
+- Awaitables: `delay(Clock&, duration)`, `next_frame(Clock&)`, and `next_frame()` (on the simulation clock), `run_io(work)` (`work` is `move_only_function<T()>`).
+- Combinators over vectors: `all`, `race`, `any`.
+- `run()`, `quit()`.
+- Test only, `tests/eventloop_fake.h`: `FakeLoop` with `turn(duration real_dt)`, which runs one turn with the given real dt. `FakeLoop` owns a `FakeIo`: the `run_io` work queued before a turn runs inside that turn, on the loop thread.
 
 ## Consumer summary
-For agents of other modules that schedule work or await in this loop. Facts only; the rules below state them.
-- Register per-frame code with `on_frame(stage, fn)` and per-step code with `on_fixed(step, fn)`. Both return a `Handle<TimerTag>` (Public API).
-- `alpha()` is valid for rendering: it is the fraction of the time since the last fixed step (B16, B20).
-- `post`, `post_delayed`, `post_repeated`, `post_frame`, `cancel`, `spawn` and `run_io` may be called from any thread (Threading model, B22).
-  `cancel` returns false for a stale handle; that is not a violation (B7).
-- Callbacks and coroutine continuations run on the loop thread, including io completions (B1).
-- A `Task<T>` does not run until awaited or spawned (B6). Destroying a suspended Task frees it without running its code (B8), and only on the loop thread (B23).
-- `all`, `race`, `any` finish the other tasks as described in B10–B12. Every awaiter cancels its subscription when destroyed, on the loop thread (B9, B23).
-- On wasm `run()` returns at once: keep game state in objects that outlive `main()` (B13).
+For agents of other modules that schedule work or await in this loop.
+- Register per-frame code with `on_frame(clock, stage, fn)` and per-step code with `on_fixed(clock, fn)`; both return a handle (Public API).
+- Use `simulation_clock()` for gameplay, `presentation_clock()` for UI. A stopped simulation clock runs its frame stages with `dt = 0` (B26).
+- Awaiters `delay(clock, ...)` and `next_frame(clock)` take the clock they wait on; destroying that clock destroys the Tasks waiting on it (B28).
+- `alpha(clock)` is valid for rendering (B16, B20).
+- `post`, `post_delayed`, `post_repeated`, `post_frame`, `cancel`, `spawn` and `run_io` may be called from any thread (B22).
+- Callbacks and coroutine continuations run on the loop thread (B1).
+- A `Task<T>` does not run until awaited or spawned (B6). Destroying a suspended Task frees it without running its code (B8), on the loop thread (B23).
 
 ## Threading model
 - wasm: one thread; the loop runs on the emscripten callback.
-- desktop: the main thread runs the loop; the io thread posts its completions back with `post`.
+- desktop: the main thread runs the loop; the io thread posts completions back with `post`.
 - Any thread: `post`, `post_delayed`, `post_repeated`, `post_frame`, `cancel`, `spawn`, `run_io` (the call itself).
-- Loop thread only: `on_frame`, `on_fixed`, `alpha()`, `delay`, `next_frame`, the other awaiters, resuming a coroutine, destroying a suspended Task, unsubscribing an awaiter.
-- Future: a coroutine may resume on a pool executor (Design rules). This is not used in the first game.
+- Loop thread only: `on_frame`, `on_fixed`, `alpha`, `set_fixed_step`, `delay`, `next_frame`, the other awaiters, resuming a coroutine, destroying a suspended Task, unsubscribing an awaiter.
 
 ## Behavior rules
-- B1: A callback or coroutine continuation runs on its executor, which is the loop thread by default, including the completion of an io operation (confirmed).
+- B1: A callback or continuation runs on its executor, the loop thread by default, including io completions (confirmed).
 - B2: Callbacks given to `post` run in the order of posting (confirmed).
-- B3: A `post_delayed` callback runs no earlier than its delay on the clock module's time. With the fake clock a test advances time and the timers fire (confirmed).
-- B4: A `post_repeated` callback repeats until cancelled (confirmed).
+- B3: A `post_delayed` callback runs when its clock has advanced by at least the delay. With a stopped clock it does not run (confirmed).
+- B4: A `post_repeated` callback repeats until cancelled, counted on its clock (confirmed).
 - B5: A `post_frame` callback runs once, before the first stage of the next frame (confirmed).
-- B6: A Task does not run until it is awaited or spawned (confirmed).
-- B7: `cancel` returns true if the callback will never run, false if it is running, has run or the handle is stale (not a violation). A running callback is not interrupted. A cancel inside its own `post_repeated` or schedule callback stops further runs (confirmed).
-- B8: Destroying a suspended Task frees its frame, runs destructors of its locals, runs none of its code and cancels what it waited for. Pending Tasks are destroyed the same way at shutdown (confirmed).
-- B9: Every awaiter cancels its subscription in its destructor, game awaiters too (confirmed).
+- B6: A Task does not run until awaited or spawned (confirmed).
+- B7: `cancel` returns true if the callback will never run, false if it is running, has run, or the handle is stale (confirmed).
+- B8: Destroying a suspended Task frees its frame, runs destructors of its locals, runs none of its code, and cancels what it waited for (confirmed).
+- B9: Every awaiter cancels its subscription in its destructor (confirmed).
 - B10: `all` returns the results of all tasks (confirmed).
-- B11: `race` returns the result of the first finished task; the others are destroyed (B8) (confirmed).
-- B12: `any` takes Tasks of `expected<T, E>`: the first success, or all errors if none; the rest are destroyed (confirmed).
-- B13: On wasm run() returns at once, so objects on the stack of main() are destroyed while the loop goes on; the game keeps its state in objects that outlive main() (confirmed; verify with emcc).
+- B11: `race` returns the first finished result; the others are destroyed (B8) (confirmed).
+- B12: `any` takes Tasks of `expected<T, E>`: the first success, or all errors if none (confirmed).
+- B13: On wasm run() returns at once; the game keeps state in objects that outlive main() (confirmed).
 - B14: Inside one frame, stage functions run in the order of their stage number; equal numbers run in registration order (confirmed).
-- B15: Fixed steps run through `post_repeated` with the step as period. Each run is one fixed step. They are not ordered against frame stages; the relative order of a step and a frame is whatever the timer gives (changed; accepted by the human, see Requirements).
-- B16: `alpha()` is in [0, 1): the time since the last fixed step, divided by the step length. A late timer makes it larger, so it is clamped to just below 1 (confirmed).
-- B17: Registering or cancelling a schedule function inside a running frame takes effect from the next frame (confirmed).
-- B18: `next_frame()` resumes its coroutine in the next frame, in the stage where it suspended (confirmed).
-- B19: removed (its rule belonged to the accumulator order of the earlier design; see B15).
-- B20: `alpha()` read in a frame stage is the value at the moment of the read (changed; the value follows the time, not the frame) (confirmed).
-- B21: `quit()` makes run() return at the end of the current loop turn on desktop. On wasm the callbacks stop being called (default; suggested, to confirm).
-- B22: `spawn` and `run_io` from any thread take effect at the start of the next loop turn (default).
+- B15: Each clock with fixed schedules has one accumulator, fed by the clock's `dt()`. Each full fixed step calls that clock's `on_fixed` functions once (confirmed).
+- B16: `alpha(clock)` is in [0, 1): the accumulated time since the last fixed step, divided by `fixed_step()`. A late step makes it larger, so it is clamped below 1 (confirmed).
+- B17: Registering or cancelling a schedule inside a running frame takes effect from the next frame (confirmed).
+- B18: `next_frame(clock)` resumes in the next frame of that clock, in the stage where it suspended (confirmed).
+- B19: removed.
+- B20: `alpha(clock)` read in a frame stage is the value at the moment of the read (confirmed).
+- B21: `quit()` makes run() return at the end of the current turn on desktop; on wasm the callbacks stop (confirmed).
+- B22: `spawn` and `run_io` from any thread take effect at the start of the next turn (confirmed).
 - B23: Destroying a suspended Task and unsubscribing an awaiter run only on the loop thread (confirmed).
-- B24: An awaiter resumes its coroutine on the executor it was created with; the default is the loop thread (confirmed; Z design).
+- B24: An awaiter resumes its coroutine on the executor it was created with (confirmed).
+- B25: `set_fixed_step(d)` takes effect at the start of the next turn; `alpha` uses the step in effect (confirmed).
+- B26: A frame stage on a stopped clock runs with `dt = 0`, and its `on_fixed` schedules do not run (confirmed).
+- B27: `set_fixed_step(d)` with `d <= 0` is a caller violation: `ARF_CHECK` logs, the step does not change (confirmed).
+- B28: Destroying a clock cancels every timer, schedule and schedule-bound awaiter registered on it, and destroys every suspended Task waiting on it as in B8 (default, kept).
+- B29: `fixed_step()` is 1/60 s without a value in the project config; otherwise read from config at startup (confirmed).
+- B30: The real dt of a turn is clamped to `max_frame_dt` before it reaches any clock. The key `max_frame_dt` is read from project config; without it the value is 250 ms (default, chosen in chat).
 
 ## Design rules
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
+- Each turn computes the real dt from `clock::monotonic_now()`, clamps it (B30), and calls `advance` on the real clock, then on the clocks that schedules use.
+- The loop calls `advance` on each clock once per turn; the clock applies its own scale (clock module).
 - A Task owns its coroutine frame and destroys it if the coroutine did not finish.
-- Every awaiter stores its executor at creation (B24). The first game has one executor, the loop; a pool is added later as another executor without changing the awaiter API or B1.
-- io on wasm has no thread: run_io runs its work on the loop thread (see Public API).
-- All free functions of this module are in `arf::eventloop`, not in `arf` (module decision; see Requirements).
+- Every awaiter stores its executor and its clock at creation (B24). A clock keeps the list of awaiters registered on it, so destroying the clock can find them (B28).
+- The first game has one executor, the loop.
+- io on wasm has no thread: `run_io` runs its work on the loop thread at the next turn.
+- The coroutine promise's `unhandled_exception()` logs and calls `std::terminate()`; unreachable with -fno-exceptions (default; verify).
+- Engine code never calls `arf::eventloop::detail::*`.
 
 ## User messages
 None.
 
 ## Test strategy
-Tests use doctest (ADR-010). Behavior is checked with the fake loop, the fake clock and a fake io: `run_io` work is run by the fake on the loop thread at the next `step()`, so the test controls when it completes.
-Open checks not yet covered by a test or a build:
-- Native gcc 14 and clang 19 build and run the coroutine code (Task, awaiters).
-- Destroying a suspended Task (B8) does not leak and does not run its code; test with ASan.
-- With -fno-exceptions, check whether the coroutine promise still needs unhandled_exception; verify with gcc 14, clang 19 and emcc when the header is written.
-- Coroutine code adds a measurable size to the wasm build; measure against docs/constraints.md.
-- A mobile browser runs the wasm build with coroutines.
-- Clang -O2 coroutine miscompile reported upstream (llvm#236815, unverified): check with the pinned compiler.
+Tests use doctest (ADR-010), in tests/eventloop_test.cpp, with `FakeLoop` and its `FakeIo`. The test calls `turn(real_dt)` with explicit dt values; it never calls `run()` and never reads a clock.
+Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); `run_io` work completes in the turn that `FakeIo` runs it; B21 on desktop build only.
+Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 
 ## Decisions
-Global ADR-007, ADR-009, ADR-010. No module-specific ADRs.
+Global ADR-007, ADR-009, ADR-010. Clock rules are in modules/clock.md. No module-specific ADRs.
+
