@@ -25,9 +25,10 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - All free functions of this module live in `arf::eventloop` (module decision): confirmed.
 - The loop computes the real dt of each turn from `clock::monotonic_now()` and passes it to `advance` (changed, confirmed).
 - A long pause must not make the fixed schedule run thousands of steps: the real dt is clamped by `max_frame_dt` (confirmed in chat, value default 250 ms).
+- Hooks that run at the start of every turn: `on_turn_begin`, used by platform on desktop to pump events: confirmed.
 
 ## Purpose
-The main loop, frame stages, fixed steps, timers, coroutines and desktop io, with one API for all platforms.
+The main loop, frame stages, fixed steps, timers, coroutines, turn hooks and desktop io, with one API for all platforms.
 It is NOT window or input (platform, input), NOT the clocks themselves (clock), NOT file reading (vfs).
 
 ## Public API
@@ -37,6 +38,7 @@ Headers are not written yet (interface-first, later topic).
 - `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`: `input` 32, `update` 64, `physics` 64, `render` 96. A game adds its own.
 - `on_frame(Clock&, stage_t, fn)`: `fn(dt)` runs once per rendered frame, with `dt` equal to the clock's `dt()` of that frame. Returns `Handle<TimerTag>`.
 - `on_fixed(Clock&, fn)`: `fn()` runs once per fixed step of that clock. Returns `Handle<TimerTag>`.
+- `on_turn_begin(fn)`: `fn()` runs at the start of every turn, before any clock advances. Returns `Handle<TimerTag>`.
 - `fixed_step()` and `set_fixed_step(duration)`: one engine-wide step.
 - `alpha(Clock&)`: the fraction in [0, 1) of time since the last fixed step of that clock, divided by `fixed_step()`.
 - `post(fn)`, `post_frame(fn)`: no clock. `post_delayed(Clock&, duration, fn)` and `post_repeated(Clock&, duration, fn)`: time counted on the given clock. Each returns `Handle<TimerTag>`.
@@ -50,6 +52,7 @@ Headers are not written yet (interface-first, later topic).
 ## Consumer summary
 For agents of other modules that schedule work or await in this loop.
 - Register per-frame code with `on_frame(clock, stage, fn)` and per-step code with `on_fixed(clock, fn)`; both return a handle (Public API).
+- Register code that must run at the start of every turn with `on_turn_begin(fn)` (B31).
 - Use `simulation_clock()` for gameplay, `presentation_clock()` for UI. A stopped simulation clock runs its frame stages with `dt = 0` (B26).
 - Awaiters `delay(clock, ...)` and `next_frame(clock)` take the clock they wait on; destroying that clock destroys the Tasks waiting on it (B28).
 - `alpha(clock)` is valid for rendering (B16, B20).
@@ -61,7 +64,7 @@ For agents of other modules that schedule work or await in this loop.
 - wasm: one thread; the loop runs on the emscripten callback.
 - desktop: the main thread runs the loop; the io thread posts completions back with `post`.
 - Any thread: `post`, `post_delayed`, `post_repeated`, `post_frame`, `cancel`, `spawn`, `run_io` (the call itself).
-- Loop thread only: `on_frame`, `on_fixed`, `alpha`, `set_fixed_step`, `delay`, `next_frame`, the other awaiters, resuming a coroutine, destroying a suspended Task, unsubscribing an awaiter.
+- Loop thread only: `on_frame`, `on_fixed`, `on_turn_begin`, `alpha`, `set_fixed_step`, `delay`, `next_frame`, the other awaiters, resuming a coroutine, destroying a suspended Task, unsubscribing an awaiter.
 
 ## Behavior rules
 - B1: A callback or continuation runs on its executor, the loop thread by default, including io completions (confirmed).
@@ -94,10 +97,11 @@ For agents of other modules that schedule work or await in this loop.
 - B28: Destroying a clock cancels every timer, schedule and schedule-bound awaiter registered on it, and destroys every suspended Task waiting on it as in B8 (default, kept).
 - B29: `fixed_step()` is 1/60 s without a value in the project config; otherwise read from config at startup (confirmed).
 - B30: The real dt of a turn is clamped to `max_frame_dt` before it reaches any clock. The key `max_frame_dt` is read from project config; without it the value is 250 ms (default, chosen in chat).
+- B31: `on_turn_begin` callbacks run at the start of each turn, before any clock advances, in registration order (confirmed).
 
 ## Design rules
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
-- Each turn computes the real dt from `clock::monotonic_now()`, clamps it (B30), and calls `advance` on the real clock, then on the clocks that schedules use.
+- Each turn runs the `on_turn_begin` callbacks (B31), computes the real dt from `clock::monotonic_now()`, clamps it (B30), and calls `advance` on the real clock, then on the clocks that schedules use.
 - The loop calls `advance` on each clock once per turn; the clock applies its own scale (clock module).
 - A Task owns its coroutine frame and destroys it if the coroutine did not finish.
 - Every awaiter stores its executor and its clock at creation (B24). A clock keeps the list of awaiters registered on it, so destroying the clock can find them (B28).
@@ -111,7 +115,7 @@ None.
 
 ## Test strategy
 Tests use doctest (ADR-010), in tests/eventloop_test.cpp, with `FakeLoop` and its `FakeIo`. The test calls `turn(real_dt)` with explicit dt values; it never calls `run()` and never reads a clock.
-Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); `run_io` work completes in the turn that `FakeIo` runs it; B21 on desktop build only.
+Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); B31 (`on_turn_begin` callbacks run before the clocks advance, in order); `run_io` work completes in the turn that `FakeIo` runs it; B21 on desktop build only.
 Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 
 ## Decisions

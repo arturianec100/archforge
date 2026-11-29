@@ -15,12 +15,15 @@ Row format: docs/templates.md (module list row).
 |---|---|---|
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
 | common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics |
-| clock | duration, monotonic_now() and time_now(), with a fake clock for tests | common |
+| clock | duration, monotonic_now() and time_now(), pause mask and clocks | common |
+| jsbridge | the only code that calls JavaScript: typed wrappers, EM macros, desktop no-ops | common |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | resources | AssetId and asset references | common, clock, logging |
-| eventloop | main loop, frame and fixed schedules, timers, coroutines, io thread of the desktop | common, clock, logging |
+| eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
 | scene | transforms, render interpolation (previous and current state, teleport); contract not written yet | eventloop, common |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
-| platform | window, lifecycle, graphics API context, platform events; one module, split inside by files | eventloop, common |
+| platform | window, lifecycle, graphics context, platform events (open kinds) | common, eventloop, jsbridge, SDL3 (desktop) |
 | input | keys, mouse, gamepads, sensors, action mapping; contract not written yet | platform, eventloop |
+| browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |
+

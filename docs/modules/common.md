@@ -121,7 +121,22 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   tl::expected; entt for hashed_string only (id width, it does not own the string).
 
 ## Test strategy
-To be written by the architecture chat.
+Tests use doctest (ADR-010) in `tests/common_test.cpp`. No fakes or null implementations are
+needed: the module holds value types and aliases only.
+- Handle: default-constructed is invalid (B1, B9); equality by index and generation (B2);
+  Handles of different Tag do not convert, checked with static_assert on type traits (B3);
+  size 8 bytes and trivially copyable via static_assert (B10); ordering and use as keys in the
+  container aliases (B11).
+- hashed_string: compile-time and run-time hash of one string match (B4); a fixed list of strings
+  with expected hash values catches a change of the hash function (B5).
+- move_only_function: a default-constructed one reports empty (B6, checked by `empty()` only;
+  calling it is not tested because it traps and ADR-010 forbids testing traps); moving a
+  move-only callable leaves the source empty (B7).
+- Container aliases: a compile-time test that each alias names the expected type.
+- B8 is removed (moved to clock); no test.
+
+## User messages
+None.
 
 ## Decisions
 Global ADR-004, ADR-009, ADR-012. No module-specific ADRs.
