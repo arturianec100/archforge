@@ -23,9 +23,9 @@ count how often it breaks a hard rule or misses an acceptance criterion
 
 ### Q-002: Does Diligent Engine work well enough in the browser?
 **Asked:** 2026-11-12  
-**Blocks:** the renderer design, every graphics module  
+**Blocks:** the renderer design, every graphics module, the first triangle milestone  
 **Options:** Diligent (WebGL2/GLES now, WebGPU/Vulkan later) / own light GLES renderer  
-**How to decide:** spike: build a triangle and a textured model with Diligent via emcc;
+**How to decide:** spike: build a triangle and a textured model with Diligent via emcc, with the context created by the renderer from `Window::sdl_window()` or `Window::canvas_selector()`;
 measure wasm size (brotli) and startup on the reference device. Fail if it breaks
 the "Good" budget on its own (verify against constraints.md)  
 **Leaning:** Diligent (unverified)
@@ -101,4 +101,11 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 **How to decide:** write one real class both ways; compare error messages, compile time, and how
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
+
+### Q-013: What do SDL3 input events, fullscreen and mouse modes do on the browser, and who pumps the SDL queue?
+**Asked:** 2026-11-29  
+**Blocks:** the input contract (not written), platform B16 (fullscreen), the first milestone (keyboard, mouse, touch)  
+**Options:** A. SDL3 input on all platforms / B. SDL3 on desktop, emscripten C API for input on web / C. SDL3 for desktop, and emscripten C API for web fullscreen and mouse modes  
+**How to decide:** one spike in spikes/input_sdl3/, built with desktop gcc 14 and emcc: key, mouse (including relative mode and grab), and touch events on a canvas; fullscreen requested without user input on desktop; and on web, whether SDL3 and emscripten callbacks conflict on the same canvas; report numbers, SDL3 and emscripten port versions (verify), and which module calls the SDL event pump once per turn  
+**Leaning:** A (unverified)
 
