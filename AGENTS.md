@@ -8,7 +8,7 @@ C++20 3D game engine and games. Toolchain: gcc 14, clang 19, latest emcc. MSVC i
 3. Do not edit or delete existing tests to make them pass.
 4. Use only libraries listed in docs/libs/README.md (step 5) or named by the human (step 8). Do not guess library APIs.
 5. Do only what was asked. If the request needs a design decision, stop and give options.
-6. Do not run git commit or git push. The human commits.
+6. Agents may run `git commit` and `git push` on all branches except `main` (never commit to or push `main`).
 7. For a task that edits C++ code (or its tests): do not read or edit CMake files, and do not read or edit anything under `thirdparty/` (any depth). Exception: if the task is about CMake, read and edit only CMake files, nothing else.
 
 ## Before you write or edit code
