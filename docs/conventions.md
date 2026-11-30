@@ -23,6 +23,8 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Games are not in this repository: a game includes it as a git submodule. The engine knows no game path.
 - snake_case.h / snake_case.cpp. `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
 - Do not write the file path or file name in a comment at the top of a file.
+- Source files have no license or copyright header. The license is LICENSE.md (Apache-2.0)
+  at the repository root. Do not add headers to new files.
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
