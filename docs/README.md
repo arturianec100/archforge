@@ -22,6 +22,8 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, dependencies |
 | docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template); includes a Consumer summary section |
+| docs/modules/drafts/<name>.md | soft | architecture chat, human | pre-contract draft of a module, derived from the global roadmap; deleted by the commit that adds docs/modules/<name>.md (git keeps it) |
+| docs/modules/drafts/_INDEX.md, _template.md | soft | architecture chat | list of drafts; form of a draft |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
 | docs/libs/README.md | 1 line per lib, soft | agent, chats | libraries read for every relevant task (the list) |
 | docs/roadmap/_INDEX.md | 60 lines, soft | human, chats | status of phases and modules, the next module |
@@ -76,6 +78,11 @@ doc keeps one line about it in its Requirements.
 - If a file stays unclear without the copied text, it was cut badly. Re-cut it.
 
 ## Life of an idea
+
+draft (docs/modules/drafts/<name>.md, pre-contract, not a decision)
+  -> contract: the architecture chat writes docs/modules/<name>.md from the draft and the human's
+     comments; the draft is deleted in the same commit. Ideas the human does not confirm become
+     Q entries or are dropped.
 
 question (Q-NNN in open-questions.md)
   -> decision: if global, an ADR-NNN in decisions.md (the Q entry is deleted); if it concerns one
@@ -179,4 +186,3 @@ Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below; 
 ## Language
 
 All documents are in English. Chats with the human may be in any language.
-

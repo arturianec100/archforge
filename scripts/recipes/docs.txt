@@ -7,6 +7,7 @@ AGENTS.md
 docs/templates.md
 docs/defaults.md
 docs/modules/_template.md
+docs/modules/drafts/_template.md
 docs/libs/_template.md
 docs/chats/architecture.md
 scripts/

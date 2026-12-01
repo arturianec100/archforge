@@ -1,6 +1,6 @@
 # Document lifecycle
 
-Soft limit: 150 lines. Readers: human and chats.
+Soft limit: 200 lines. Readers: human and chats.
 Principle: a document is updated in the same commit as the change that made it
 wrong. If that is not possible, the open debt is written in that commit as a
 question (Q-NNN).
@@ -20,6 +20,7 @@ touched by an agent.
 | decisions.md | architecture chat drafts, human accepts | when a global Q is decided; module decisions never go here |
 | modules/README.md | architecture chat | a module is added or renamed |
 | modules/<name>.md | architecture chat drafts, human confirms | when the contract changes; completeness check before implementation (section 2) |
+| modules/drafts/<name>.md, _INDEX.md | agent drafts from the roadmap; human comments; architecture chat reads | before the contract exists; the draft is git rm'd when the contract is written (section 2) |
 | engine/<module>/*.h, *.cpp | implementation agent, human reviews | after the module doc passes the completeness check |
 | tests/ | test agent, separate session | after the module is implemented |
 | spikes/<name>/ | coding agent from a spike prompt | throwaway; never imported into engine/ |
@@ -37,16 +38,19 @@ Use this as a checklist. "Same commit" means the documents and the code that
 caused the change go together.
 
 - **Module to be implemented:**
-  1. The human asks the architecture chat for the completeness check (docs/chats/architecture.md).
-     Gaps come back as questions.
+  1. If a draft exists (docs/modules/drafts/<name>.md), the human gives it to the architecture
+     chat with comments. The chat asks for the missing facts and the open forks first; see
+     docs/chats/architecture.md. Gaps come back as questions.
   2. The human answers; the architecture chat returns a Delta with the module doc, ADRs and Qs.
-     The human saves it. Repeat until the check passes.
-  3. The human starts an implementation session with the module pack (docs/README.md, "Context
+     The human saves it. Repeat until the check passes (docs/chats/architecture.md, completeness check).
+  3. The commit that adds docs/modules/<name>.md also removes the draft: `git rm` of
+     docs/modules/drafts/<name>.md, and the human deletes its row in drafts/_INDEX.md.
+  4. The human starts an implementation session with the module pack (docs/README.md, "Context
      for agents"). The agent writes the headers and .cpp files. Corrections go in the same session
      or in a revision session.
-  4. The human starts a fresh session for tests. Tests are written from the module doc and
+  5. The human starts a fresh session for tests. Tests are written from the module doc and
      the headers only.
-  5. The human runs the build and the tests.
+  6. The human runs the build and the tests.
 - **Work accepted** (after implementation, tests and optional revision):
   1. Set the module's status in docs/roadmap/_INDEX.md.
   2. Commit code, tests and _INDEX.md together. The message starts with the module name.
@@ -168,4 +172,5 @@ never from the transcript of the previous chat.
   goes to "Do not ask" in docs/defaults.md.
 - If a doc is repeatedly wrong, do not patch it again. Ask whether the fact
   should live in code (a header comment, a test) instead of a document.
-
+- Drafts in docs/modules/drafts/ older than the module they describe are a leftover: delete them
+  or check that their contract exists.

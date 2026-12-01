@@ -1,6 +1,6 @@
 # Module: clock
 
-Max 120 lines. Contract only. Implementation details are read from code.
+Max 150 lines. Contract only. Implementation details are read from code.
 Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
