@@ -1,3 +1,4 @@
 ?docs/@.md
 ?docs/modules/@.md
+?docs/modules/drafts/@.md
 ?docs/libs/@.md

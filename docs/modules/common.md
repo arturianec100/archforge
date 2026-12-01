@@ -32,14 +32,23 @@ Headers and .cpp files are written from this doc by an implementation agent.
   Its message and its trap stay here: confirmed.
 - Fixed-width integer types int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and
   uintptr_t, in arf through `common/types.h` (ADR-012): confirmed.
+- AssetId: stored in files, never changes, not tied to a path. Moved here from module resources: confirmed.
+- The engine (not only the editor) creates AssetIds: confirmed.
+- AssetId generation reads the time from module clock, and only one .cpp file of common includes
+  clock. No header of common includes clock: confirmed.
+- Reference type checks at scene load and save are not in common. They belong to scene_loader: confirmed.
+- common does not depend on logging. Anything that must be logged is logged by the caller: confirmed.
+- The index file of used AssetIds is owned by scene_loader, not common: confirmed (Q-014).
+- If more than 2^20 AssetIds are asked for within one second, generation waits for the next second
+  instead of returning 0 or failing: confirmed (Q-015).
 
 ## Purpose
-Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias
-and the string hash alias. It also holds `failEmptyCall`, the one trap of the engine's own contract (B6).
-It is NOT the place for AssetId (module resources), for the contract check `check` (module logging),
-for allocators (a later module memory), for the time span (module clock) or for error enums
-(each module has its own, ADR-009). It holds no logic of any module.
-Other basic types: not decided yet.
+Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias,
+the string hash alias and AssetId. It also holds `failEmptyCall`, the one trap of the engine's own
+contract (B6). It is NOT the place for the contract check `check` (module logging), for allocators
+(a later module memory), for the time span (module clock), for scene reference checks or the index
+file of AssetIds (module scene_loader), or for error enums (each module has its own, ADR-009).
+It holds no logic of any module.
 
 ## Public API
 Headers in engine/common/ (layout and names: docs/conventions.md):
@@ -50,6 +59,9 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
+- asset_id.h: class `AssetId`, one integer below 2^53. Value 0 means "no asset".
+  Free function `generate_asset_id()` returns a new AssetId (in arf, ADR-006).
+- asset_id.cpp: the only file of common that includes clock.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
 
 ## Consumer summary
@@ -57,6 +69,9 @@ For agents of other modules that call common. Facts only; the rules below state 
 - `Handle<Tag>`: a runtime reference to an object in a storage. Default-constructed is invalid (B1).
   Equal only if index and generation both match (B2). Handles of different Tag do not convert (B3).
   A stale handle gives empty from the storage, not a violation (Design rules).
+- `AssetId`: the persistent reference to an asset. Value 0 means "no asset" (B12). A generated id
+  is never 0 (B13). Runtime code holds `Handle<Tag>`, not `AssetId` (Design rules).
+- `generate_asset_id()`: may wait up to one second when more than 2^20 ids are asked for in one second (B16).
 - Container, `expected` and `hashed_string` aliases: use them as the std or Boost type they name (Public API).
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
@@ -67,6 +82,8 @@ For agents of other modules that call common. Facts only; the rules below state 
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
 is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the calling thread.
+`generate_asset_id()` is safe to call from one thread at a time; the first games are single-threaded
+(docs/constraints.md).
 
 ## Behavior rules
 - B1: A default-constructed Handle<Tag> is invalid.
@@ -88,6 +105,14 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - B10: Handle<Tag> is trivially copyable and takes 8 bytes (suggested).
 - B11: Handles of one Tag are ordered (index, then generation) and work as keys of the container
   aliases (suggested, verify boost::hash finds hash_value).
+- B12: A default-constructed AssetId is 0, which means "no asset" (suggested).
+- B13: A generated AssetId is never 0 (suggested).
+- B14: Two AssetIds generated within the same second are different (suggested).
+- B15: Equal AssetIds have equal values; copying an AssetId gives an equal one (suggested).
+- B16: If more than 2^20 AssetIds are generated within one second, generation waits until the
+  next second and then continues. It never returns 0 and never repeats a value (confirmed, Q-015).
+- Moved out of common: the resources rules B4–B7 (type check of scene references, skip with
+  warning, keep the id on save) now belong to scene_loader. Their IDs are not reused here.
 
 ## Design rules
 - Handle<Tag> holds an index (32 bits) and a generation counter (32 bits).
@@ -114,15 +139,25 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   The message goes to stderr directly, not through logging (logging depends on common).
   Debug is `!defined(NDEBUG)` (default). Release prints the message only if it is compiled with the
   same string rules as ARF_STRIP_MESSAGES (default: the message is kept in desktop release, stripped on release wasm).
+- AssetId layout in one integer: 32 bits Unix seconds (no custom epoch), 20 bits counter, 1 bit
+  reserved (0). Total below 2^53.
+- The counter starts at a random value in each new second. The random source is std::random_device (default).
+- The time for AssetId comes from clock, read only in asset_id.cpp (see Public API).
+- One AssetId type for all assets. The asset type is not part of the ID.
+- The set of used AssetIds is kept in an index file, so the engine works without the editor.
+  The file is owned by scene_loader (Q-014); common neither reads nor writes it.
+  Format (default for now): one CBOR file with an array of uint64 (depends on Q-005).
 - Boost and tl::expected build with -fno-exceptions (verify). Boost may need our own
   boost::throw_exception; who defines it: not decided.
-- Dependencies (modules/README.md): common depends on diagnostics for B6 only.
+- Module dependencies (modules/README.md): common depends on diagnostics for B6, and on clock only
+  through asset_id.cpp. clock depends on common, so the module graph has a cycle; no header cycle exists.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
   tl::expected; entt for hashed_string only (id width, it does not own the string).
 
 ## Test strategy
-Tests use doctest (ADR-010) in `tests/common_test.cpp`. No fakes or null implementations are
-needed: the module holds value types and aliases only.
+Tests use doctest (ADR-010) in `tests/common_test.cpp`. No fakes are needed for the value types
+and aliases. The clock used by AssetId is the real one; a test checks only the layout and the rules,
+not the actual time.
 - Handle: default-constructed is invalid (B1, B9); equality by index and generation (B2);
   Handles of different Tag do not convert, checked with static_assert on type traits (B3);
   size 8 bytes and trivially copyable via static_assert (B10); ordering and use as keys in the
@@ -132,8 +167,10 @@ needed: the module holds value types and aliases only.
 - move_only_function: a default-constructed one reports empty (B6, checked by `empty()` only;
   calling it is not tested because it traps and ADR-010 forbids testing traps); moving a
   move-only callable leaves the source empty (B7).
+- AssetId: default is 0 (B12); 100 generated ids are non-zero (B13) and pairwise different in
+  the same second (B14); equality and copy (B15); 2^20 + 1 generated ids are all non-zero and
+  pairwise different (B16), in its own test case because it takes up to about a second.
 - Container aliases: a compile-time test that each alias names the expected type.
-- B8 is removed (moved to clock); no test.
 
 ## User messages
 None.
