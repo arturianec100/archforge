@@ -1,0 +1,116 @@
+SPLICE Q-013 REPORT (plain text, paste as-is; no markdown tables)
+===============================================================
+
+1. HEADER
+date=2026-12-02 build=62520f0 target=native and web
+web test environment=headless Chromium 156.0.8078.114, Linux x86_64, no device model (desktop container)
+native test environment=Linux x86_64, SDL_VIDEODRIVER=dummy
+device model=verify (human: record Nokia 5.4 / desktop model for each run)
+
+2. VERSIONS
+SDL3 native=release-3.4.22 at commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf (tag exists: verify)
+SDL3 emscripten port=3.4.2 (release-3.4.2), enabled with -sUSE_SDL=3 in emcc 7.0.0;
+  port file tools/ports/sdl3.py fetches release-3.4.2.zip; tag exists: verify
+gcc=14.2.0 (gcc-14) g++=14.2.0 emcc=7.0.0 (777e6e5db7b4990bcaeb1b9998ed642cc84e6629)
+cmake=3.31.6 ninja=1.12.1 node=24.19.0
+compiler flags=-std=c++20 -fno-exceptions -fno-rtti (both targets)
+link flags (web)=-sUSE_SDL=3 --shell-file=shell.html -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web,node,worker
+no -sEXPORTED_RUNTIME_METHODS for UTF8ToString/stringToUTF8/lengthBytesUTF8/_malloc was used.
+
+3. BUILD
+native spike_native: compiled and linked against repo SDL3 submodule (shared, X11/wayland/dummy).
+web index.html/index.js/index.wasm: compiled and linked, emscripten SDL3 port built from source.
+wasm size before brotli=5887 KB (6028738 bytes), after brotli=1384 KB (1417372 bytes).
+index.js=365147 bytes, index.html=4709 bytes.
+Errors seen during development, all fixed in the final build:
+  "Couldn't find dependency package for XTEST" -> SDL_X11_XTEST=OFF (and optional X11 deps off).
+  "invalid command line setting `-sSHELL_FILE=...`: No longer supported" -> --shell-file=...
+  SDL3 3.4.22 API renames: SDL_GetWindowRelativeMouseMode / SDL_SetWindowRelativeMouseMode,
+    SDL_GetWindowMouseGrab / SDL_SetWindowMouseGrab, fingerID, no SDL_WINDOW_SHOWN,
+    SDL_GetKeyFromScancode(scancode, modstate, key_event).
+  Runtime bug found and fixed in the spike: SDL_Quit() ran after emscripten_set_main_loop
+    (simulate_infinite_loop=0), error "The event system has been shut down"; SDL now receives events.
+Final build: no errors. No threads used.
+
+4. CASES (events sent are human-controlled; received counts below are from the automated runs)
+K  native --selftest: 2 key events sent (synthetic), 2 received, 0 duplicates, 0 losses,
+   key=97(A), scancode=4(A), repeat=0. Web headless: canvas focused, 8 keys sent via WebDriver,
+   SDL=8 EMS=8, duplicates=8, losses=0. Without canvas focus EMS=0 while SDL still saw keys.
+M1 native --selftest: 1 synthetic motion, 1 received (x=10 y=20 relx=3 rely=4).
+   Web headless: 2 motions sent, SDL=2 EMS=2, duplicates=2, losses=0.
+M2 native --selftest: 1 button down + 1 wheel, 2 received.
+   Web headless: 1 down + 1 up, SDL=2 EMS=2, duplicates=2, losses=0. Wheel on web: verify.
+M3 native/web: toggle button/key -> relative mode before=0 set_ok=1 after=1;
+   mouse grab before=0 set_ok=1 after=1 keyboard_grab=0; web pointer lock request -> 0,
+   isActive=0 in headless (pointer lock needs a real user gesture: verify).
+T  native --selftest: 1 synthetic finger down received (fingerId=1 x=0.500 y=0.500).
+   Web headless: 3 synthetic TouchEvents dispatched on #canvas; EMS=3 with fingerId=7 and
+   normalized 0.062,0.083 / 0.112,0.117; SDL touch=0. Real phone touch: verify.
+F1 native dummy driver, no input: SDL_SetWindowFullscreen(F1 2s no input) -> true (after 2001 ms).
+   Real X11/Wayland desktop result: verify.
+F2 native dummy driver, synthetic mouse click: SDL_SetWindowFullscreen(F2 mouse click) -> true.
+   Real desktop result: verify.
+F3 web headless, no input: SDL_SetWindowFullscreen(F3 no input) -> true;
+   emscripten_request_fullscreen(F3 no input) -> -2 (EMSCRIPTEN_RESULT_FAILED_NOT_DEFERRED).
+F4 web headless, inside a click: emscripten_request_fullscreen(F4 click) -> -2;
+   SDL_SetWindowFullscreen(F4 click) -> false (error string empty) because F3 had already
+   entered fullscreen; callback reported isFullscreen=1 fullscreenEnabled=1 node=CANVAS.
+   Test in a fresh page per case: verify.
+F5 web: needs real touch; synthetic touch reached EMS canvas callback but not SDL; verify on phone.
+X  web headless Chromium, canvas focused: 8 keys + 4 mouse events sent, SDL=8/4/0,
+   EMS=8/4/0, matched pairs (duplicates)=12, losses=0. Phone/other browsers: verify.
+P  web headless: pump runs once per frame (pumps=226 in the test); with pump disabled,
+   2-5 SDL events were still observed in the queue without an explicit pump.
+   100 ms delayed pump: flag toggled, log tagged [P]; exact loss/arrival on real web: verify.
+Environment for all web cases: headless Chromium 156, Linux x86_64, HTTP localhost;
+native cases: Linux x86_64 dummy video driver.
+
+5. LATENCY (browser event timestamp to overlay line, ms; headless Chromium, synthetic input)
+K  median=0.6 max=4.5 n=6 (canvas focused)
+M1 median=4.1 max=16.5 n=6
+T  median=0.1 max=0.7 n=6 (synthetic TouchEvent)
+Per-browser breakdown: verify (human: one run per browser, Firefox and Android Chrome missing)
+
+6. FULLSCREEN (yes/no with exact return value)
+F1 native dummy: yes, SDL_SetWindowFullscreen -> true at 2001 ms.
+F2 native dummy: yes, SDL_SetWindowFullscreen -> true.
+F3 web no input: SDL -> true; EMS -> -2.
+F4 web click: EMS -> -2; SDL -> false (already fullscreen); callback isFullscreen=1.
+F5 web touch: verify.
+Real desktop X11/Wayland and real phone browsers: verify.
+
+7. PUMP
+SDL events arrive without pumping: yes on web headless (2-5 events seen while the one
+pump call was skipped); emscripten DOM callbacks push events into the SDL queue.
+100 ms delayed pump: events remain queued and are delivered on the next pumped frame;
+no loss observed in headless Chromium, exact effect on real browsers: verify.
+Native needs the pump; synthetic events were delivered only on pumped frames.
+
+8. DEPLOY
+URL: verify (human: GitHub Pages HTTPS URL)
+deploy time: verify
+Web files are in spikes/input_sdl3/web/ (index.html, index.js, index.wasm); copy by hand.
+HTTPS: Copy report needs HTTPS or localhost because navigator.clipboard.writeText is a
+secure-context API (text-selection fallback exists). Fullscreen and pointer lock do not
+require HTTPS but do require a user gesture.
+
+9. STRING CONVERSION
+HEAPU8 reachable from EM_JS in emscripten 7.0.0: yes (verified in Node and Chromium).
+JS->C echo of "é→": len=5, bytes=C3 A9 E2 86 92, intact=yes; C allocated with malloc,
+JS wrote through HEAPU8, C read, compared and freed the same pointer.
+C->JS report: TextDecoder decoded the report containing é→, intact=yes; C kept its own
+buffer and JS kept no pointer after return.
+Clipboard write status in headless/no-DOM=3 (failed; expected there). Real browser: verify.
+
+10. UNVERIFIED (every uncertain fact marked verify)
+verify: SDL3 native tag release-3.4.22 exists (commit is exact from git submodule status).
+verify: emscripten port tag release-3.4.2 exists (version read from sdl3.py).
+verify: browser name/version, OS, device model for every manual run.
+verify: F1-F5 on real X11/Wayland desktop, Firefox, Android Chrome on Nokia 5.4.
+verify: F5 real touch path and SDL touch delivery on phone.
+verify: real user-gesture fullscreen and pointer lock return values.
+verify: per-browser latency breakdown, clipboard success, deploy URL and time.
+verify: wasm size measured after a debug-style build; release flags may change it.
+
+11. CONCLUSION
+none. This spike reports facts only. Options A, B and C are not chosen or evaluated.

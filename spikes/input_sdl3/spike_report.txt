@@ -1,0 +1,111 @@
+1. HEADER
+date=Dec  2 2026 build=62520f0 target=native
+environment=Linux
+device model=verify (human: record phone / desktop model)
+
+2. VERSIONS
+SDL3 native=SDL3_release-3.4.22_commit_4efb4a0d (full commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf)
+SDL3 emscripten port=emscripten_port_SDL3_release-3.4.2_not_used (enabled with -sUSE_SDL=3)
+gcc=14.2.0 (gcc-14) emcc=7.0.0 (777e6e5db7b4990bcaeb1b9998ed642cc84e6629)
+cmake=3.31.6 ninja=1.12.1
+flags=-std=c++20 -fno-exceptions -fno-rtti
+
+3. BUILD
+native spike binary: compiled, see native README
+web spike html/js/wasm: compiled, see web/ folder
+errors: none at build time; runtime results below
+
+4. CASES (events sent: human-controlled, verify)
+K  received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | key DOWN key=32(Space) scancode=44(Space) repeat=0 ts=12986; key UP key=32(Space) scancode=44(Space) repeat=0 ts=13196; key DOWN key=32(Space) scancode=44(Space) repeat=0 ts=13777; key DOWN key=32(Space) scancode=44(Space) repeat=1 ts=14374
+M1 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | motion x=320.0 y=232.0 relx=0.0 rely=0.0; motion x=393.0 y=436.0 relx=73.0 rely=204.0; motion x=361.0 y=396.0 relx=-32.0 rely=-40.0; motion x=337.0 y=360.0 relx=-24.0 rely=-36.0; motion x=323.0 y=334.0 relx=-14.0 rely=-26.0
+M2 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | button DOWN button=3 clicks=1 x=273.0 y=201.0; button UP button=3 clicks=1 x=273.0 y=201.0; button DOWN button=3 clicks=1 x=273.0 y=201.0; button UP button=3 clicks=1 x=273.0 y=201.0
+M3 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+T  received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+F1 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+F2 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+F3 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+F4 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+F5 received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+X  received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+P  received: SDL k/m/t=180/389/0 EMS k/m/t=0/0/0 | not exercised (verify)
+X matched SDL/EMS fingerprints (duplicates)=0 SDL-only=400 EMS-only=0
+environment for all cases: Linux
+
+5. LATENCY (browser DOM timestamp -> C++ log line, ms, over up to 20 events)
+K  median=-1.00 max=-1.00 n=0
+M1 median=-1.00 max=-1.00 n=0
+T  median=-1.00 max=-1.00 n=0
+per-browser breakdown: verify (human: one run per browser)
+
+6. FULLSCREEN (yes/no with exact return value)
+last result: none
+F1-F5 results: verify (human: see log lines tagged SDL/EMS/DOM)
+
+7. PUMP
+pump calls=9052 events observed while pump skipped=0 no-pump flag=0 delay flag=0
+SDL events arrive without pumping: see count above (web SDL pushes DOM events into its queue)
+100 ms delayed pump effect: see log lines tagged [P]; verify exact loss claim on web
+
+8. DEPLOY
+URL: verify (human: GitHub Pages HTTPS URL)
+deploy time: verify
+HTTPS: clipboard needs HTTPS or localhost (navigator.clipboard is secure-context only);
+       fullscreen and pointer lock do not require HTTPS but do require a user gesture.
+
+9. STRING CONVERSION
+HEAPU8 reachable from EM_JS: no
+JS->C echo: not run
+C->JS report contains é→ and TextDecoder result: no
+clipboard status: 0 (1=clipboard API, 2=selection fallback, 3=failed/verify) verify
+
+10. UNVERIFIED (all marked verify)
+verify: SDL3 native tag release-3.4.22 exists at commit 4efb4a0d
+verify: emscripten port SDL3 3.4.2 tag release-3.4.2
+verify: browser/device/OS for every case
+verify: wasm brotli sizes (measured at build time, see README)
+verify: F1-F5 fullscreen acceptance on each browser
+
+11. CONCLUSION
+none. This spike reports facts only; options A, B and C are not evaluated.
+
+LOG EXCERPT (last 40 lines)
+[145449 ms] [SDL] motion x=115.0 y=89.0 relx=-2.0 rely=-2.0
+[145465 ms] [SDL] motion x=113.0 y=87.0 relx=-2.0 rely=-2.0
+[145465 ms] [SDL] motion x=111.0 y=83.0 relx=-2.0 rely=-4.0
+[145482 ms] [SDL] motion x=109.0 y=81.0 relx=-2.0 rely=-2.0
+[145482 ms] [SDL] motion x=105.0 y=77.0 relx=-4.0 rely=-4.0
+[145498 ms] [SDL] motion x=103.0 y=73.0 relx=-2.0 rely=-4.0
+[145498 ms] [SDL] motion x=101.0 y=71.0 relx=-2.0 rely=-2.0
+[145514 ms] [SDL] motion x=99.0 y=69.0 relx=-2.0 rely=-2.0
+[145514 ms] [SDL] motion x=97.0 y=67.0 relx=-2.0 rely=-2.0
+[145530 ms] [SDL] motion x=95.0 y=65.0 relx=-2.0 rely=-2.0
+[145530 ms] [SDL] motion x=93.0 y=63.0 relx=-2.0 rely=-2.0
+[145546 ms] [SDL] motion x=91.0 y=59.0 relx=-2.0 rely=-4.0
+[145547 ms] [SDL] motion x=89.0 y=57.0 relx=-2.0 rely=-2.0
+[145563 ms] [SDL] motion x=87.0 y=55.0 relx=-2.0 rely=-2.0
+[145563 ms] [SDL] motion x=85.0 y=51.0 relx=-2.0 rely=-4.0
+[145579 ms] [SDL] motion x=81.0 y=47.0 relx=-4.0 rely=-4.0
+[145579 ms] [SDL] motion x=79.0 y=45.0 relx=-2.0 rely=-2.0
+[145595 ms] [SDL] motion x=75.0 y=41.0 relx=-4.0 rely=-4.0
+[145595 ms] [SDL] motion x=73.0 y=39.0 relx=-2.0 rely=-2.0
+[145611 ms] [SDL] motion x=71.0 y=35.0 relx=-2.0 rely=-4.0
+[145611 ms] [SDL] motion x=69.0 y=33.0 relx=-2.0 rely=-2.0
+[145628 ms] [SDL] motion x=67.0 y=31.0 relx=-2.0 rely=-2.0
+[145628 ms] [SDL] motion x=65.0 y=29.0 relx=-2.0 rely=-2.0
+[145628 ms] [SDL] motion x=63.0 y=27.0 relx=-2.0 rely=-2.0
+[145644 ms] [SDL] motion x=61.0 y=25.0 relx=-2.0 rely=-2.0
+[145644 ms] [SDL] motion x=61.0 y=23.0 relx=0.0 rely=-2.0
+[145660 ms] [SDL] motion x=59.0 y=21.0 relx=-2.0 rely=-2.0
+[145676 ms] [SDL] motion x=59.0 y=19.0 relx=0.0 rely=-2.0
+[145676 ms] [SDL] motion x=57.0 y=17.0 relx=-2.0 rely=-2.0
+[145693 ms] [SDL] motion x=55.0 y=17.0 relx=-2.0 rely=0.0
+[145693 ms] [SDL] motion x=55.0 y=15.0 relx=0.0 rely=-2.0
+[145709 ms] [SDL] motion x=53.0 y=13.0 relx=-2.0 rely=-2.0
+[145709 ms] [SDL] motion x=51.0 y=11.0 relx=-2.0 rely=-2.0
+[145725 ms] [SDL] motion x=51.0 y=9.0 relx=0.0 rely=-2.0
+[145725 ms] [SDL] motion x=51.0 y=7.0 relx=0.0 rely=-2.0
+[145741 ms] [SDL] motion x=51.0 y=5.0 relx=0.0 rely=-2.0
+[145741 ms] [SDL] motion x=49.0 y=5.0 relx=-2.0 rely=0.0
+[145757 ms] [SDL] motion x=49.0 y=3.0 relx=0.0 rely=-2.0
+[145757 ms] [SDL] motion x=47.0 y=1.0 relx=-2.0 rely=-2.0
+[146177 ms] [SDL] quit event

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDL3 input spike (Q-013)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
+  body { background: #0a0e14; color: #e8eef7; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
+  #top { padding: 8px 10px; border-bottom: 1px solid #334155; }
+  #counters { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+  #counters b { color: #7dd3fc; }
+  #fsmsg { min-height: 22px; margin: 6px 0; padding: 4px 6px; border-radius: 4px;
+           background: #1e293b; color: #fbbf24; overflow-wrap: anywhere; }
+  #controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px; }
+  #controls button { font: inherit; font-size: 15px; padding: 5px 9px; color: #e8eef7;
+                     background: #1e293b; border: 1px solid #475569; border-radius: 4px; cursor: pointer; }
+  #controls button.case { background: #0f3a5f; border-color: #38bdf8; }
+  #controls button.active { background: #b45309; border-color: #fbbf24; color: #fff; }
+  #controls button:active { transform: translateY(1px); }
+  canvas#canvas { display: block; width: 320px; height: 240px; max-width: 100%; margin: 8px 10px;
+                  background: #111827; border: 1px solid #475569; touch-action: none; }
+  #log { display: block; width: 100%; max-width: 100%; height: 34vh; min-height: 180px;
+         margin: 0; padding: 8px 10px; overflow: auto; white-space: pre-wrap;
+         overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+         font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; line-height: 1.35;
+         color: #d6f5d6; background: #05070b; border-top: 2px solid #38bdf8; }
+</style>
+</head>
+<body>
+  <div id="top">
+    <div id="counters">Loading…</div>
+    <div id="fsmsg">Fullscreen results appear here.</div>
+  </div>
+  <div id="controls">
+    <button class="case" data-case="0">K</button>
+    <button class="case" data-case="1">M1</button>
+    <button class="case" data-case="2">M2</button>
+    <button class="case" data-case="3">M3</button>
+    <button class="case" data-case="4">T</button>
+    <button class="case" data-case="5">F1</button>
+    <button class="case" data-case="6">F2</button>
+    <button class="case" data-case="7">F3</button>
+    <button class="case" data-case="8">F4</button>
+    <button class="case" data-case="9">F5</button>
+    <button class="case" data-case="10">X</button>
+    <button class="case" data-case="11">P</button>
+    <button id="btn-rel">Rel mode</button>
+    <button id="btn-grab">Grab</button>
+    <button id="btn-nopump">P: no pump</button>
+    <button id="btn-delay">P: +100 ms</button>
+    <button id="btn-copy">Copy report</button>
+    <button id="btn-download">Download log</button>
+  </div>
+  <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  <pre id="log" aria-label="event log"></pre>
+
+  <script type="text/javascript">
+    var canvasElement = document.getElementById('canvas');
+    var logElement = document.getElementById('log');
+    var logLines = [];
+    var Module = {
+      canvas: canvasElement,
+      setStatus: function () {},
+      print: function (text) { console.log(text); },
+      printErr: function (text) { console.error(text); },
+      // Called from C via EM_JS. Keeps the last 200 lines only.
+      spikeAppendLine: function (text) {
+        logLines.push(text);
+        if (logLines.length > 200) logLines.splice(0, logLines.length - 200);
+        logElement.textContent = logLines.join('\n');
+        logElement.scrollTop = logElement.scrollHeight;
+      },
+      spikeSetCounters: function (text) { document.getElementById('counters').innerHTML = text; },
+      spikeSetCaseLabel: function (index, label) {
+        var bs = document.querySelectorAll('#controls button.case');
+        for (var i = 0; i < bs.length; ++i) bs[i].classList.toggle('active', i === index);
+        Module._spike_case_label = label;
+      },
+      spikeSetFullscreen: function (text) { document.getElementById('fsmsg').textContent = text; },
+      spikeDownload: function (text) {
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'input_sdl3_log.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>
