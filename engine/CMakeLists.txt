@@ -29,6 +29,7 @@ target_link_libraries(archforge_engine
   PUBLIC
     af_reflect
     af_spdlog
+    EnTT::EnTT
   PRIVATE
     af_common_options
     af_no_exceptions

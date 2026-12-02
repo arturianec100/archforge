@@ -28,6 +28,12 @@ target_link_libraries(af_spdlog INTERFACE spdlog::spdlog_header_only)
 target_compile_definitions(af_spdlog INTERFACE SPDLOG_NO_EXCEPTIONS)
 
 # ---------------------------------------------------------------------------
+# EnTT
+# ---------------------------------------------------------------------------
+af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/entt")
+add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/entt" SYSTEM)
+
+# ---------------------------------------------------------------------------
 # Boost (headers required by all backends; compiled Stacktrace for boost backend)
 #
 # Headers are provided by Boost::headers:

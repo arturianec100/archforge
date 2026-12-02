@@ -39,7 +39,7 @@ All names are in `arf::logging` (ADR-006).
 - `InitSettings`: one field, the error file path. Empty means no file. Ignored on wasm.
 - Sinks are single-thread spdlog types; there is no thread-safe switch.
 - `ARF_CHECK(cond, fmt, args...)` and `ARF_CHECK_TO(target, cond, fmt, args...)`: the only public
-  contract check (ADR-009). Each is a macro that captures the condition text and
+  contract check (ADR-009). Both are declared in `logging.h`. Each is a macro that captures the condition text and
   `std::source_location::current()` and calls the internal `detail::check_impl`. With
   `ARF_STRIP_MESSAGES` they pass empty text. Target: the default logger `main()` for `ARF_CHECK`;
   any spdlog logger or a file descriptor for `ARF_CHECK_TO`.
@@ -57,8 +57,9 @@ For agents of other modules that log or check contracts. Facts only; the rules b
 - Use the SPDLOG_LOGGER_TRACE, _DEBUG and _INFO macros with a logger argument. In a build with a higher
   `SPDLOG_ACTIVE_LEVEL` they compile to nothing and their arguments are not evaluated (B1).
   warn, err and critical are called on the logger object and stay in every build (B2).
-- `ARF_CHECK(cond, fmt, ...)` for a broken caller contract. It logs at error level and returns false in
-  every build; it never traps. Return a safe value when it is false (B8, ADR-009).
+- `ARF_CHECK(cond, fmt, ...)` and `ARF_CHECK_TO(...)` are declared in `logging.h`; include that header to use them.
+  They are for a broken caller contract. They log at error level and return false in
+  every build; they never trap. Return a safe value when it is false (B8, ADR-009).
 - A failed check can append a stack trace (B9). Messages are stripped in release wasm; the return value stays (B10).
 - Tests may connect a `RecordBuffer` sink (`set_test_sink`); it is for tests only (Public API).
 - Threading: call logging from the main thread only (Threading model).
@@ -128,4 +129,3 @@ Tests use doctest (ADR-010). No test of this module checks a trap or a process e
 
 ## Decisions
 Global ADR-006, ADR-007, ADR-009, ADR-010. No module-specific ADRs.
-

@@ -16,7 +16,7 @@ Row format: docs/templates.md (module list row).
 |---|---|---|
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
 | common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
-| clock | duration, monotonic_now() and time_now(), pause mask and clocks | common |
+| clock | duration, monotonic_now() and time_now(), pause mask and clocks | common, logging |
 | jsbridge | JS text (EM_ASM, EM_JS) in one place; empty for now | none |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |

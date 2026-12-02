@@ -39,8 +39,9 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - Reference type checks at scene load and save are not in common. They belong to scene_loader: confirmed.
 - common does not depend on logging. Anything that must be logged is logged by the caller: confirmed.
 - The index file of used AssetIds is owned by scene_loader, not common: confirmed (Q-014).
-- If more than 2^20 AssetIds are asked for within one second, generation waits for the next second
-  instead of returning 0 or failing: confirmed (Q-015).
+- If more than 2^20 AssetIds are asked for within one second, AssetId::generate() returns 0:
+  confirmed (Q-015, human decision; replaces an earlier "wait for the next second" that was not
+  implementable without an event loop).
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias,
@@ -60,7 +61,7 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
 - asset_id.h: class `AssetId`, one integer below 2^53. Value 0 means "no asset".
-  Free function `generate_asset_id()` returns a new AssetId (in arf, ADR-006).
+  Static member function `AssetId::generate()` returns a new AssetId (B13, B16).
 - asset_id.cpp: the only file of common that includes clock.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
 
@@ -70,8 +71,10 @@ For agents of other modules that call common. Facts only; the rules below state 
   Equal only if index and generation both match (B2). Handles of different Tag do not convert (B3).
   A stale handle gives empty from the storage, not a violation (Design rules).
 - `AssetId`: the persistent reference to an asset. Value 0 means "no asset" (B12). A generated id
-  is never 0 (B13). Runtime code holds `Handle<Tag>`, not `AssetId` (Design rules).
-- `generate_asset_id()`: may wait up to one second when more than 2^20 ids are asked for in one second (B16).
+  is never 0 except after the fallback of B16 (B13, B16). Runtime code holds `Handle<Tag>`, not `AssetId`
+  (Design rules).
+- `AssetId::generate()`: returns 0 when more than 2^20 ids are asked for within one second (B16).
+  Correct code does not reach this; do not rely on the value being unique in that case.
 - Container, `expected` and `hashed_string` aliases: use them as the std or Boost type they name (Public API).
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
@@ -82,7 +85,7 @@ For agents of other modules that call common. Facts only; the rules below state 
 ## Threading model
 Value types and aliases only. No shared state, no threads. Thread-safety of a container
 is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the calling thread.
-`generate_asset_id()` is safe to call from one thread at a time; the first games are single-threaded
+`AssetId::generate()` is safe to call from one thread at a time; the first games are single-threaded
 (docs/constraints.md).
 
 ## Behavior rules
@@ -106,11 +109,11 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - B11: Handles of one Tag are ordered (index, then generation) and work as keys of the container
   aliases (suggested, verify boost::hash finds hash_value).
 - B12: A default-constructed AssetId is 0, which means "no asset" (suggested).
-- B13: A generated AssetId is never 0 (suggested).
-- B14: Two AssetIds generated within the same second are different (suggested).
+- B13: A generated AssetId is never 0, except when B16 applies (suggested).
+- B14: Two AssetIds generated within the same second are different, as long as B16 does not apply (suggested).
 - B15: Equal AssetIds have equal values; copying an AssetId gives an equal one (suggested).
-- B16: If more than 2^20 AssetIds are generated within one second, generation waits until the
-  next second and then continues. It never returns 0 and never repeats a value (confirmed, Q-015).
+- B16: If more than 2^20 AssetIds are generated within one second, `AssetId::generate()` returns 0
+  (confirmed, Q-015). It does not wait, does not fail and does not trap.
 - Moved out of common: the resources rules B4–B7 (type check of scene references, skip with
   warning, keep the id on save) now belong to scene_loader. Their IDs are not reused here.
 
@@ -142,6 +145,8 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - AssetId layout in one integer: 32 bits Unix seconds (no custom epoch), 20 bits counter, 1 bit
   reserved (0). Total below 2^53.
 - The counter starts at a random value in each new second. The random source is std::random_device (default).
+- When the counter is exhausted within one second, `AssetId::generate()` returns 0 (B16) and does not
+  advance the counter.
 - The time for AssetId comes from clock, read only in asset_id.cpp (see Public API).
 - One AssetId type for all assets. The asset type is not part of the ID.
 - The set of used AssetIds is kept in an index file, so the engine works without the editor.
@@ -167,9 +172,10 @@ not the actual time.
 - move_only_function: a default-constructed one reports empty (B6, checked by `empty()` only;
   calling it is not tested because it traps and ADR-010 forbids testing traps); moving a
   move-only callable leaves the source empty (B7).
-- AssetId: default is 0 (B12); 100 generated ids are non-zero (B13) and pairwise different in
-  the same second (B14); equality and copy (B15); 2^20 + 1 generated ids are all non-zero and
-  pairwise different (B16), in its own test case because it takes up to about a second.
+- AssetId: default is 0 (B12); 100 values from `AssetId::generate()` are non-zero (B13) and pairwise
+  different in the same second (B14); equality and copy (B15).
+- B16 is not tested: its trigger depends on wall time (2^20 calls within one second), so a test
+  would be flaky. It is covered by the rule only.
 - Container aliases: a compile-time test that each alias names the expected type.
 
 ## User messages
