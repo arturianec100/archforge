@@ -25,5 +25,5 @@ Row format: docs/templates.md (module list row).
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
-| input | keys, mouse, touch, gamepads, sensors, action mapping; contract not written yet (Q-013) | platform, eventloop, SDL3 |
+| input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); pause filter; contract not complete | clock, platform, eventloop, SDL3 |
 | browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |

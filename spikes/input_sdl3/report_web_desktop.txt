@@ -1,0 +1,111 @@
+1. HEADER
+date=Dec  2 2026 build=62520f0 target=web
+environment=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+device model=verify (human: record phone / desktop model)
+
+2. VERSIONS
+SDL3 native=SDL3_release-3.4.22_not_used (full commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf)
+SDL3 emscripten port=emscripten_port_SDL3_release-3.4.2 (enabled with -sUSE_SDL=3)
+gcc=14.2.0 (gcc-14) emcc=7.0.0 (777e6e5db7b4990bcaeb1b9998ed642cc84e6629)
+cmake=3.31.6 ninja=1.12.1
+flags=-std=c++20 -fno-exceptions -fno-rtti
+
+3. BUILD
+native spike binary: compiled, see native README
+web spike html/js/wasm: compiled, see web/ folder
+errors: none at build time; runtime results below
+
+4. CASES (events sent: human-controlled, verify)
+K  received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | key DOWN key=1073741930(F15) scancode=106(F15) repeat=0 ts=43536; key UP key=1073741930(F15) scancode=106(F15) repeat=0 ts=43547; key DOWN key=1073741930(F15) scancode=106(F15) repeat=0 ts=43557
+M1 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | mouse type=8 button=0 buttons=0 client=318,209 rel=-17,0 latency=9.50ms; motion x=308.5 y=81.3 relx=0.0 rely=0.0; mouse type=8 button=0 buttons=0 client=315,209 rel=-3,0 latency=8.30ms
+M2 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | mouse type=5 button=0 buttons=1 client=158,209 rel=0,0 latency=2.10ms; button DOWN button=1 clicks=1 x=148.6 y=81.2; mouse type=6 button=0 buttons=0 client=158,209 rel=0,0 latency=0.90ms
+M3 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | relative mode: before=0 set_ok=0 after=0; relative mode: before=0 set_ok=0 after=0; window mouse grab: before=0 set_ok=1 after=1 keyboard_grab=0; window mouse grab: before=1 set_ok=1 after=0 keyboard_grab=0
+T  received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+F1 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+F2 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+F3 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+F4 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+F5 received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+X  received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | not exercised (verify)
+P  received: SDL k/m/t=84/1485/0 EMS k/m/t=0/1363/0 | no-pump=1 (SDL_PumpEvents skipped in the one pump place); no-pump=0 (SDL_PumpEvents skipped in the one pump place); pump-delay-100ms=1; no-pump=1 (SDL_PumpEvents skipped in the one pump place)
+X matched SDL/EMS fingerprints (duplicates)=205 SDL-only=195 EMS-only=195
+environment for all cases: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+
+5. LATENCY (browser DOM timestamp -> C++ log line, ms, over up to 20 events)
+K  median=-1.00 max=-1.00 n=0
+M1 median=5.50 max=9.50 n=20
+T  median=-1.00 max=-1.00 n=0
+per-browser breakdown: verify (human: one run per browser)
+
+6. FULLSCREEN (yes/no with exact return value)
+last result: none
+F1-F5 results: verify (human: see log lines tagged SDL/EMS/DOM)
+
+7. PUMP
+pump calls=4331 events observed while pump skipped=1153 no-pump flag=1 delay flag=1
+SDL events arrive without pumping: see count above (web SDL pushes DOM events into its queue)
+100 ms delayed pump effect: see log lines tagged [P]; verify exact loss claim on web
+
+8. DEPLOY
+URL: verify (human: GitHub Pages HTTPS URL)
+deploy time: verify
+HTTPS: clipboard needs HTTPS or localhost (navigator.clipboard is secure-context only);
+       fullscreen and pointer lock do not require HTTPS but do require a user gesture.
+
+9. STRING CONVERSION
+HEAPU8 reachable from EM_JS: yes
+JS->C echo: echo JS->C: len=5 expected=5 bytes=C3A9E28692 intact=yes
+C->JS report contains é→ and TextDecoder result: no
+clipboard status: 0 (1=clipboard API, 2=selection fallback, 3=failed/verify) verify
+
+10. UNVERIFIED (all marked verify)
+verify: SDL3 native tag release-3.4.22 exists at commit 4efb4a0d
+verify: emscripten port SDL3 3.4.2 tag release-3.4.2
+verify: browser/device/OS for every case
+verify: wasm brotli sizes (measured at build time, see README)
+verify: F1-F5 fullscreen acceptance on each browser
+
+11. CONCLUSION
+none. This spike reports facts only; options A, B and C are not evaluated.
+
+LOG EXCERPT (last 40 lines)
+[306858 ms] [SDL] key UP key=1073742048(Left Ctrl) scancode=224(Left Ctrl) repeat=0 ts=306845
+[306862 ms] [SDL] key DOWN key=27(Escape) scancode=41(Escape) repeat=0 ts=306845
+[306958 ms] [SDL] key UP key=27(Escape) scancode=41(Escape) repeat=0 ts=306945
+[307258 ms] [SDL] key DOWN key=27(Escape) scancode=41(Escape) repeat=0 ts=307250
+[307341 ms] [SDL] key UP key=27(Escape) scancode=41(Escape) repeat=0 ts=307337
+[308041 ms] [SDL] key DOWN key=1073741906(Up) scancode=82(Up) repeat=0 ts=308025
+[308058 ms] [SDL] key DOWN key=1073741904(Left) scancode=80(Left) repeat=0 ts=308058
+[308125 ms] [SDL] key UP key=1073741906(Up) scancode=82(Up) repeat=0 ts=308114
+[308128 ms] [SDL] key UP key=1073741904(Left) scancode=80(Left) repeat=0 ts=308121
+[308475 ms] [SDL] key DOWN key=1073741906(Up) scancode=82(Up) repeat=0 ts=308465
+[308558 ms] [SDL] key DOWN key=1073741904(Left) scancode=80(Left) repeat=0 ts=308553
+[308591 ms] [SDL] key UP key=1073741906(Up) scancode=82(Up) repeat=0 ts=308585
+[308641 ms] [SDL] key UP key=1073741904(Left) scancode=80(Left) repeat=0 ts=308641
+[310200 ms] [EMS] mouse type=5 button=0 buttons=1 client=230,172 rel=0,0 latency=0.90ms
+[310208 ms] [SDL] button DOWN button=1 clicks=1 x=220.9 y=44.7
+[310287 ms] [EMS] mouse type=6 button=0 buttons=0 client=230,172 rel=0,0 latency=0.50ms
+[310293 ms] [SDL] button UP button=1 clicks=1 x=220.9 y=44.7
+[310592 ms] [EMS] mouse type=8 button=0 buttons=0 client=264,202 rel=34,30 latency=1.40ms
+[310596 ms] [SDL] motion x=254.1 y=74.4 relx=33.2 rely=29.6
+[310608 ms] [EMS] mouse type=8 button=0 buttons=0 client=284,222 rel=20,20 latency=1.90ms
+[310610 ms] [SDL] motion x=274.5 y=94.8 relx=20.4 rely=20.4
+[310625 ms] [EMS] mouse type=8 button=0 buttons=0 client=289,231 rel=5,9 latency=2.60ms
+[310630 ms] [SDL] motion x=279.5 y=103.3 relx=5.0 rely=8.5
+[310642 ms] [EMS] mouse type=8 button=0 buttons=0 client=289,237 rel=0,6 latency=3.10ms
+[310643 ms] [SDL] motion x=279.5 y=109.3 relx=0.0 rely=6.0
+[310658 ms] [EMS] mouse type=8 button=0 buttons=0 client=293,242 rel=4,5 latency=3.80ms
+[310660 ms] [SDL] motion x=283.5 y=114.3 relx=4.1 rely=5.1
+[310675 ms] [EMS] mouse type=8 button=0 buttons=0 client=296,243 rel=3,1 latency=4.40ms
+[310677 ms] [SDL] motion x=286.6 y=115.3 relx=3.0 rely=1.0
+[311042 ms] [EMS] mouse type=8 button=0 buttons=0 client=297,242 rel=1,-1 latency=3.00ms
+[311044 ms] [SDL] motion x=287.4 y=114.5 relx=0.9 rely=-0.9
+[311058 ms] [EMS] mouse type=8 button=0 buttons=0 client=306,237 rel=9,-5 latency=3.90ms
+[311060 ms] [SDL] motion x=296.0 y=109.3 relx=8.6 rely=-5.2
+[311075 ms] [EMS] mouse type=8 button=0 buttons=0 client=306,236 rel=0,-1 latency=12.70ms
+[311077 ms] [SDL] motion x=296.0 y=108.2 relx=0.0 rely=-1.0
+[311925 ms] [EMS] mouse type=8 button=0 buttons=0 client=307,236 rel=1,0 latency=6.50ms
+[311927 ms] [SDL] motion x=297.7 y=108.2 relx=1.7 rely=0.0
+[311942 ms] [EMS] mouse type=8 button=0 buttons=0 client=320,238 rel=13,2 latency=7.40ms
+[311944 ms] [SDL] motion x=310.7 y=110.5 relx=13.0 rely=2.2
+[311958 ms] [SDL] motion x=319.0 y=110.5 relx=8.3 rely=0.0

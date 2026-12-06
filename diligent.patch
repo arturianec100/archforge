@@ -1,0 +1,54 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index fc3c5d8..cf77544 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -369,7 +369,7 @@ add_library(Diligent-BuildSettings INTERFACE)
+ 
+ if (PLATFORM_EMSCRIPTEN)
+     target_compile_options(Diligent-BuildSettings INTERFACE
+-        "-pthread"
++        #"-pthread"
+         "-mbulk-memory"
+     )
+ endif()
+diff --git a/Graphics/GraphicsEngineOpenGL/CMakeLists.txt b/Graphics/GraphicsEngineOpenGL/CMakeLists.txt
+index 839dad7..d394a4e 100644
+--- a/Graphics/GraphicsEngineOpenGL/CMakeLists.txt
++++ b/Graphics/GraphicsEngineOpenGL/CMakeLists.txt
+@@ -272,7 +272,7 @@ elseif(PLATFORM_IOS)
+     # Silence GLES deprecation warnings
+     target_compile_definitions(Diligent-GraphicsEngineOpenGL-static PUBLIC GLES_SILENCE_DEPRECATION)
+ elseif(PLATFORM_EMSCRIPTEN)
+-    target_link_options(Diligent-GraphicsEngineOpenGL-static PUBLIC "SHELL: -s FULL_ES3=1 -s USE_PTHREADS=1")
++    target_link_options(Diligent-GraphicsEngineOpenGL-static PUBLIC "SHELL: -s FULL_ES3=1")
+ endif()
+ 
+ if(PLATFORM_WIN32)
+diff --git a/Graphics/GraphicsEngineOpenGL/src/RenderDeviceGLImpl.cpp b/Graphics/GraphicsEngineOpenGL/src/RenderDeviceGLImpl.cpp
+index 406c8f2..2fb8ce2 100644
+--- a/Graphics/GraphicsEngineOpenGL/src/RenderDeviceGLImpl.cpp
++++ b/Graphics/GraphicsEngineOpenGL/src/RenderDeviceGLImpl.cpp
+@@ -668,7 +668,8 @@ void RenderDeviceGLImpl::InitAdapterInfo()
+ 
+     // Set graphics adapter properties
+     {
+-        std::basic_string<GLubyte> glstrVendor = glGetString(GL_VENDOR);
++        const char* vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
++        std::string glstrVendor = vendor ? vendor : "";
+         std::string                Vendor      = StrToLower(std::string(glstrVendor.begin(), glstrVendor.end()));
+         LOG_INFO_MESSAGE("GPU Vendor: ", Vendor);
+ 
+diff --git a/Primitives/interface/Errors.hpp b/Primitives/interface/Errors.hpp
+index d87cb59..6fa70fe 100644
+--- a/Primitives/interface/Errors.hpp
++++ b/Primitives/interface/Errors.hpp
+@@ -46,7 +46,8 @@ void ThrowIf(std::string&&)
+ template <>
+ inline void ThrowIf<true>(std::string&& msg)
+ {
+-    throw std::runtime_error(std::move(msg));
++    std::abort();
++    //throw std::runtime_error(std::move(msg));
+ }
+ 
+ template <bool bThrowException, typename... ArgsType>

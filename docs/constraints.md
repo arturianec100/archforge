@@ -10,6 +10,7 @@ Numbers marked (estimate) are not measured yet.
 - Not planned: consoles, native mobile apps. MSVC is ignored.
 - Portals need a JS/TS wrapper over the portal SDK, with pause and resume hooks.
 - The mobile keyboard may need a JS workaround (an <input> over the canvas).
+- Portals block games whose browser fullscreen is not started by a click or touch on a fullscreen button. Web fullscreen therefore uses only that path (confirmed).
 
 ## Budgets
 Measured on a mobile browser: time from opening the page to the main menu

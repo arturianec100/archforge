@@ -32,7 +32,7 @@
 	shallow = true
 [submodule "thirdparty/DiligentCore"]
 	path = thirdparty/DiligentCore
-	url = https://github.com/DiligentGraphics/DiligentCore.git
+	url = https://github.com/arturianec100/DiligentCore.git
 	shallow = true
 [submodule "thirdparty/doctest"]
 	path = thirdparty/doctest

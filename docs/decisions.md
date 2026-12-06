@@ -16,6 +16,7 @@ Index (one line per ADR, newest last):
 | ADR-009 | Error handling: check never traps | accepted | all |
 | ADR-010 | Test framework: doctest | accepted | all |
 | ADR-012 | Fixed-width integer types in arf | accepted | common, all |
+| ADR-013 | Input through SDL3 on all platforms | accepted | input, platform |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -153,3 +154,20 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** own integer typedefs (a second set of names for the same types); std:: spelling everywhere (verbose).
 
 **Revisit if:** a platform needs a type that std does not provide.
+
+## ADR-013: Input through SDL3 on all platforms
+
+**Status:** accepted
+**Closes:** Q-013
+**Scope:** global
+**Context:** On web, one DOM input event reached both SDL and the emscripten input callbacks on the same canvas. Counts differed: 205 duplicate matches and 195 events seen by one side only on desktop Chrome, 0 matches and 400 on one side only on Android Chrome (spike, 2026-12-02). SDL3 fullscreen returned true on Android Chrome in a touch (F5).
+
+**Decision:**
+- Keyboard, mouse, gamepad and touch input is read through SDL3 on desktop and on web.
+- No emscripten input callbacks are registered for input.
+- Input is pumped once per turn; where the pump call sits is open (Q-015).
+- Input received during a pause is dropped by the input module (modules/input.md). It is not queued.
+
+**Why:** One source of input on every platform, so no duplicate or missing events from two paths.
+**Rejected:** B, SDL on desktop and emscripten input on web: two paths on one canvas, and the counts did not match in the spike. C, SDL on desktop and emscripten fullscreen and mouse modes on web: in one frame the emscripten request failed after SDL had entered fullscreen (F4).
+**Revisit if:** SDL3 input misses events on a target browser, or the emscripten SDL3 port changes its event path.

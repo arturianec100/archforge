@@ -1,0 +1,110 @@
+[02.12.2026 20:08] Art: 1. HEADER
+date=Dec  2 2026 build=62520f0 target=web
+environment=Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36
+device model=verify (human: record phone / desktop model)
+
+2. VERSIONS
+SDL3 native=SDL3_release-3.4.22_not_used (full commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf)
+SDL3 emscripten port=emscripten_port_SDL3_release-3.4.2 (enabled with -sUSE_SDL=3)
+gcc=14.2.0 (gcc-14) emcc=7.0.0 (777e6e5db7b4990bcaeb1b9998ed642cc84e6629)
+cmake=3.31.6 ninja=1.12.1
+flags=-std=c++20 -fno-exceptions -fno-rtti
+
+3. BUILD
+native spike binary: compiled, see native README
+web spike html/js/wasm: compiled, see web/ folder
+errors: none at build time; runtime results below
+
+4. CASES (events sent: human-controlled, verify)
+K  received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+M1 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | motion x=178.0 y=35.1 relx=0.0 rely=0.0; motion x=192.6 y=22.1 relx=14.6 rely=-13.1; motion x=193.6 y=21.0 relx=1.0 rely=-1.0; motion x=196.8 y=18.9 relx=3.1 rely=-2.1; motion x=200.4 y=17.9 relx=3.7 rely=-1.0
+M2 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | button DOWN button=1 clicks=1 x=178.0 y=35.1; button UP button=1 clicks=1 x=195.7 y=91.6; button DOWN button=1 clicks=1 x=215.0 y=125.0; button UP button=1 clicks=1 x=248.5 y=129.7
+M3 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | relative mode: before=0 set_ok=1 after=1; relative mode: before=1 set_ok=1 after=0; window mouse grab: before=0 set_ok=1 after=1 keyboard_grab=0; relative mode: before=0 set_ok=1 after=1
+T  received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | touch type=22 fingerId=0 normalized=0.558,0.146 canvas=319x239 latency=55.70ms; touch type=24 fingerId=0 normalized=0.605,0.092 canvas=319x239 latency=5.80ms; finger DOWN fingerId=3 x=0.558 y=0.147 pressure=1.00
+F1 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+F2 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+F3 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+F4 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+F5 received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | emscripten_request_fullscreen(F5 touch) -> 0; SDL_SetWindowFullscreen(F5 touch) -> true; SDL_SetWindowFullscreen(F5 touch) -> false error=; emscripten_request_fullscreen(F5 touch) -> -2
+X  received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | not exercised (verify)
+P  received: SDL k/m/t=0/589/560 EMS k/m/t=0/0/667 | pump-delay-100ms=1; no-pump=1 (SDL_PumpEvents skipped in the one pump place)
+X matched SDL/EMS fingerprints (duplicates)=0 SDL-only=400 EMS-only=400
+environment for all cases: Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36
+
+5. LATENCY (browser DOM timestamp -> C++ log line, ms, over up to 20 events)
+K  median=-1.00 max=-1.00 n=0
+M1 median=-1.00 max=-1.00 n=0
+T  median=6.90 max=55.70 n=20
+per-browser breakdown: verify (human: one run per browser)
+
+6. FULLSCREEN (yes/no with exact return value)
+last result: fullscreenchange isFullscreen=0 fullscreenEnabled=1 node=CANVAS id=canvas
+F1-F5 results: verify (human: see log lines tagged SDL/EMS/DOM)
+
+7. PUMP
+pump calls=5266 events observed while pump skipped=29 no-pump flag=1 delay flag=1
+SDL events arrive without pumping: see count above (web SDL pushes DOM events into its queue)
+100 ms delayed pump effect: see log lines tagged [P]; verify exact loss claim on web
+
+8. DEPLOY
+URL: verify (human: GitHub Pages HTTPS URL)
+deploy time: verify
+HTTPS: clipboard needs HTTPS or localhost (navigator.clipboard is secure-context only);
+       fullscreen and pointer lock do not require HTTPS but do require a user gesture.
+
+9. STRING CONVERSION
+HEAPU8 reachable from EM_JS: yes
+JS->C echo: echo JS->C: len=5 expected=5 bytes=C3A9E28692 intact=yes
+C->JS report contains é→ and TextDecoder result: no
+clipboard status: 0 (1=clipboard API, 2=selection fallback, 3=failed/verify) verify
+[02.12.2026 20:08] Art: 10. UNVERIFIED (all marked verify)
+verify: SDL3 native tag release-3.4.22 exists at commit 4efb4a0d
+verify: emscripten port SDL3 3.4.2 tag release-3.4.2
+verify: browser/device/OS for every case
+verify: wasm brotli sizes (measured at build time, see README)
+verify: F1-F5 fullscreen acceptance on each browser
+
+11. CONCLUSION
+none. This spike reports facts only; options A, B and C are not evaluated.
+
+LOG EXCERPT (last 40 lines)
+[88771 ms] [SDL] motion x=155.2 y=715.1 relx=2.6 rely=-2.7
+[88776 ms] [SDL] finger MOTION fingerId=65 x=0.412 y=0.876 pressure=1.00
+[88782 ms] [SDL] button UP button=1 clicks=1 x=155.2 y=715.1
+[88787 ms] [SDL] finger UP fingerId=65 x=0.412 y=0.876 pressure=1.00
+[89207 ms] [EMS] fullscreenchange isFullscreen=0 fullscreenEnabled=1 node=CANVAS id=canvas
+[90925 ms] [P] no-pump=1 (SDL_PumpEvents skipped in the one pump place)
+[91552 ms] [EMS] touch type=22 fingerId=0 normalized=0.571,0.477 canvas=319x239 latency=11.10ms
+[91563 ms] [EMS] emscripten_request_fullscreen(F5 touch) -> 0
+[91570 ms] [SDL] SDL_SetWindowFullscreen(F5 touch) -> true
+[91577 ms] [EMS] touch type=24 fingerId=0 normalized=0.571,0.556 canvas=319x239 latency=19.90ms
+[91583 ms] [SDL] motion x=214.1 y=371.7 relx=0.0 rely=0.0
+[91589 ms] [SDL] button DOWN button=1 clicks=1 x=214.1 y=371.7
+[91595 ms] [SDL] finger DOWN fingerId=67 x=0.569 y=0.477 pressure=1.00
+[91600 ms] [SDL] SDL_SetWindowFullscreen(F5 touch) -> false error=
+[91606 ms] [EMS] emscripten_request_fullscreen(F5 touch) -> -2
+[91611 ms] [SDL] motion x=214.1 y=431.3 relx=0.0 rely=59.6
+[91617 ms] [SDL] finger MOTION fingerId=67 x=0.569 y=0.554 pressure=1.00
+[91627 ms] [EMS] touch type=24 fingerId=0 normalized=0.571,0.556 canvas=319x239 latency=62.80ms
+[91636 ms] [EMS] touch type=23 fingerId=0 normalized=0.483,0.163 canvas=377x816 latency=29.60ms
+[91642 ms] [SDL] button UP button=1 clicks=1 x=214.1 y=431.3
+[91648 ms] [SDL] finger UP fingerId=67 x=0.569 y=0.554 pressure=1.00
+[91665 ms] [EMS] fullscreenchange isFullscreen=1 fullscreenEnabled=1 node=CANVAS id=canvas
+[92411 ms] [EMS] touch type=22 fingerId=0 normalized=0.273,0.951 canvas=377x816 latency=9.90ms
+[92424 ms] [EMS] emscripten_request_fullscreen(F5 touch) -> -2
+[92438 ms] [SDL] SDL_SetWindowFullscreen(F5 touch) -> true
+[92446 ms] [EMS] touch type=24 fingerId=0 normalized=0.294,0.939 canvas=377x816 latency=14.10ms
+[92452 ms] [SDL] motion x=103.8 y=814.3 relx=0.0 rely=0.0
+[92458 ms] [SDL] button DOWN button=1 clicks=1 x=103.8 y=814.3
+[92463 ms] [SDL] finger DOWN fingerId=68 x=0.275 y=0.998 pressure=1.00
+[92468 ms] [SDL] SDL_SetWindowFullscreen(F5 touch) -> true
+[92474 ms] [EMS] emscripten_request_fullscreen(F5 touch) -> -2
+[92479 ms] [SDL] motion x=112.2 y=803.3 relx=8.4 rely=-11.0
+[92484 ms] [SDL] finger MOTION fingerId=68 x=0.298 y=0.984 pressure=1.00
+[92494 ms] [EMS] touch type=24 fingerId=0 normalized=0.374,0.882 canvas=377x816 latency=12.80ms
+[92501 ms] [EMS] touch type=23 fingerId=0 normalized=0.374,0.882 canvas=377x816 latency=11.00ms
+[92507 ms] [SDL] motion x=142.1 y=755.1 relx=29.9 rely=-48.2
+[92512 ms] [SDL] finger MOTION fingerId=68 x=0.377 y=0.925 pressure=1.00
+[92517 ms] [SDL] button UP button=1 clicks=1 x=142.1 y=755.1
+[92523 ms] [SDL] finger UP fingerId=68 x=0.377 y=0.925 pressure=1.00
+[92977 ms] [EMS] fullscreenchange isFullscreen=0 fullscreenEnabled=1 node=CANVAS id=canvas

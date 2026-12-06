@@ -102,10 +102,16 @@ operator() returns a proxy, so that obj->x() = value and read through obj->x() b
 a weak model handles each; check inspector and reflection integration  
 **Leaning:** plain overloads for now
 
-### Q-013: What do SDL3 input events, fullscreen and mouse modes do on the browser, and who pumps the SDL queue?
-**Asked:** 2026-11-29  
-**Blocks:** the input contract (not written), platform B16 (fullscreen), the first milestone (keyboard, mouse, touch)  
-**Options:** A. SDL3 input on all platforms / B. SDL3 on desktop, emscripten C API for input on web / C. SDL3 for desktop, and emscripten C API for web fullscreen and mouse modes  
-**How to decide:** one spike in spikes/input_sdl3/, built with desktop gcc 14 and emcc: key, mouse (including relative mode and grab), and touch events on a canvas; fullscreen requested without user input on desktop; and on web, whether SDL3 and emscripten callbacks conflict on the same canvas; report numbers, SDL3 and emscripten port versions (verify), and which module calls the SDL event pump once per turn  
-**Leaning:** A (unverified)
+### Q-014: Where does the browser fullscreen button live?
+**Asked:** 2026-12-02  
+**Blocks:** platform B16, module input (fullscreen request path), the portal adapter  
+**Options:** A. a button drawn by the GUI on the canvas / B. a button in the DOM page shell / C. both, with the portal's own button where a portal requires it  
+**How to decide:** check each target portal's fullscreen rule (verify); test that SDL3 fullscreen from a DOM click works on Android Chrome and desktop Chrome; check that the GUI button is reachable while loading  
+**Leaning:** B (unverified)
 
+### Q-015: Who calls the SDL event pump, and where?
+**Asked:** 2026-12-02  
+**Blocks:** platform Design rules (desktop pump), module input  
+**Options:** A. one call per turn in an `on_turn_begin` callback, on all platforms / B. desktop only, web without a pump call  
+**How to decide:** the spike showed SDL on web gets DOM events without a pump, and native needs one; check that option A keeps one pump call per turn and does not drop events on desktop (verify on the reference desktop)  
+**Leaning:** A (unverified)

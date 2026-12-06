@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diligent triangle spike</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #202028; }
+  canvas { display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<script>
+globalThis.spikeStart = performance.now();
+console.log('[spike] module start ms: ' + globalThis.spikeStart.toFixed(1));
+
+// Emscripten may use either WebAssembly.compile or instantiateStreaming, depending
+// on the build. Time both; only the one that is actually used will log.
+(function () {
+  const originalCompile = WebAssembly.compile;
+  WebAssembly.compile = function (bytes) {
+    const t0 = performance.now();
+    return originalCompile(bytes).then(function (module) {
+      console.log('[spike] WebAssembly.compile ms: ' + (performance.now() - t0).toFixed(1));
+      return module;
+    });
+  };
+  if (WebAssembly.instantiateStreaming) {
+    const originalStreaming = WebAssembly.instantiateStreaming;
+    WebAssembly.instantiateStreaming = function (source, imports) {
+      const t0 = performance.now();
+      return originalStreaming(source, imports).then(function (result) {
+        console.log('[spike] WebAssembly.instantiateStreaming ms: ' + (performance.now() - t0).toFixed(1));
+        return result;
+      });
+    };
+  }
+})();
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

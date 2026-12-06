@@ -1,0 +1,70 @@
+Q-002 Diligent WebGL2 spike — factual status
+Date: 2026-12-02
+
+Scope
+The spike is isolated under spikes/diligent_triangle. It compares a Diligent
+triangle plus textured quad with an SDL3-only clear-window baseline. Both use
+the copied texture.png asset. WebGPU is not included.
+
+Versions
+DiligentCore: v2.5.6, commit b036337d68be2353c9950a85929acf796b9a6d50
+SDL3: 3.4.22
+Emscripten: 7.0.0
+GCC: 14.2.0
+Clang: 19.1.7
+Native GPU/driver observed: AMD Radeon RX 6600 XT, Mesa 25.0.7
+
+Build and run observations
+- Native Diligent target compiled with Clang 19.1.7.
+- Native process attached to an OpenGL 4.6 context and entered its frame loop.
+  It logged first frame rendered in 178 ms. This is startup-to-first-frame
+  wall time from SDL ticks on this machine, not a steady-state frame-time
+  measurement.
+- The native window's triangle and textured quad were not independently
+  visually verified; do not treat successful initialization as proof of
+  correct pixels.
+- The SDL3-only Emscripten baseline built successfully as index.html/js/wasm.
+- The Diligent Emscripten target did not compile. In pinned
+  DiligentCore/Graphics/GraphicsEngineOpenGL/src/RenderDeviceGLImpl.cpp,
+  `std::basic_string<GLubyte>` instantiates `std::char_traits<unsigned char>`,
+  which is undefined in the Emscripten libc++ used here. No Diligent wasm,
+  browser rendering result, or Diligent WebGL size/timing is available. The
+  Diligent submodule was not patched.
+- The baseline was served over local HTTP and run in headless Chromium with
+  SwiftShader. Console output: WebAssembly.instantiateStreaming 7.5 ms and
+  first frame 729.3 ms from module start. The page displayed the expected
+  uniform clear color. These timings are a single headless desktop run, not a
+  mobile/browser-device benchmark.
+- Nokia 5.4/mobile timings were not measured.
+
+Size measurements
+SDL3-only baseline, release build:
+- index.wasm: 600,555 bytes (586.5 KiB)
+- index.wasm.br (Brotli quality 11): 132,215 bytes (129.1 KiB)
+- texture.png: 413,363 bytes (403.7 KiB)
+- wasm plus uncompressed texture: 1,013,918 bytes (989.9 KiB)
+- Brotli wasm plus uncompressed texture: 545,578 bytes (532.8 KiB)
+
+These totals exclude index.js, index.html, HTTP headers, and browser/runtime
+overhead. The texture is already a PNG; the combined Brotli figure does not
+include a separately Brotli-compressed texture.
+
+M1–M4 status
+- Diligent WebGL2 measurements: unavailable because the Diligent Emscripten
+  target failed to compile (see blocker above).
+- SDL3 baseline wasm and asset sizes: measured above. Browser compile and
+  first-frame timings were captured once above: streaming instantiation 7.5
+  ms; first frame 729.3 ms from module start in headless Chromium/SwiftShader.
+- M3/M4 device/mobile timing measurements: not measured; no mobile device run
+  was performed.
+- Native first-frame startup observation: 178 ms, as qualified above.
+
+Build/test status
+Native Diligent build: passed before final report; runtime reached first frame.
+Emscripten SDL3 baseline build: passed.
+Emscripten Diligent build: failed at the pinned-source libc++ incompatibility.
+Automated test suite: not run (this standalone spike has no test target).
+
+Reproduction outputs are under build/native and build/web_baseline. Native
+texture loading expects the working directory to be build/native, where the
+asset is copied to assets/texture.png.

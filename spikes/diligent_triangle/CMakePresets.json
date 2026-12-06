@@ -1,0 +1,66 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "native-release",
+      "displayName": "Native Release (clang, Ninja, -Os)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/native_cmake",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-Os -DNDEBUG -g0",
+        "CMAKE_CXX_FLAGS_RELEASE": "-Os -DNDEBUG -g0"
+      }
+    },
+    {
+      "name": "web-release",
+      "displayName": "Web Release (Emscripten)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/emscripten_cmake",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": {
+          "type": "FILEPATH",
+          "value": "/home/art/Portable/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+        },
+        "CMAKE_C_COMPILER": {
+          "type": "FILEPATH",
+          "value": "/home/art/Portable/emsdk/upstream/emscripten/emcc"
+        },
+        "CMAKE_CXX_COMPILER": {
+          "type": "FILEPATH",
+          "value": "/home/art/Portable/emsdk/upstream/emscripten/em++"
+        },
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "native-release",
+      "displayName": "Build native (spike_native + spike_native_baseline)",
+      "configurePreset": "native-release",
+      "jobs": 8
+    },
+    {
+      "name": "web-baseline",
+      "displayName": "Build web baseline (spike_baseline)",
+      "configurePreset": "web-release",
+      "targets": ["spike_baseline"],
+      "jobs": 8
+    },
+    {
+      "name": "web-diligent",
+      "displayName": "Build web Diligent (spike_diligent)",
+      "configurePreset": "web-release",
+      "targets": ["spike_diligent"],
+      "jobs": 8
+    }
+  ]
+}
