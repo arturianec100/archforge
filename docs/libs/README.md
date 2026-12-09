@@ -9,6 +9,7 @@ Each library in the first table has docs/libs/<name>.md. Libraries in the second
 | Library | Serves modules | Why it is listed |
 |---|---|---|
 | reflect | ? | ? |
+| diligent | renderer (planned) | rendering on web and desktop, ADR-014, fork rules |
 
 ## Approved by the human
 
@@ -21,10 +22,10 @@ Rules for these libraries are in AGENTS.md. Each one is used only as those rules
 | sdl_mixer | approved by human |
 | sdl_ttf | approved by human |
 | spdlog | approved by human |
-| diligent engine | approved by human |
 | doctest | approved by human |
 | entt | approved by human |
 | expected (tl::expected) | approved by human |
 | jolt physics | approved by human |
 | rml ui | approved by human |
 | bvh | approved by human |
+

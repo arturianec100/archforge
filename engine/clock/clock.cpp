@@ -6,11 +6,8 @@
 #include <cmath>
 #include <limits>
 
-namespace arf::clock {
+namespace arf {
 namespace {
-
-const std::chrono::steady_clock::time_point MONOTONIC_START =
-    std::chrono::steady_clock::now();
 
 duration saturating_add(duration left, duration right) {
     using rep = duration::rep;
@@ -62,7 +59,8 @@ duration Clock::now() const {
 
 void Clock::advance(duration real_dt) {
     const double effective_scale =
-        follows_pause_ && detail::pause_stops_simulation(pause_mask()) ? 0.0 : scale_;
+        follows_pause_ && clock::detail::pause_stops_simulation(clock::pause_mask()) ? 0.0
+                                                                                    : scale_;
     if (effective_scale == 0.0) {
         dt_ = duration{};
         return;
@@ -97,6 +95,16 @@ void Clock::advance(duration real_dt) {
     }
     now_ = saturating_add(now_, dt_);
 }
+
+}// namespace arf
+
+namespace arf::clock {
+namespace {
+
+const std::chrono::steady_clock::time_point MONOTONIC_START =
+    std::chrono::steady_clock::now();
+
+}// namespace
 
 Clock& real_clock() {
     static Clock instance;

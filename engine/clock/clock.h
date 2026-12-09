@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace arf::clock {
+namespace arf {
 
 class Clock {
 public:
@@ -35,6 +35,10 @@ private:
     std::shared_ptr<const int> lifetime_;
     std::weak_ptr<const int> parent_lifetime_;
 };
+
+}// namespace arf
+
+namespace arf::clock {
 
 Clock& real_clock();
 Clock& simulation_clock();

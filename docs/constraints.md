@@ -48,7 +48,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 - C++20. Compilers: gcc 14, clang 19, latest emcc.
 - Build: CMake + Ninja. Separate git repositories, git submodules.
 - Fast incremental builds are required: Ninja, ccache, mold or lld.
-- Shaders are written in HLSL and translated to GLSL ES / WGSL offline at build time.
+- Shaders: see ADR-015.
 
 ## Testing
 - Tests must run without a GPU and without a window: null window, null renderer,
@@ -65,3 +65,4 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Nominal context is 1M tokens; the real usable size is unknown (see Q-001).
 - Tasks are small: a few minutes or up to about 1M tokens.
 - The human reads all code.
+

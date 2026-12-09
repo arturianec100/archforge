@@ -25,7 +25,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - All free functions of this module live in `arf::eventloop` (module decision): confirmed.
 - The loop computes the real dt of each turn from `clock::monotonic_now()` and passes it to `advance` (changed, confirmed).
 - A long pause must not make the fixed schedule run thousands of steps: the real dt is clamped by `max_frame_dt` (confirmed in chat, value default 250 ms).
-- Hooks that run at the start of every turn: `on_turn_begin`, used by platform on desktop to pump events: confirmed.
+- Hooks that run at the start of every turn: `on_turn_begin`. Platform uses it on desktop to pump SDL events; web uses none (Q-015, closed: option B): confirmed (2026-12-09).
 
 ## Purpose
 The main loop, frame stages, fixed steps, timers, coroutines, turn hooks and desktop io, with one API for all platforms.
@@ -102,6 +102,7 @@ For agents of other modules that schedule work or await in this loop.
 ## Design rules
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
 - Each turn runs the `on_turn_begin` callbacks (B31), computes the real dt from `clock::monotonic_now()`, clamps it (B30), and calls `advance` on the real clock, then on the clocks that schedules use.
+- Desktop: platform registers an `on_turn_begin` callback at startup that pumps SDL events. Web registers none (Q-015 closed, option B). The loop itself makes no pump call.
 - The loop calls `advance` on each clock once per turn; the clock applies its own scale (clock module).
 - A Task owns its coroutine frame and destroys it if the coroutine did not finish.
 - Every awaiter stores its executor and its clock at creation (B24). A clock keeps the list of awaiters registered on it, so destroying the clock can find them (B28).
@@ -119,5 +120,4 @@ Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (num
 Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 
 ## Decisions
-Global ADR-007, ADR-009, ADR-010. Clock rules are in modules/clock.md. No module-specific ADRs.
-
+Global ADR-007, ADR-009, ADR-010, ADR-013 (Q-015 closed, option B). Clock rules are in modules/clock.md. No module-specific ADRs.

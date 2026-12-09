@@ -8,7 +8,7 @@ Index (one line per ADR, newest last):
 
 | ID | Title | Status | Modules |
 |---|---|---|---|
-| ADR-003 | Ownership and smart pointers | accepted | all |
+| ADR-003 | Ownership and smart pointers | recommendation | all |
 | ADR-004 | Default containers | accepted | common |
 | ADR-005 | Error handling | superseded by ADR-009 | all |
 | ADR-006 | Namespaces | accepted | all |
@@ -16,7 +16,9 @@ Index (one line per ADR, newest last):
 | ADR-009 | Error handling: check never traps | accepted | all |
 | ADR-010 | Test framework: doctest | accepted | all |
 | ADR-012 | Fixed-width integer types in arf | accepted | common, all |
-| ADR-013 | Input through SDL3 on all platforms | accepted | input, platform |
+| ADR-013 | Input through SDL3 on all platforms | accepted | input, platform, eventloop |
+| ADR-014 | Diligent Engine for rendering on web and desktop | accepted | renderer (planned) |
+| ADR-015 | Shader source language: HLSL, compiled by DXC | accepted | renderer (planned) |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -24,7 +26,7 @@ Rules:
 - The entry owns the WHY. Module and lib docs own the resulting rules.
 - Options are not listed. A rejected option that someone may propose again goes to "Rejected": one line with the reason.
 - When superseded: delete the entry body, keep the index line, add a one-line reason.
-- Every entry here must be followed by every coding task.
+- Every accepted entry here must be followed by every coding task. A recommendation is a default that a module may depart from, with a reason in its module doc.
 
 ---
 
@@ -32,18 +34,18 @@ Form of an entry and of an index line: docs/templates.md.
 
 ## ADR-003: Ownership and smart pointers
 
-**Status:** accepted
+**Status:** recommendation (not a rule; a module may depart from it)
 **Context:** Many modules share objects. Asset loading is asynchronous, so a
 load can finish after the owner is gone.
 
-**Decision:**
-- Preference order: value, std::unique_ptr, handle (modules/resources.md, AssetId and Handle), std::shared_ptr.
-  std::weak_ptr is allowed with shared_ptr.
-- T* and T& always mean "does not own".
+**Recommendation:**
+- Preferred order: value, std::unique_ptr, handle (common, Handle<Tag>), std::shared_ptr.
+  std::weak_ptr is used with shared_ptr.
+- T* and T& mean "does not own".
 - std:: pointer types are written directly, with no aliases.
-- Third-party pointer types stay inside the module that uses them.
+- Third-party types may appear in public APIs (for example SDL_Window*).
 - C libraries are wrapped in std::unique_ptr with a custom deleter.
-- How assets are owned is decided in modules/resources.md.
+- Asset ownership is decided per module (no shared rule).
 
 **Why:** Standard types need no extra code and are known to agents and the human.
 **Rejected:** own or intrusive smart pointer (only useful if shared_ptr proves too slow).
@@ -158,16 +160,51 @@ Superseded by ADR-009: `check` no longer traps in any build.
 ## ADR-013: Input through SDL3 on all platforms
 
 **Status:** accepted
-**Closes:** Q-013
+**Closes:** Q-013; Q-015 (option B: desktop pumps SDL events in on_turn_begin, web makes no pump call)
 **Scope:** global
 **Context:** On web, one DOM input event reached both SDL and the emscripten input callbacks on the same canvas. Counts differed: 205 duplicate matches and 195 events seen by one side only on desktop Chrome, 0 matches and 400 on one side only on Android Chrome (spike, 2026-12-02). SDL3 fullscreen returned true on Android Chrome in a touch (F5).
 
 **Decision:**
 - Keyboard, mouse, gamepad and touch input is read through SDL3 on desktop and on web.
 - No emscripten input callbacks are registered for input.
-- Input is pumped once per turn; where the pump call sits is open (Q-015).
-- Input received during a pause is dropped by the input module (modules/input.md). It is not queued.
+- Input is dropped while a drop reason from modules/input.md (B3) is set. Game code reads no input while any pause reason is set. The GUI receives input during every pause, except where B3 drops it.
+- The desktop pumps SDL events in an on_turn_begin callback that platform registers. Web makes no pump call.
 
-**Why:** One source of input on every platform, so no duplicate or missing events from two paths.
+**Why:** One source of input on every platform, so no duplicate or missing events from two paths. The GUI keeps working during a pause, while the game waits.
 **Rejected:** B, SDL on desktop and emscripten input on web: two paths on one canvas, and the counts did not match in the spike. C, SDL on desktop and emscripten fullscreen and mouse modes on web: in one frame the emscripten request failed after SDL had entered fullscreen (F4).
 **Revisit if:** SDL3 input misses events on a target browser, or the emscripten SDL3 port changes its event path.
+
+## ADR-014: Diligent Engine for rendering on web and desktop
+
+**Status:** accepted
+**Closes:** Q-002 (Q-003 removed: its fallback is not needed)
+**Scope:** global
+**Context:** Browser rendering needs a WebGL2 backend, and the renderer library affects every graphics module. A spike built Diligent with emscripten and drew a colored triangle and a textured quad in the browser (2026-12-03/04). Debug build, against an SDL-only build: wasm +151 KB raw, +49 KB brotli, about 0.5% of the 10 MB Good download budget. Release sizes, sizes with real assets and time to first frame on the Nokia 5.4 are not measured.
+
+**Decision:**
+- Diligent Engine is the rendering library for web (WebGL2 only) and desktop Linux.
+- We use our fork of it. Its changes are listed in libs/diligent.md.
+- M2 and M3 (constraints.md) are still to be measured on release and on the reference device. If one fails, this ADR is reviewed before the renderer is written.
+
+**Why:** It builds and draws in the browser, and its size cost is small against the budget in the debug build.
+**Rejected:** own GLES renderer (Q-003): a second backend to write, test and maintain, needed only if Diligent fails M2 or M3.
+**Revisit if:** M2 or M3 fails on release and on the device, or re-applying the fork patches on each update costs more than it saves.
+
+## ADR-015: Shader source language: HLSL, compiled by DXC
+
+**Status:** accepted
+**Closes:** Q-016
+**Scope:** global
+**Context:** Diligent takes HLSL for D3D and Vulkan. The emscripten build has no HLSL to GLSL translator (spike). Diligent ships an offline converter (HLSL2GLSLConverterLib, readme dated 2015 to 2018, no macro expansion, no implicit conversions) and DXC, glslang and SPIRV-Cross used by its own build. The browser cannot compile shaders.
+
+**Decision:**
+- HLSL is the only shader source that we write.
+- DXC compiles all targets. For Vulkan and GLES it emits SPIR-V. DXC expands macros before compiling.
+- For web, SPIRV-Cross translates the SPIR-V to GLSL ES 300. This runs offline at build time.
+- HLSL2GLSLConverterLib is not used on any path.
+- The browser receives only compiled variants. No compiler and no SPIR-V tools ship in the web build.
+- WebGL2 is the only web target. WGSL is not in scope.
+
+**Why:** One source and one compiler for all targets. DXC expands macros, which generated shader variants need. The converter's readme limits (no macros, no implicit conversions) and its age make it the weaker path.
+**Rejected:** HLSL2GLSLConverterLib (no macro expansion, strict GLES typing, readme 2015 to 2018); GLSL 4.50 as source (a second source language, and D3D still needs a translation); GLSL ES as the only source (web-only, D3D needs a translation later).
+**Revisit if:** SPIRV-Cross output fails the WebGL2 compile for our shaders, or DXC cannot emit SPIR-V for a feature we need.

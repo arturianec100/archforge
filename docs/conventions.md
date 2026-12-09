@@ -5,6 +5,8 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 ## Names
 - Namespaces: rule in ADR-006. Internals a header must expose are in `arf::<module>::detail`.
   Fakes are in the namespace of what they replace. No namespace aliases.
+  Exception to ADR-006: `Clock` lives in `arf`, not in `arf::clock` (module clock).
+- Tag types (`XxxTag`, used as `Handle<XxxTag>`) are declared in the module whose functions take or return `Handle<XxxTag>`.
 - Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
   the module behind free functions. Anything that can have several instances is a class.
   A fake is installed through a setter of the module; a test restores the default at its end.
@@ -21,7 +23,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Layout: `engine/<module>/` and `editor/<module>/`, the same rules for both. A `.h` and its `.cpp` are in the same directory (no separate include/src).
 - `engine/topmost.h` and `editor/topmost.h` (with their .cpp) hold code that belongs to no module. No module code there.
 - Games are not in this repository: a game includes it as a git submodule. The engine knows no game path.
-- snake_case.h / snake_case.cpp. `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
+- snake_case.h / snake_case.cpp. `snake_case.hpp` only for template-only code with no .cpp (2026-12-09). `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
 - Do not write the file path or file name in a comment at the top of a file.
 - Source files have no license or copyright header. The license is LICENSE.md (Apache-2.0)
   at the repository root. Do not add headers to new files.
@@ -29,6 +31,10 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
 - Tests: one file per module, `tests/<module>_test.cpp`, never next to the code. `tests/main.cpp` holds only the doctest entry point.
+
+## Build defines
+- CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.
+- `NDEBUG` and `ARF_STRIP_MESSAGES` are unchanged.
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.

@@ -38,15 +38,17 @@ Headers and .cpp files are written from this doc by an implementation agent.
   clock. No header of common includes clock: confirmed.
 - Reference type checks at scene load and save are not in common. They belong to scene_loader: confirmed.
 - common does not depend on logging. Anything that must be logged is logged by the caller: confirmed.
-- The index file of used AssetIds is owned by scene_loader, not common: confirmed (Q-014).
+- The index file of used AssetIds is owned by scene_loader, not common: confirmed.
 - If more than 2^20 AssetIds are asked for within one second, AssetId::generate() returns 0:
-  confirmed (Q-015, human decision; replaces an earlier "wait for the next second" that was not
-  implementable without an event loop).
+  confirmed by the human; replaces an earlier "wait for the next second" that was not
+  implementable without an event loop.
+- `fixed_string<N>`, a string literal as a non-type template parameter, lives in common. It is used by
+  NamedAction (input) and by reflection: confirmed (2026-12-09).
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias,
-the string hash alias and AssetId. It also holds `failEmptyCall`, the one trap of the engine's own
-contract (B6). It is NOT the place for the contract check `check` (module logging), for allocators
+the string hash alias, AssetId and `fixed_string`. It also holds `failEmptyCall`, the one trap of the
+engine's own contract (B6). It is NOT the place for the contract check `check` (module logging), for allocators
 (a later module memory), for the time span (module clock), for scene reference checks or the index
 file of AssetIds (module scene_loader), or for error enums (each module has its own, ADR-009).
 It holds no logic of any module.
@@ -64,6 +66,8 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
   Static member function `AssetId::generate()` returns a new AssetId (B13, B16).
 - asset_id.cpp: the only file of common that includes clock.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
+- fixed_string.hpp: `fixed_string<N>`, a structural class holding a string literal of N-1 characters
+  and its terminator. Template only, so .hpp (conventions.md).
 
 ## Consumer summary
 For agents of other modules that call common. Facts only; the rules below state them.
@@ -79,6 +83,8 @@ For agents of other modules that call common. Facts only; the rules below state 
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
   Moving it leaves the source empty (B7).
+- `fixed_string<N>`: usable as a non-type template parameter; converts to `std::string_view` (B18).
+  Two values with equal content are the same type (B19).
 - Threading: value types and aliases only, no shared state. Container thread-safety is that of the
   underlying STL or Boost type. `failEmptyCall` runs on the calling thread.
 
@@ -113,7 +119,12 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - B14: Two AssetIds generated within the same second are different, as long as B16 does not apply (suggested).
 - B15: Equal AssetIds have equal values; copying an AssetId gives an equal one (suggested).
 - B16: If more than 2^20 AssetIds are generated within one second, `AssetId::generate()` returns 0
-  (confirmed, Q-015). It does not wait, does not fail and does not trap.
+  (confirmed by the human). It does not wait, does not fail and does not trap.
+- B17: A default-constructed `fixed_string` holds the empty string (default).
+- B18: `fixed_string<N>` converts to `std::string_view` with the same content; `size()` is the length
+  without the terminator (default).
+- B19: Two `fixed_string` values with equal content are the same type (default; the rule for non-type
+  template parameters).
 - Moved out of common: the resources rules B4–B7 (type check of scene references, skip with
   warning, keep the id on save) now belong to scene_loader. Their IDs are not reused here.
 
@@ -150,7 +161,7 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - The time for AssetId comes from clock, read only in asset_id.cpp (see Public API).
 - One AssetId type for all assets. The asset type is not part of the ID.
 - The set of used AssetIds is kept in an index file, so the engine works without the editor.
-  The file is owned by scene_loader (Q-014); common neither reads nor writes it.
+  The file is owned by scene_loader; common neither reads nor writes it.
   Format (default for now): one CBOR file with an array of uint64 (depends on Q-005).
 - Boost and tl::expected build with -fno-exceptions (verify). Boost may need our own
   boost::throw_exception; who defines it: not decided.
@@ -158,6 +169,9 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   through asset_id.cpp. clock depends on common, so the module graph has a cycle; no header cycle exists.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
   tl::expected; entt for hashed_string only (id width, it does not own the string).
+- `fixed_string<N>` has one public member: a char array of size N holding the literal and its terminator.
+  It is a structural type, so it can be a non-type template parameter (default). It has no methods
+  beyond the conversion to `std::string_view` (B18). Its header is header-only, `fixed_string.hpp`.
 
 ## Test strategy
 Tests use doctest (ADR-010) in `tests/common_test.cpp`. No fakes are needed for the value types
@@ -177,6 +191,8 @@ not the actual time.
 - B16 is not tested: its trigger depends on wall time (2^20 calls within one second), so a test
   would be flaky. It is covered by the rule only.
 - Container aliases: a compile-time test that each alias names the expected type.
+- fixed_string: `static_assert` that a value of a literal is usable as a template argument (B17, B19);
+  conversion to `std::string_view` and `size()` checked at compile time (B18).
 
 ## User messages
 None.

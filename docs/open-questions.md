@@ -21,22 +21,6 @@ Form of an entry: docs/templates.md.
 count how often it breaks a hard rule or misses an acceptance criterion  
 **Leaning:** none
 
-### Q-002: Does Diligent Engine work well enough in the browser?
-**Asked:** 2026-11-12  
-**Blocks:** the renderer design, every graphics module, the first triangle milestone  
-**Options:** Diligent (WebGL2/GLES now, WebGPU/Vulkan later) / own light GLES renderer  
-**How to decide:** spike: build a triangle and a textured model with Diligent via emcc, with the context created by the renderer from `Window::sdl_window()` or `Window::canvas_selector()`;
-measure wasm size (brotli) and startup on the reference device. Fail if it breaks
-the "Good" budget on its own (verify against constraints.md)  
-**Leaning:** Diligent (unverified)
-
-### Q-003: Own GLES renderer as the fallback: what is its scope?
-**Asked:** 2026-11-12  
-**Blocks:** nothing yet (only matters if Q-002 fails)  
-**Options:** minimal (forward, low poly, few materials) / design it as a second backend anyway  
-**How to decide:** decided after Q-002; the spike result sets the scope  
-**Leaning:** none
-
 ### Q-004: Which JSON library?
 **Asked:** 2026-11-12  
 **Blocks:** serialization module, editor save/load  
@@ -115,3 +99,11 @@ a weak model handles each; check inspector and reflection integration
 **Options:** A. one call per turn in an `on_turn_begin` callback, on all platforms / B. desktop only, web without a pump call  
 **How to decide:** the spike showed SDL on web gets DOM events without a pump, and native needs one; check that option A keeps one pump call per turn and does not drop events on desktop (verify on the reference desktop)  
 **Leaning:** A (unverified)
+
+### Q-017: Template engine for shader generation
+**Asked:** 2026-12-09  
+**Blocks:** the aspect generator in the draft docs/modules/drafts/render_materials.md  
+**Options:** A. jinja2cpp (C++ port of Jinja2; must give template and aspect line numbers on errors; check maintenance and C++20 build) / B. own generator with named slots, each slot filled exactly once, errors with aspect and line  
+**How to decide:** check jinja2cpp's last commit and whether its errors report template and aspect line numbers; write one template with three aspects per option; compare readability of the output and quality of errors  
+**Leaning:** none
+

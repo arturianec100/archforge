@@ -10,6 +10,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - `time_now()` returns `arf::time_point` in UTC. It is a free function in `arf::clock`: confirmed.
 - `duration` is the one time-span type of all modules, in `arf` (ADR-006): confirmed.
 - `time_point` is an alias of `std::chrono::system_clock::time_point`: confirmed.
+- `Clock` is a class in `arf`, not in `arf::clock`. It is the one exception to ADR-006, because its owner is clear from its name: confirmed (2026-12-09).
 - `Clock` is a class with a parent, a scale and its own dt. The root clock is the real time: confirmed.
 - Each clock is created with a flag `follows_pause`. The simulation clock has it set; the presentation clock and the root do not (changed, confirmed).
 - Scale is `float`, default 1.0, set per clock with `set_scale`, which works on every clock. Negative or NaN is rejected: confirmed (changed).
@@ -28,14 +29,14 @@ It is NOT the event loop and its timers (eventloop), NOT the reaction of audio, 
 Headers engine/clock/clock.h, engine/clock/duration.h, engine/clock/pause.h, with .cpp files.
 - `duration` (in `arf`): int64 nanoseconds. `time_point` (in `arf`): alias of `std::chrono::system_clock::time_point`.
 - `monotonic_now()` and `time_now()`: free functions in `arf::clock` (ADR-007).
-- `Clock`: non-copyable, non-movable. Created with a reference to its parent and the flag `follows_pause`, or as the root.
+- `Clock` (in `arf`): non-copyable, non-movable. Created with a reference to its parent and the flag `follows_pause`, or as the root.
   - `scale()` and `set_scale(float)`: the set scale, not the effective one.
   - `dt()`: the scaled delta of the last advance. `now()`: the scaled total since the clock's start.
   - `advance(duration real_dt)`: called by eventloop once per turn with the real dt. Scales it and keeps the fractional remainder.
-- `real_clock()`: the root. `simulation_clock()`: child of the root with `follows_pause` set. `presentation_clock()`: child of the root without it.
+- `real_clock()`: the root. `simulation_clock()`: child of the root with `follows_pause` set. `presentation_clock()`: child of the root without it. These are free functions in `arf::clock` and return `Clock&`.
 - `enum class PauseReason` with `underlying_type` `std::uint32_t`, eight enumerators with the values in Requirements. The mask type is `std::underlying_type_t<PauseReason>`.
 - `pause_set(PauseReason, bool)`, `pause_mask()`: free functions in `arf::clock`.
-- `subscribe_pause(fn(PauseMask old, PauseMask now))` returns `Handle<PauseSubscriptionTag>`; `unsubscribe_pause(handle)`.
+- `subscribe_pause(fn(PauseMask old, PauseMask now))` returns `Handle<PauseSubscriptionTag>`; `unsubscribe_pause(handle)`. `PauseSubscriptionTag` is declared here, because these functions take and return its handle.
 
 ## Consumer summary
 For agents of other modules that read time, pause, or take a clock.
