@@ -19,8 +19,7 @@ std::string stacktrace() {
         return {};
     }
     std::string text(static_cast<std::size_t>(needed) + SLACK_BYTES, '\0');
-    const int written = emscripten_get_callstack(FLAGS, text.data(),
-                                                 static_cast<int>(text.size()));
+    const int written = emscripten_get_callstack(FLAGS, text.data(), static_cast<int>(text.size()));
     if (written <= 0) {
         return {};
     }

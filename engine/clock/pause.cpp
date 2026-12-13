@@ -33,14 +33,14 @@ std::vector<Subscription> subscriptions;
 
 }// namespace
 
-void pause_set(PauseReason reason, bool paused) {
-    const PauseMask bit = static_cast<PauseMask>(reason);
+void pause_set(PauseReason reason, const bool paused) {
+    const auto bit = static_cast<PauseMask>(reason);
     if (!ARF_CHECK(bit != 0 && (bit & static_cast<PauseMask>(bit - 1)) == 0,
                    "pause reason must contain one bit")) {
         return;
     }
-    const bool known_reason = (bit & SIMULATION_PAUSE_MASK) != 0;
-    if (!ARF_CHECK(known_reason, "unknown pause reason")) {
+    if (const bool known_reason = (bit & SIMULATION_PAUSE_MASK) != 0;
+        !ARF_CHECK(known_reason, "unknown pause reason")) {
         return;
     }
     const PauseMask old_mask = current_mask;
@@ -56,8 +56,7 @@ void pause_set(PauseReason reason, bool paused) {
 
     std::vector<Subscription> registered;
     registered.reserve(subscriptions.size());
-    std::ranges::copy_if(subscriptions, std::back_inserter(registered),
-                        &Subscription::active);
+    std::ranges::copy_if(subscriptions, std::back_inserter(registered), &Subscription::active);
     for (const auto& subscription : registered) {
         subscription.fn(old_mask, new_mask);
     }
@@ -71,7 +70,7 @@ Handle<PauseSubscriptionTag> subscribe_pause(std::function<void(PauseMask, Pause
     if (!ARF_CHECK(static_cast<bool>(fn), "pause subscriber must not be empty")) {
         return {};
     }
-    const auto max_index =
+    constexpr auto max_index =
         static_cast<std::size_t>(std::numeric_limits<Handle<PauseSubscriptionTag>::Index>::max());
     if (!ARF_CHECK(subscriptions.size() < max_index, "pause subscription handles exhausted")) {
         return {};
@@ -82,7 +81,7 @@ Handle<PauseSubscriptionTag> subscribe_pause(std::function<void(PauseMask, Pause
     return handle;
 }
 
-void unsubscribe_pause(Handle<PauseSubscriptionTag> handle) {
+void unsubscribe_pause(const Handle<PauseSubscriptionTag> handle) {
     if (!ARF_CHECK(handle.valid(), "pause subscription handle must be valid")) {
         return;
     }

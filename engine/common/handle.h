@@ -1,8 +1,8 @@
 #pragma once
 
-#include <compare>
+#include "common/numtypes.h"
+
 #include <cstddef>
-#include <cstdint>
 
 namespace arf {
 
@@ -13,15 +13,16 @@ namespace arf {
 template <class Tag>
 class Handle {
 public:
-    using Index = std::uint32_t;
-    using Generation = std::uint32_t;
+    using Index = uint32_t;
+    using Generation = uint32_t;
 
     // Invalid handle: index 0, generation 0 (B1).
     constexpr Handle() noexcept = default;
 
     // Called by the storage that issues handles. Generation 0 is invalid (B9).
-    constexpr Handle(Index index, Generation generation) noexcept
-        : index_(index), generation_(generation) {
+    constexpr Handle(const Index index, const Generation generation) noexcept
+        : index_(index),
+          generation_(generation) {
     }
 
     [[nodiscard]] constexpr Index index() const noexcept {
@@ -43,10 +44,10 @@ public:
 
     // Found by ADL for boost::hash, used by boost::unordered_flat_map (B11, verify).
     // Folds 64 bits into size_t, so it also works where size_t is 32 bits (wasm32).
-    friend constexpr std::size_t hash_value(const Handle& handle) noexcept {
-        const std::uint64_t combined =
-            (static_cast<std::uint64_t>(handle.index_) << 32) | handle.generation_;
-        return static_cast<std::size_t>(combined ^ (combined >> 32));
+    friend constexpr size_t hash_value(const Handle& handle) noexcept {
+        const uint64_t combined =
+            (static_cast<uint64_t>(handle.index_) << 32) | handle.generation_;
+        return static_cast<size_t>(combined ^ (combined >> 32));
     }
 
 private:

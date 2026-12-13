@@ -1,7 +1,7 @@
 // Separate translation unit: this part includes entt and registers the same entries.
-#include <entt/entt.hpp>
-
 #include "counter.h"
+
+#include <entt/entt.hpp>
 
 #include <cstdio>
 #include <tuple>
@@ -10,7 +10,9 @@ using namespace arf::reflection_spike;
 
 int main() {
     entt::meta_factory<Counter> factory;
-    std::apply([&factory](auto... entries) { (factory.func<decltype(entries)::ptr>(entries.name), ...); }, method_list<Counter>::entries);
+    std::apply(
+        [&factory](auto... entries) { (factory.func<decltype(entries)::ptr>(entries.name), ...); },
+        method_list<Counter>::entries);
 
     const auto type = entt::resolve<Counter>();
     std::size_t count = 0;

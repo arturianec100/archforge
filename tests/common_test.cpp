@@ -29,8 +29,8 @@ static_assert(!std::is_convertible_v<OtherHandle, TestHandle>);
 static_assert(!std::is_constructible_v<OtherHandle, TestHandle>);
 static_assert(!std::is_constructible_v<TestHandle, OtherHandle>);
 static_assert(std::is_same_v<arf::flat_map<int, int>, boost::container::flat_map<int, int>>);
-static_assert(std::is_same_v<arf::unordered_flat_map<int, int>,
-                             boost::unordered_flat_map<int, int>>);
+static_assert(
+    std::is_same_v<arf::unordered_flat_map<int, int>, boost::unordered_flat_map<int, int>>);
 static_assert(std::is_same_v<arf::small_vector<int, 8>, boost::container::small_vector<int, 8>>);
 static_assert(std::is_same_v<arf::circular_buffer<int>, boost::circular_buffer<int>>);
 
@@ -103,8 +103,7 @@ TEST_CASE("common: move_only_function starts empty and accepts move-only callabl
     arf::move_only_function<int()> empty;
     CHECK(empty == nullptr);
 
-    arf::move_only_function<int()> function{
-        [value = std::make_unique<int>(42)] { return *value; }};
+    arf::move_only_function<int()> function{[value = std::make_unique<int>(42)] { return *value; }};
     CHECK(function != nullptr);
 
     arf::move_only_function<int()> moved{std::move(function)};

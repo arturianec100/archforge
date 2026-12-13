@@ -1,5 +1,7 @@
 #pragma once
 
+#include "common/numtypes.h"
+
 #include <concepts>
 #include <cstddef>
 #include <functional>
@@ -15,16 +17,16 @@ namespace detail {
 // Not for direct use. Definitions are in move_only_function.cpp.
 class MoveOnlyStorage {
 public:
-    static constexpr std::size_t BUFFER_SIZE = 3 * sizeof(void*);
-    static constexpr std::size_t BUFFER_ALIGN = alignof(void*);
+    static constexpr size_t BUFFER_SIZE = 3 * sizeof(void*);
+    static constexpr size_t BUFFER_ALIGN = alignof(void*);
 
     // Per-callable-type operations, built by the template below.
     struct Ops {
         // Move-constructs the callable at `to` from the one at `from`, then destroys the source.
         void (*relocate)(void* from, void* to) noexcept;
         void (*destroy)(void* object) noexcept;
-        std::size_t size;
-        std::size_t align;
+        size_t size;
+        size_t align;
     };
 
     MoveOnlyStorage() noexcept = default;
@@ -52,7 +54,7 @@ private:
     // Precondition: this is empty.
     void take_from(MoveOnlyStorage& other) noexcept;
 
-    alignas(BUFFER_ALIGN) unsigned char buffer_[BUFFER_SIZE];
+    alignas(BUFFER_ALIGN) unsigned char buffer_[BUFFER_SIZE]{};
     void* heap_ = nullptr;
     const Ops* ops_ = nullptr;
 };
@@ -71,13 +73,13 @@ void destroy_object(void* object) noexcept {
 
 template <class F>
 inline constexpr MoveOnlyStorage::Ops MOVE_ONLY_OPS = {
-    &relocate_inline<F>, &destroy_object<F>, sizeof(F), alignof(F)};
+    .relocate = &relocate_inline<F>, .destroy = &destroy_object<F>, .size = sizeof(F), .align = alignof(F)};
 
 // A callable lives in the buffer if it fits and moving it cannot fail.
 template <class F>
-inline constexpr bool STORED_INLINE = sizeof(F) <= MoveOnlyStorage::BUFFER_SIZE &&
-                                      alignof(F) <= MoveOnlyStorage::BUFFER_ALIGN &&
-                                      std::is_nothrow_move_constructible_v<F>;
+inline constexpr bool STORED_INLINE =
+    sizeof(F) <= MoveOnlyStorage::BUFFER_SIZE && alignof(F) <= MoveOnlyStorage::BUFFER_ALIGN &&
+    std::is_nothrow_move_constructible_v<F>;
 
 // Called when an empty move_only_function is invoked (B6). Never returns.
 // Debug: message and stack trace to stderr, written and flushed, then trap.
@@ -100,7 +102,8 @@ public:
     }
 
     move_only_function(move_only_function&& other) noexcept
-        : storage_(std::move(other.storage_)), invoke_(std::exchange(other.invoke_, nullptr)) {
+        : storage_(std::move(other.storage_)),
+          invoke_(std::exchange(other.invoke_, nullptr)) {
     }
 
     move_only_function(const move_only_function&) = delete;
@@ -111,8 +114,8 @@ public:
                  std::is_invocable_r_v<R, std::decay_t<F>&, Args...>)
     move_only_function(F&& callable) {
         using Callable = std::decay_t<F>;
-        void* where = storage_.acquire(detail::MOVE_ONLY_OPS<Callable>,
-                                       detail::STORED_INLINE<Callable>);
+        void* where =
+            storage_.acquire(detail::MOVE_ONLY_OPS<Callable>, detail::STORED_INLINE<Callable>);
         ::new (where) Callable(std::forward<F>(callable));
         invoke_ = &invoke_object<Callable>;
     }

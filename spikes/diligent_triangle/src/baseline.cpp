@@ -2,26 +2,22 @@
 #include <SDL3/SDL_opengl.h>
 
 #ifdef __EMSCRIPTEN__
-#    include <emscripten/emscripten.h>
+#include <emscripten/emscripten.h>
 #endif
 
 namespace {
 
-struct App
-{
-    SDL_Window*   window     = nullptr;
+struct App {
+    SDL_Window* window = nullptr;
     SDL_GLContext gl_context = nullptr;
-    bool          first_frame = true;
+    bool first_frame = true;
 };
 
-void render_frame(void* user_data)
-{
+void render_frame(void* user_data) {
     auto& app = *static_cast<App*>(user_data);
     SDL_Event event;
-    while (SDL_PollEvent(&event))
-    {
-        if (event.type == SDL_EVENT_QUIT)
-        {
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_QUIT) {
 #ifdef __EMSCRIPTEN__
             emscripten_cancel_main_loop();
 #else
@@ -36,8 +32,7 @@ void render_frame(void* user_data)
     glClear(GL_COLOR_BUFFER_BIT);
     SDL_GL_SwapWindow(app.window);
 
-    if (app.first_frame)
-    {
+    if (app.first_frame) {
         app.first_frame = false;
 #ifdef __EMSCRIPTEN__
         EM_ASM({
@@ -48,15 +43,13 @@ void render_frame(void* user_data)
     }
 }
 
-} // namespace
+}// namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     (void)argc;
     (void)argv;
     App app;
-    if (!SDL_Init(SDL_INIT_VIDEO))
-    {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Init: %s", SDL_GetError());
         return 1;
     }
@@ -77,8 +70,7 @@ int main(int argc, char** argv)
 #ifdef __EMSCRIPTEN__
     emscripten_set_main_loop_arg(render_frame, &app, 0, 1);
 #else
-    for (;;)
-    {
+    for (;;) {
         render_frame(&app);
     }
 #endif

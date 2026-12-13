@@ -1,25 +1,24 @@
-#include <cstdio>
-#include <vector>
+#include "DeviceContext.h"
+#include "EngineFactory.h"
+#include "EngineFactoryOpenGL.h"
+#include "GraphicsTypes.h"
+#include "PipelineState.h"
+#include "RefCntAutoPtr.hpp"
+#include "RenderDevice.h"
+#include "Shader.h"
+#include "ShaderResourceBinding.h"
+#include "SwapChain.h"
+#include "Texture.h"
 
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>
 
-#include "RefCntAutoPtr.hpp"
-#include "GraphicsTypes.h"
-#include "EngineFactory.h"
-#include "EngineFactoryOpenGL.h"
-#include "RenderDevice.h"
-#include "DeviceContext.h"
-#include "SwapChain.h"
-#include "PipelineState.h"
-#include "Shader.h"
-#include "Texture.h"
-#include "ShaderResourceBinding.h"
+#include <cstdio>
+#include <vector>
 
 using namespace Diligent;
 
-namespace
-{
+namespace {
 
 constexpr char kTriangleVS[] = R"(
 out vec3 v_color;
@@ -84,48 +83,47 @@ void main()
 }
 )";
 
-RefCntAutoPtr<IDeviceContext>         g_context;
-RefCntAutoPtr<IRenderDevice>          g_device;
-RefCntAutoPtr<ISwapChain>             g_swapchain;
-RefCntAutoPtr<IPipelineState>         g_triangle_pso;
-RefCntAutoPtr<IPipelineState>         g_quad_pso;
+RefCntAutoPtr<IDeviceContext> g_context;
+RefCntAutoPtr<IRenderDevice> g_device;
+RefCntAutoPtr<ISwapChain> g_swapchain;
+RefCntAutoPtr<IPipelineState> g_triangle_pso;
+RefCntAutoPtr<IPipelineState> g_quad_pso;
 RefCntAutoPtr<IShaderResourceBinding> g_quad_srb;
-RefCntAutoPtr<ITextureView>           g_tex_srv;
+RefCntAutoPtr<ITextureView> g_tex_srv;
 
-RefCntAutoPtr<IShader> MakeShader(IRenderDevice* device, const char* source, SHADER_TYPE type, const char* name)
-{
+RefCntAutoPtr<IShader>
+MakeShader(IRenderDevice* device, const char* source, SHADER_TYPE type, const char* name) {
     ShaderCreateInfo ci;
-    ci.SourceLanguage                  = SHADER_SOURCE_LANGUAGE_GLSL;
+    ci.SourceLanguage = SHADER_SOURCE_LANGUAGE_GLSL;
     ci.Desc.UseCombinedTextureSamplers = true;
-    ci.Desc.ShaderType                 = type;
-    ci.Desc.Name                       = name;
-    ci.EntryPoint                      = "main";
-    ci.Source                          = source;
+    ci.Desc.ShaderType = type;
+    ci.Desc.Name = name;
+    ci.EntryPoint = "main";
+    ci.Source = source;
 
     RefCntAutoPtr<IShader> shader;
     device->CreateShader(ci, &shader);
     return shader;
 }
 
-RefCntAutoPtr<IPipelineState> MakePSO(IRenderDevice*                    device,
-                                      TEXTURE_FORMAT                    rtv_format,
-                                      const char*                       name,
-                                      IShader*                          vs,
-                                      IShader*                          ps,
+RefCntAutoPtr<IPipelineState> MakePSO(IRenderDevice* device,
+                                      TEXTURE_FORMAT rtv_format,
+                                      const char* name,
+                                      IShader* vs,
+                                      IShader* ps,
                                       const ShaderResourceVariableDesc* vars,
-                                      Uint32                            num_vars)
-{
+                                      Uint32 num_vars) {
     GraphicsPipelineStateCreateInfo ci;
-    ci.PSODesc.Name                        = name;
-    ci.PSODesc.PipelineType                = PIPELINE_TYPE_GRAPHICS;
-    ci.PSODesc.ResourceLayout.Variables    = vars;
+    ci.PSODesc.Name = name;
+    ci.PSODesc.PipelineType = PIPELINE_TYPE_GRAPHICS;
+    ci.PSODesc.ResourceLayout.Variables = vars;
     ci.PSODesc.ResourceLayout.NumVariables = num_vars;
 
-    ci.GraphicsPipeline.NumRenderTargets             = 1;
-    ci.GraphicsPipeline.RTVFormats[0]                = rtv_format;
-    ci.GraphicsPipeline.DSVFormat                    = TEX_FORMAT_UNKNOWN;
-    ci.GraphicsPipeline.PrimitiveTopology            = PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-    ci.GraphicsPipeline.RasterizerDesc.CullMode      = CULL_MODE_NONE;
+    ci.GraphicsPipeline.NumRenderTargets = 1;
+    ci.GraphicsPipeline.RTVFormats[0] = rtv_format;
+    ci.GraphicsPipeline.DSVFormat = TEX_FORMAT_UNKNOWN;
+    ci.GraphicsPipeline.PrimitiveTopology = PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    ci.GraphicsPipeline.RasterizerDesc.CullMode = CULL_MODE_NONE;
     ci.GraphicsPipeline.DepthStencilDesc.DepthEnable = False;
 
     ci.pVS = vs;
@@ -136,18 +134,15 @@ RefCntAutoPtr<IPipelineState> MakePSO(IRenderDevice*                    device,
     return pso;
 }
 
-RefCntAutoPtr<ITextureView> MakeCheckerTexture(IRenderDevice* device)
-{
+RefCntAutoPtr<ITextureView> MakeCheckerTexture(IRenderDevice* device) {
     constexpr Uint32 kSize = 256;
     constexpr Uint32 kCell = 32;
 
     std::vector<Uint8> pixels(kSize * kSize * 4);
-    for (Uint32 y = 0; y < kSize; ++y)
-    {
-        for (Uint32 x = 0; x < kSize; ++x)
-        {
+    for (Uint32 y = 0; y < kSize; ++y) {
+        for (Uint32 x = 0; x < kSize; ++x) {
             const bool odd = ((x / kCell) + (y / kCell)) & 1;
-            Uint8*     p   = &pixels[(y * kSize + x) * 4];
+            Uint8* p = &pixels[(y * kSize + x) * 4];
             p[0] = odd ? 255 : 30;
             p[1] = odd ? 200 : 60;
             p[2] = odd ? 60 : 255;
@@ -156,54 +151,55 @@ RefCntAutoPtr<ITextureView> MakeCheckerTexture(IRenderDevice* device)
     }
 
     TextureDesc td;
-    td.Name      = "Checker";
-    td.Type      = RESOURCE_DIM_TEX_2D;
-    td.Width     = kSize;
-    td.Height    = kSize;
+    td.Name = "Checker";
+    td.Type = RESOURCE_DIM_TEX_2D;
+    td.Width = kSize;
+    td.Height = kSize;
     td.MipLevels = 1;
-    td.Format    = TEX_FORMAT_RGBA8_UNORM_SRGB;
-    td.Usage     = USAGE_IMMUTABLE;
+    td.Format = TEX_FORMAT_RGBA8_UNORM_SRGB;
+    td.Usage = USAGE_IMMUTABLE;
     td.BindFlags = BIND_SHADER_RESOURCE;
 
     TextureSubResData sub{pixels.data(), static_cast<Uint64>(kSize * 4)};
-    TextureData       init{&sub, 1};
+    TextureData init{&sub, 1};
 
     RefCntAutoPtr<ITexture> texture;
     device->CreateTexture(td, &init, &texture);
-    if (!texture)
-    {
+    if (!texture) {
         return RefCntAutoPtr<ITextureView>{};
     }
     return RefCntAutoPtr<ITextureView>{texture->GetDefaultView(TEXTURE_VIEW_SHADER_RESOURCE)};
 }
 
-bool InitDiligent()
-{
+bool InitDiligent() {
     EngineGLCreateInfo engine_ci;
-    // Селектор канваса: id="canvas" из shell.html. Проверьте, какую строку передаёт NativeAppBase в OnWindowCreated.
-    engine_ci.Window                       = NativeWindow{"#canvas"};
-    engine_ci.WebGLAttribs.Alpha           = false;
+    // Селектор канваса: id="canvas" из shell.html. Проверьте, какую строку передаёт NativeAppBase в
+    // OnWindowCreated.
+    engine_ci.Window = NativeWindow{"#canvas"};
+    engine_ci.WebGLAttribs.Alpha = false;
     engine_ci.WebGLAttribs.PowerPreference = WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
 
     SwapChainDesc sc_desc;
     sc_desc.DepthBufferFormat = TEX_FORMAT_UNKNOWN;
 
     IDeviceContext* immediate_ctx = nullptr;
-    auto*           factory       = GetEngineFactoryOpenGL();
-    factory->CreateDeviceAndSwapChainGL(engine_ci, &g_device, &immediate_ctx, sc_desc, &g_swapchain);
+    auto* factory = GetEngineFactoryOpenGL();
+    factory->CreateDeviceAndSwapChainGL(
+        engine_ci, &g_device, &immediate_ctx, sc_desc, &g_swapchain);
     g_context.Attach(immediate_ctx);
 
-    if (!g_device || !g_context || !g_swapchain)
-    {
+    if (!g_device || !g_context || !g_swapchain) {
         std::printf("CreateDeviceAndSwapChainGL failed\n");
         return false;
     }
 
     const TEXTURE_FORMAT rtv_format = g_swapchain->GetDesc().ColorBufferFormat;
 
-    RefCntAutoPtr<IShader> tri_vs = MakeShader(g_device, kTriangleVS, SHADER_TYPE_VERTEX, "Triangle VS");
-    RefCntAutoPtr<IShader> tri_ps = MakeShader(g_device, kTrianglePS, SHADER_TYPE_PIXEL, "Triangle PS");
-    g_triangle_pso                = MakePSO(g_device, rtv_format, "Triangle PSO", tri_vs, tri_ps, nullptr, 0);
+    RefCntAutoPtr<IShader> tri_vs =
+        MakeShader(g_device, kTriangleVS, SHADER_TYPE_VERTEX, "Triangle VS");
+    RefCntAutoPtr<IShader> tri_ps =
+        MakeShader(g_device, kTrianglePS, SHADER_TYPE_PIXEL, "Triangle PS");
+    g_triangle_pso = MakePSO(g_device, rtv_format, "Triangle PSO", tri_vs, tri_ps, nullptr, 0);
 
     RefCntAutoPtr<IShader> quad_vs = MakeShader(g_device, kQuadVS, SHADER_TYPE_VERTEX, "Quad VS");
     RefCntAutoPtr<IShader> quad_ps = MakeShader(g_device, kQuadPS, SHADER_TYPE_PIXEL, "Quad PS");
@@ -215,8 +211,7 @@ bool InitDiligent()
 
     g_tex_srv = MakeCheckerTexture(g_device);
 
-    if (!g_triangle_pso || !g_quad_pso || !g_tex_srv)
-    {
+    if (!g_triangle_pso || !g_quad_pso || !g_tex_srv) {
         std::printf("Pipeline or texture creation failed\n");
         return false;
     }
@@ -226,11 +221,10 @@ bool InitDiligent()
     return true;
 }
 
-void RenderFrame()
-{
+void RenderFrame() {
     const SwapChainDesc& desc = g_swapchain->GetDesc();
-    const float          W    = static_cast<float>(desc.Width);
-    const float          H    = static_cast<float>(desc.Height);
+    const float W = static_cast<float>(desc.Width);
+    const float H = static_cast<float>(desc.Height);
 
     ITextureView* rtv = g_swapchain->GetCurrentBackBufferRTV();
     g_context->SetRenderTargets(1, &rtv, nullptr, RESOURCE_STATE_TRANSITION_MODE_TRANSITION);
@@ -258,13 +252,11 @@ void RenderFrame()
     g_swapchain->Present(1);
 }
 
-} // namespace
+}// namespace
 
-int main()
-{
+int main() {
     emscripten_set_canvas_element_size("#canvas", 800, 600);
-    if (!InitDiligent())
-    {
+    if (!InitDiligent()) {
         return 1;
     }
     std::printf("Diligent initialized\n");

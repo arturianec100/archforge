@@ -57,8 +57,8 @@ bool init(InitSettings settings) {
     spdlog::sink_ptr error_file;
 #ifndef __EMSCRIPTEN__
     if (!settings.error_file_path.empty()) {
-        auto sink = std::make_shared<spdlog::sinks::basic_file_sink_st>(settings.error_file_path,
-                                                                        false);
+        auto sink =
+            std::make_shared<spdlog::sinks::basic_file_sink_st>(settings.error_file_path, false);
         sink->set_pattern(FILE_PATTERN);
         sink->set_level(spdlog::level::err);
         error_file = sink;

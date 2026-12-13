@@ -9,7 +9,7 @@ namespace arf {
 class AssetId {
 public:
     constexpr AssetId() noexcept = default;
-    explicit constexpr AssetId(uint64_t value) noexcept : value_(value) {
+    explicit constexpr AssetId(const uint64_t value) noexcept : value_(value) {
     }
 
     // Generates a persistent ID. May wait until the next Unix second if the

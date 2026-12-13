@@ -5,11 +5,11 @@
 #include <tuple>
 
 namespace arf::reflection_spike {
-struct Other {
-};
+struct Other {};
 }// namespace arf::reflection_spike
 
 int main() {
-    std::apply([](auto... entries) { ((void)entries.name, ...); }, arf::reflection_spike::method_list<arf::reflection_spike::Other>::entries);
+    std::apply([](auto... entries) { ((void)entries.name, ...); },
+               arf::reflection_spike::method_list<arf::reflection_spike::Other>::entries);
     return 0;
 }

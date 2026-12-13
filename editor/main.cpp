@@ -19,8 +19,7 @@ constexpr const char* OUTPUT_FILE = "stable_ids.txt";
 
 }// namespace
 
-int main()
-{
+int main() {
     const std::vector<std::string> names{
         "",
         "a",
@@ -44,7 +43,8 @@ int main()
 
     for (const auto& name : names) {
         const auto hash = entt::hashed_string{name.data(), name.size()}.value();
-        out << name << '\t' << "0x" << std::hex << std::setw(16) << std::setfill('0') << hash << '\n';
+        out << name << '\t' << "0x" << std::hex << std::setw(16) << std::setfill('0') << hash
+            << '\n';
     }
 
     return 0;

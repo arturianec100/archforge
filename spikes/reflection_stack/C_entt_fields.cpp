@@ -32,9 +32,8 @@ int main() {
         .data<&PublicFields::health>("health")
         .data<&PublicFields::speed>("speed");
 
-    entt::meta_factory<Holder>{}
-        .data<&Holder::set, &Holder::get>("value")
-        .func<&Holder::set>("set");
+    entt::meta_factory<Holder>{}.data<&Holder::set, &Holder::get>("value").func<&Holder::set>(
+        "set");
 
     PublicFields fields{};
     const auto public_type = entt::resolve<PublicFields>();

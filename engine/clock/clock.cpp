@@ -9,10 +9,10 @@
 namespace arf {
 namespace {
 
-duration saturating_add(duration left, duration right) {
+duration saturating_add(const duration left, const duration right) {
     using rep = duration::rep;
-    const rep maximum = std::numeric_limits<rep>::max();
-    const rep minimum = std::numeric_limits<rep>::min();
+    constexpr rep maximum = std::numeric_limits<rep>::max();
+    constexpr rep minimum = std::numeric_limits<rep>::min();
     if (right.count() > 0 && left.count() > maximum - right.count()) {
         return duration{maximum};
     }
@@ -27,8 +27,10 @@ duration saturating_add(duration left, duration right) {
 Clock::Clock() : root_(true), lifetime_(std::make_shared<const int>(0)) {
 }
 
-Clock::Clock(Clock& parent, bool follows_pause)
-    : follows_pause_(follows_pause), parent_(&parent), lifetime_(std::make_shared<const int>(0)),
+Clock::Clock(Clock& parent, const bool follows_pause)
+    : follows_pause_(follows_pause),
+      parent_(&parent),
+      lifetime_(std::make_shared<const int>(0)),
       parent_lifetime_(parent.lifetime_) {
 }
 
@@ -42,7 +44,7 @@ float Clock::scale() const {
     return scale_;
 }
 
-void Clock::set_scale(float value) {
+void Clock::set_scale(const float value) {
     if (!ARF_CHECK(value >= 0.0F && !std::isnan(value), "clock scale must be non-negative")) {
         return;
     }
@@ -57,17 +59,15 @@ duration Clock::now() const {
     return now_;
 }
 
-void Clock::advance(duration real_dt) {
+void Clock::advance(const duration real_dt) {
     const double effective_scale =
-        follows_pause_ && clock::detail::pause_stops_simulation(clock::pause_mask()) ? 0.0
-                                                                                    : scale_;
+        follows_pause_ && clock::detail::pause_stops_simulation(clock::pause_mask()) ? 0.0 : scale_;
     if (effective_scale == 0.0) {
         dt_ = duration{};
         return;
     }
 
-    if (!ARF_CHECK(!parent_lifetime_.expired() || root_,
-                   "clock parent must outlive the child")) {
+    if (!ARF_CHECK(!parent_lifetime_.expired() || root_, "clock parent must outlive the child")) {
         dt_ = duration{};
         return;
     }
@@ -76,16 +76,15 @@ void Clock::advance(duration real_dt) {
         return;
     }
     if (std::isinf(effective_scale)) {
-        dt_ = real_dt.count() == 0
-                  ? duration{}
-                  : duration{std::numeric_limits<duration::rep>::max()};
+        dt_ =
+            real_dt.count() == 0 ? duration{} : duration{std::numeric_limits<duration::rep>::max()};
         remainder_ = 0.0;
         now_ = saturating_add(now_, dt_);
         return;
     }
     const double exact = static_cast<double>(real_dt.count()) * effective_scale + remainder_;
-    const double maximum = static_cast<double>(std::numeric_limits<duration::rep>::max());
-    if (exact >= maximum) {
+    if (constexpr auto maximum = static_cast<double>(std::numeric_limits<duration::rep>::max());
+        exact >= maximum) {
         dt_ = duration{std::numeric_limits<duration::rep>::max()};
         remainder_ = 0.0;
     } else {
@@ -101,8 +100,7 @@ void Clock::advance(duration real_dt) {
 namespace arf::clock {
 namespace {
 
-const std::chrono::steady_clock::time_point MONOTONIC_START =
-    std::chrono::steady_clock::now();
+const std::chrono::steady_clock::time_point MONOTONIC_START = std::chrono::steady_clock::now();
 
 }// namespace
 
@@ -122,8 +120,7 @@ Clock& presentation_clock() {
 }
 
 duration monotonic_now() {
-    return std::chrono::duration_cast<duration>(std::chrono::steady_clock::now() -
-                                                 MONOTONIC_START);
+    return std::chrono::duration_cast<duration>(std::chrono::steady_clock::now() - MONOTONIC_START);
 }
 
 time_point time_now() {

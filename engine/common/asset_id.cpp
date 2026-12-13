@@ -3,7 +3,6 @@
 #include "clock/clock.h"
 
 #include <chrono>
-#include <cstdint>
 #include <random>
 
 namespace arf {
@@ -33,7 +32,7 @@ uint32_t random_counter() {
     return distribution(source);
 }
 
-void start_second(uint32_t seconds) {
+void start_second(const uint32_t seconds) {
     state.seconds = seconds;
     state.next_counter = random_counter();
     state.generated_in_second = 0;

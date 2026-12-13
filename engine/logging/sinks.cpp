@@ -15,10 +15,9 @@ namespace arf::logging {
 class EmscriptenSink : public spdlog::sinks::base_sink<spdlog::details::null_mutex> {
 protected:
     void sink_it_(const spdlog::details::log_msg& msg) override {
-        const int flags = EM_LOG_CONSOLE |
-                          (msg.level >= spdlog::level::err
-                               ? EM_LOG_ERROR
-                               : msg.level == spdlog::level::warn ? EM_LOG_WARN : EM_LOG_INFO);
+        const int flags = EM_LOG_CONSOLE | (msg.level >= spdlog::level::err    ? EM_LOG_ERROR
+                                            : msg.level == spdlog::level::warn ? EM_LOG_WARN
+                                                                               : EM_LOG_INFO);
         const std::string text(msg.payload.data(), msg.payload.size());
         emscripten_log(flags, "%s", text.c_str());
     }

@@ -29,6 +29,7 @@ static_assert(std::is_same_v<ptr_t<0>, int (Counter::*)() const>);
 
 int main() {
     std::printf("entries = %zu\n", std::tuple_size_v<entries_t>);
-    std::apply([](auto... entries) { ((std::printf("entry: %s\n", entries.name)), ...); }, method_list<Counter>::entries);
+    std::apply([](auto... entries) { ((std::printf("entry: %s\n", entries.name)), ...); },
+               method_list<Counter>::entries);
     return 0;
 }

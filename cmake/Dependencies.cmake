@@ -34,6 +34,17 @@ af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/entt")
 add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/entt" SYSTEM)
 
 # ---------------------------------------------------------------------------
+# tl::expected (header-only)
+# ---------------------------------------------------------------------------
+af_require_submodule("${PROJECT_SOURCE_DIR}/thirdparty/expected")
+
+# Only the headers are needed. The upstream project would otherwise fetch
+# Catch2 from the network and set up CPack packaging when used as a subproject.
+set(EXPECTED_BUILD_TESTS  OFF CACHE BOOL "" FORCE)
+set(EXPECTED_BUILD_PACKAGE OFF CACHE BOOL "" FORCE)
+add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/expected" SYSTEM)
+
+# ---------------------------------------------------------------------------
 # Boost (headers required by all backends; compiled Stacktrace for boost backend)
 #
 # Headers are provided by Boost::headers:

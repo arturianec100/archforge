@@ -1,7 +1,6 @@
 #include "logging/logging.h"
 
 #include <doctest/doctest.h>
-
 #include <unistd.h>
 
 #include <array>
@@ -20,7 +19,9 @@ public:
     explicit TestSinkGuard(arf::logging::RecordBuffer& buffer) {
         arf::logging::set_test_sink(&buffer);
     }
-    ~TestSinkGuard() { arf::logging::set_test_sink(nullptr); }
+    ~TestSinkGuard() {
+        arf::logging::set_test_sink(nullptr);
+    }
 
     TestSinkGuard(const TestSinkGuard&) = delete;
     TestSinkGuard& operator=(const TestSinkGuard&) = delete;
@@ -60,7 +61,10 @@ TEST_CASE("logging: trace calls disappear above trace (B1)") {
     TestSinkGuard guard(buffer);
 
     bool evaluated = false;
-    SPDLOG_LOGGER_TRACE(&arf::logging::main(), "{}", [&] { evaluated = true; return 1; }());
+    SPDLOG_LOGGER_TRACE(&arf::logging::main(), "{}", [&] {
+        evaluated = true;
+        return 1;
+    }());
 #if SPDLOG_ACTIVE_LEVEL <= SPDLOG_LEVEL_TRACE
     CHECK(evaluated);
     REQUIRE(buffer.records().size() == 1);

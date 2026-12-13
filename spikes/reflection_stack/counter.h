@@ -26,11 +26,10 @@ struct method_list;
 
 template <>
 struct method_list<Counter> {
-    using entries_t = std::tuple<
-        method<&Counter::increment>,
-        method<&Counter::reset>,
-        method<static_cast<int (Counter::*)() const>(&Counter::value)>,
-        method<static_cast<int (Counter::*)(int) const>(&Counter::value)>>;
+    using entries_t = std::tuple<method<&Counter::increment>,
+                                 method<&Counter::reset>,
+                                 method<static_cast<int (Counter::*)() const>(&Counter::value)>,
+                                 method<static_cast<int (Counter::*)(int) const>(&Counter::value)>>;
 
     static constexpr entries_t entries{
         method<&Counter::increment>{"increment"},

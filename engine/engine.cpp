@@ -1,11 +1,9 @@
 #include "engine.h"
 
-namespace archforge
-{
+namespace archforge {
 
-const char* engine_name() noexcept
-{
+const char* engine_name() noexcept {
     return "archforge";
 }
 
-} // namespace archforge
+}// namespace archforge

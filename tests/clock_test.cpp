@@ -15,15 +15,14 @@ namespace {
 
 using arf::clock::PauseReason;
 
-constexpr std::array<PauseReason, 8> PAUSE_REASONS = {
-    PauseReason::UserMenu,
-    PauseReason::ExternalAdBreak,
-    PauseReason::PlatformBackground,
-    PauseReason::RenderContextLost,
-    PauseReason::RenderContextRestoring,
-    PauseReason::AuthoritativeMatchPause,
-    PauseReason::AssetLoading,
-    PauseReason::EditorSingleStep};
+constexpr std::array<PauseReason, 8> PAUSE_REASONS = {PauseReason::UserMenu,
+                                                      PauseReason::ExternalAdBreak,
+                                                      PauseReason::PlatformBackground,
+                                                      PauseReason::RenderContextLost,
+                                                      PauseReason::RenderContextRestoring,
+                                                      PauseReason::AuthoritativeMatchPause,
+                                                      PauseReason::AssetLoading,
+                                                      PauseReason::EditorSingleStep};
 
 static_assert(sizeof(arf::duration) == sizeof(std::int64_t));
 static_assert(std::is_same_v<arf::duration::rep, std::int64_t>);

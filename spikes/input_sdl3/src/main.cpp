@@ -36,28 +36,36 @@
 // TextDecoder, writes the DOM, and returns. JS keeps no pointer after return.
 EM_JS(void, js_append_log, (const char* ptr, int len), {
     var text = new TextDecoder('utf-8').decode(HEAPU8.subarray(ptr, ptr + len));
-    if (Module.spikeAppendLine) Module.spikeAppendLine(text);
+    if (Module.spikeAppendLine) {
+        Module.spikeAppendLine(text);
+    }
 });
 
 // Ownership: C owns the counter string for the whole call. JS decodes and
 // returns; no pointer is kept after return.
 EM_JS(void, js_set_counters, (const char* ptr, int len), {
     var text = new TextDecoder('utf-8').decode(HEAPU8.subarray(ptr, ptr + len));
-    if (Module.spikeSetCounters) Module.spikeSetCounters(text);
+    if (Module.spikeSetCounters) {
+        Module.spikeSetCounters(text);
+    }
 });
 
 // Ownership: C owns the case label for the whole call. JS decodes and returns;
 // no pointer is kept after return.
 EM_JS(void, js_set_case_label, (int index, const char* ptr, int len), {
     var text = new TextDecoder('utf-8').decode(HEAPU8.subarray(ptr, ptr + len));
-    if (Module.spikeSetCaseLabel) Module.spikeSetCaseLabel(index, text);
+    if (Module.spikeSetCaseLabel) {
+        Module.spikeSetCaseLabel(index, text);
+    }
 });
 
 // Ownership: C owns the fullscreen message for the whole call. JS decodes and
 // returns; no pointer is kept after return.
 EM_JS(void, js_set_fs, (const char* ptr, int len), {
     var text = new TextDecoder('utf-8').decode(HEAPU8.subarray(ptr, ptr + len));
-    if (Module.spikeSetFullscreen) Module.spikeSetFullscreen(text);
+    if (Module.spikeSetFullscreen) {
+        Module.spikeSetFullscreen(text);
+    }
 });
 
 // Ownership: C owns the text for the whole call. JS decodes it with TextDecoder,
@@ -69,35 +77,45 @@ EM_JS(void, js_console_log, (const char* ptr, int len), {
 
 // Ownership: no pointers cross this boundary. JS returns an integer flag.
 EM_JS(int, js_has_dom, (), {
-    return (typeof document !== 'undefined' && typeof window !== 'undefined') ? 1 : 0;
+    return (typeof document != = 'undefined' && typeof window != = 'undefined') ? 1 : 0;
 });
 
 // Ownership: no pointer crosses this boundary. JS registers DOM listeners that
 // call exported C functions only; C owns all buffers.
 EM_JS(void, js_install_ui, (), {
-    if (typeof document === 'undefined') return;
+    if (typeof document == = 'undefined') {
+        return;
+    }
     var bs = document.querySelectorAll('#controls button.case');
     for (var i = 0; i < bs.length; ++i) {
-        (function (idx) {
-            bs[idx].addEventListener('click', function () { Module._spike_set_case(idx); });
+        (function(idx) {
+            bs[idx].addEventListener('click', function() { Module._spike_set_case(idx); });
         })(i);
     }
-    document.getElementById('btn-rel').addEventListener('click', function () { Module._spike_toggle_rel(); });
-    document.getElementById('btn-grab').addEventListener('click', function () { Module._spike_toggle_grab(); });
-    document.getElementById('btn-nopump').addEventListener('click', function () { Module._spike_toggle_nopump(); });
-    document.getElementById('btn-delay').addEventListener('click', function () { Module._spike_toggle_delay(); });
-    document.getElementById('btn-copy').addEventListener('click', function () { Module._spike_copy_report(); });
-    document.getElementById('btn-download').addEventListener('click', function () { Module._spike_download_log(); });
+    document.getElementById('btn-rel').addEventListener(
+        'click', function() { Module._spike_toggle_rel(); });
+    document.getElementById('btn-grab')
+        .addEventListener('click', function() { Module._spike_toggle_grab(); });
+    document.getElementById('btn-nopump')
+        .addEventListener('click', function() { Module._spike_toggle_nopump(); });
+    document.getElementById('btn-delay')
+        .addEventListener('click', function() { Module._spike_toggle_delay(); });
+    document.getElementById('btn-copy')
+        .addEventListener('click', function() { Module._spike_copy_report(); });
+    document.getElementById('btn-download')
+        .addEventListener('click', function() { Module._spike_download_log(); });
 });
 
 // Ownership: JS borrows a C-allocated buffer via _env_buffer(), writes UTF-8
 // bytes through HEAPU8, returns the length to _env_commit(), and keeps no
 // pointer after the call. C allocates and frees the same pointer.
 EM_JS(void, js_note_env, (), {
-    var ua = (typeof navigator !== 'undefined') ? navigator.userAgent : 'node';
+    var ua = (typeof navigator != = 'undefined') ? navigator.userAgent : 'node';
     var bytes = new TextEncoder('utf-8').encode(ua);
     var ptr = Module._env_buffer(bytes.length);
-    for (var i = 0; i < bytes.length; ++i) HEAPU8[ptr + i] = bytes[i];
+    for (var i = 0; i < bytes.length; ++i) {
+        HEAPU8[ptr + i] = bytes[i];
+    }
     Module._env_commit(bytes.length);
 });
 
@@ -108,8 +126,10 @@ EM_JS(void, js_do_echo, (), {
     var input = "\u00e9\u2192";
     var bytes = new TextEncoder('utf-8').encode(input);
     var ptr = Module._echo_buffer(bytes.length);
-    if (typeof HEAPU8 !== 'undefined') {
-        for (var i = 0; i < bytes.length; ++i) HEAPU8[ptr + i] = bytes[i];
+    if (typeof HEAPU8 != = 'undefined') {
+        for (var i = 0; i < bytes.length; ++i) {
+            HEAPU8[ptr + i] = bytes[i];
+        }
         Module._spike_note_heapu8(1);
     } else {
         Module._spike_note_heapu8(0);
@@ -138,10 +158,9 @@ EM_JS(void, js_copy_report, (const char* ptr, int len), {
             Module._spike_note_clipboard(3);
         }
     }
-    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+    if (typeof navigator != = 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
-            function () { Module._spike_note_clipboard(1); },
-            function () { fallback(text); });
+            function() { Module._spike_note_clipboard(1); }, function() { fallback(text); });
     } else {
         fallback(text);
     }
@@ -151,26 +170,26 @@ EM_JS(void, js_copy_report, (const char* ptr, int len), {
 // and returns. JS keeps no pointer after return.
 EM_JS(void, js_download, (const char* ptr, int len), {
     var text = new TextDecoder('utf-8').decode(HEAPU8.subarray(ptr, ptr + len));
-    if (Module.spikeDownload) Module.spikeDownload(text);
+    if (Module.spikeDownload) {
+        Module.spikeDownload(text);
+    }
 });
 
-#endif // __EMSCRIPTEN__
+#endif// __EMSCRIPTEN__
 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
 namespace {
 
-const char* const kCases[] = {
-    "K", "M1", "M2", "M3", "T", "F1", "F2", "F3", "F4", "F5", "X", "P"
-};
+const char* const kCases[] = {"K", "M1", "M2", "M3", "T", "F1", "F2", "F3", "F4", "F5", "X", "P"};
 const int kCaseCount = 12;
 const char* case_name(int index) {
     return (index >= 0 && index < kCaseCount) ? kCases[index] : "?";
 }
 
 struct Fingerprint {
-    int kind;          // 1 key, 2 mouse, 3 touch
+    int kind;// 1 key, 2 mouse, 3 touch
     long long id;
     double time_ms;
 };
@@ -220,11 +239,13 @@ int g_env_capacity = 0;
 
 void log_line(const char* tag, const std::string& body) {
     char stamp[32];
-    std::snprintf(stamp, sizeof stamp, "%llu",
-                  static_cast<unsigned long long>(SDL_GetTicks() - g.start));
+    std::snprintf(
+        stamp, sizeof stamp, "%llu", static_cast<unsigned long long>(SDL_GetTicks() - g.start));
     std::string line = std::string("[") + stamp + " ms] [" + tag + "] " + body;
     g.log.push_back(line);
-    if (g.log.size() > 2000) g.log.erase(g.log.begin(), g.log.end() - 2000);
+    if (g.log.size() > 2000) {
+        g.log.erase(g.log.begin(), g.log.end() - 2000);
+    }
 #ifndef __EMSCRIPTEN__
     std::printf("%s\n", line.c_str());
     std::fflush(stdout);
@@ -234,40 +255,61 @@ void log_line(const char* tag, const std::string& body) {
 }
 
 void note_append(int case_index, const std::string& text) {
-    if (case_index < 0 || case_index >= kCaseCount) return;
+    if (case_index < 0 || case_index >= kCaseCount) {
+        return;
+    }
     if (g.note[case_index].size() < 180) {
-        if (!g.note[case_index].empty()) g.note[case_index] += "; ";
+        if (!g.note[case_index].empty()) {
+            g.note[case_index] += "; ";
+        }
         g.note[case_index] += text;
     }
 }
 
 void add_fp(std::vector<Fingerprint>& target, int kind, long long id, double time_ms) {
     target.push_back({kind, id, time_ms});
-    if (target.size() > 400) target.erase(target.begin(), target.end() - 400);
+    if (target.size() > 400) {
+        target.erase(target.begin(), target.end() - 400);
+    }
 }
 
 void update_counters() {
     char buf[512];
-    std::snprintf(buf, sizeof buf,
-        "case <b>%s</b> | build %s | keys %d | mouse %d | touch %d | fs %d | "
-        "SDL k/m/t %d/%d/%d | EMS k/m/t %d/%d/%d | pumps %d | focus m/k %d/%d",
-        case_name(g.case_index), SPIKE_BUILD_VERSION,
-        g.keys, g.mouse, g.touch, g.fullscreen_results,
-        g.sdl_key, g.sdl_mouse, g.sdl_touch,
-        g.ems_key, g.ems_mouse, g.ems_touch, g.pump_calls,
-        SDL_GetMouseFocus() ? 1 : 0, SDL_GetKeyboardFocus() ? 1 : 0);
+    std::snprintf(buf,
+                  sizeof buf,
+                  "case <b>%s</b> | build %s | keys %d | mouse %d | touch %d | fs %d | "
+                  "SDL k/m/t %d/%d/%d | EMS k/m/t %d/%d/%d | pumps %d | focus m/k %d/%d",
+                  case_name(g.case_index),
+                  SPIKE_BUILD_VERSION,
+                  g.keys,
+                  g.mouse,
+                  g.touch,
+                  g.fullscreen_results,
+                  g.sdl_key,
+                  g.sdl_mouse,
+                  g.sdl_touch,
+                  g.ems_key,
+                  g.ems_mouse,
+                  g.ems_touch,
+                  g.pump_calls,
+                  SDL_GetMouseFocus() ? 1 : 0,
+                  SDL_GetKeyboardFocus() ? 1 : 0);
 #ifdef __EMSCRIPTEN__
     js_set_counters(buf, static_cast<int>(std::strlen(buf)));
 #endif
 }
 
 double median_of(std::vector<double> values) {
-    if (values.empty()) return -1.0;
+    if (values.empty()) {
+        return -1.0;
+    }
     std::sort(values.begin(), values.end());
     return values[values.size() / 2];
 }
 double max_of(const std::vector<double>& values) {
-    if (values.empty()) return -1.0;
+    if (values.empty()) {
+        return -1.0;
+    }
     return *std::max_element(values.begin(), values.end());
 }
 
@@ -300,8 +342,12 @@ void sdl_fullscreen(const char* context) {
     bool ok = SDL_SetWindowFullscreen(g_window, true);
     ++g.fullscreen_results;
     char buf[256];
-    std::snprintf(buf, sizeof buf, "SDL_SetWindowFullscreen(%s) -> %s%s%s",
-                  context, ok ? "true" : "false", ok ? "" : " error=",
+    std::snprintf(buf,
+                  sizeof buf,
+                  "SDL_SetWindowFullscreen(%s) -> %s%s%s",
+                  context,
+                  ok ? "true" : "false",
+                  ok ? "" : " error=",
                   ok ? "" : SDL_GetError());
     log_line("SDL", buf);
     note_append(g.case_index, buf);
@@ -312,8 +358,11 @@ void ems_fullscreen(const char* context) {
 #ifdef __EMSCRIPTEN__
     EMSCRIPTEN_RESULT result = emscripten_request_fullscreen("#canvas", 0);
     char buf[256];
-    std::snprintf(buf, sizeof buf, "emscripten_request_fullscreen(%s) -> %d",
-                  context, static_cast<int>(result));
+    std::snprintf(buf,
+                  sizeof buf,
+                  "emscripten_request_fullscreen(%s) -> %d",
+                  context,
+                  static_cast<int>(result));
     log_line("EMS", buf);
     note_append(g.case_index, buf);
     fullscreen_visible(buf);
@@ -334,7 +383,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE char* echo_buffer(int len) {
     std::free(g_echo_pointer);
     g_echo_capacity = len < 0 ? 0 : len;
     g_echo_pointer = static_cast<char*>(std::malloc(static_cast<size_t>(g_echo_capacity) + 1));
-    if (g_echo_pointer) g_echo_pointer[g_echo_capacity] = '\0';
+    if (g_echo_pointer) {
+        g_echo_pointer[g_echo_capacity] = '\0';
+    }
     return g_echo_pointer;
 }
 
@@ -342,19 +393,21 @@ extern "C" EMSCRIPTEN_KEEPALIVE char* echo_buffer(int len) {
 // length. C reads, compares, logs and frees the same pointer. JS keeps nothing.
 extern "C" EMSCRIPTEN_KEEPALIVE void echo_commit(int len) {
     char* ptr = g_echo_pointer;
-    static const unsigned char expected[] = {0xC3, 0xA9, 0xE2, 0x86, 0x92}; // "é→"
+    static const unsigned char expected[] = {0xC3, 0xA9, 0xE2, 0x86, 0x92};// "é→"
     bool intact = ptr && len == static_cast<int>(sizeof expected) &&
                   std::memcmp(ptr, expected, sizeof expected) == 0;
     char buf[256];
-    std::snprintf(buf, sizeof buf,
-        "echo JS->C: len=%d expected=%d bytes=%02X%02X%02X%02X%02X intact=%s",
-        len, static_cast<int>(sizeof expected),
-        ptr ? static_cast<unsigned char>(ptr[0]) : 0,
-        ptr ? static_cast<unsigned char>(ptr[1]) : 0,
-        ptr ? static_cast<unsigned char>(ptr[2]) : 0,
-        ptr ? static_cast<unsigned char>(ptr[3]) : 0,
-        ptr ? static_cast<unsigned char>(ptr[4]) : 0,
-        intact ? "yes" : "no");
+    std::snprintf(buf,
+                  sizeof buf,
+                  "echo JS->C: len=%d expected=%d bytes=%02X%02X%02X%02X%02X intact=%s",
+                  len,
+                  static_cast<int>(sizeof expected),
+                  ptr ? static_cast<unsigned char>(ptr[0]) : 0,
+                  ptr ? static_cast<unsigned char>(ptr[1]) : 0,
+                  ptr ? static_cast<unsigned char>(ptr[2]) : 0,
+                  ptr ? static_cast<unsigned char>(ptr[3]) : 0,
+                  ptr ? static_cast<unsigned char>(ptr[4]) : 0,
+                  intact ? "yes" : "no");
 #ifdef __EMSCRIPTEN__
     js_append_log(buf, static_cast<int>(std::strlen(buf)));
 #endif
@@ -371,7 +424,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE char* env_buffer(int len) {
     std::free(g_env_pointer);
     g_env_capacity = len < 0 ? 0 : len;
     g_env_pointer = static_cast<char*>(std::malloc(static_cast<size_t>(g_env_capacity) + 1));
-    if (g_env_pointer) g_env_pointer[g_env_capacity] = '\0';
+    if (g_env_pointer) {
+        g_env_pointer[g_env_capacity] = '\0';
+    }
     return g_env_pointer;
 }
 
@@ -380,7 +435,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE char* env_buffer(int len) {
 extern "C" EMSCRIPTEN_KEEPALIVE void env_commit(int len) {
     char* ptr = g_env_pointer;
     int cap = g_env_capacity;
-    if (ptr && len >= 0 && len <= cap) g.user_agent.assign(ptr, static_cast<size_t>(len));
+    if (ptr && len >= 0 && len <= cap) {
+        g.user_agent.assign(ptr, static_cast<size_t>(len));
+    }
     std::free(ptr);
     g_env_pointer = nullptr;
     g_env_capacity = 0;
@@ -404,7 +461,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_note_clipboard(int status) {
 
 // Ownership: no pointers cross this boundary. JS passes an integer case index.
 extern "C" EMSCRIPTEN_KEEPALIVE void spike_set_case(int index) {
-    if (index < 0 || index >= kCaseCount) return;
+    if (index < 0 || index >= kCaseCount) {
+        return;
+    }
     g.case_index = index;
     log_line("DOM", std::string("case selected: ") + case_name(index));
 #ifdef __EMSCRIPTEN__
@@ -424,21 +483,22 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_toggle_rel() {
     bool ok = SDL_SetWindowRelativeMouseMode(g_window, !before);
     bool after = SDL_GetWindowRelativeMouseMode(g_window);
     char buf[256];
-    std::snprintf(buf, sizeof buf, "relative mode: before=%d set_ok=%d after=%d",
-                  before, ok, after);
+    std::snprintf(
+        buf, sizeof buf, "relative mode: before=%d set_ok=%d after=%d", before, ok, after);
     log_line("SDL", buf);
     note_append(3, buf);
 #ifdef __EMSCRIPTEN__
-    EMSCRIPTEN_RESULT r = after
-        ? emscripten_request_pointerlock("#canvas", 0)
-        : emscripten_exit_pointerlock();
+    EMSCRIPTEN_RESULT r =
+        after ? emscripten_request_pointerlock("#canvas", 0) : emscripten_exit_pointerlock();
     char buf2[256];
-    std::snprintf(buf2, sizeof buf2, "pointer lock request (after=%d) -> %d", after, static_cast<int>(r));
+    std::snprintf(
+        buf2, sizeof buf2, "pointer lock request (after=%d) -> %d", after, static_cast<int>(r));
     log_line("EMS", buf2);
     EmscriptenPointerlockChangeEvent status;
     if (emscripten_get_pointerlock_status(&status) == EMSCRIPTEN_RESULT_SUCCESS) {
         char buf3[128];
-        std::snprintf(buf3, sizeof buf3, "pointer lock isActive=%d id=%s", status.isActive, status.id);
+        std::snprintf(
+            buf3, sizeof buf3, "pointer lock isActive=%d id=%s", status.isActive, status.id);
         log_line("EMS", buf3);
     }
 #endif
@@ -451,8 +511,13 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_toggle_grab() {
     bool ok = SDL_SetWindowMouseGrab(g_window, !before);
     bool after = SDL_GetWindowMouseGrab(g_window);
     char buf[256];
-    std::snprintf(buf, sizeof buf, "window mouse grab: before=%d set_ok=%d after=%d keyboard_grab=%d",
-                  before, ok, after, SDL_GetWindowKeyboardGrab(g_window) ? 1 : 0);
+    std::snprintf(buf,
+                  sizeof buf,
+                  "window mouse grab: before=%d set_ok=%d after=%d keyboard_grab=%d",
+                  before,
+                  ok,
+                  after,
+                  SDL_GetWindowKeyboardGrab(g_window) ? 1 : 0);
     log_line("SDL", buf);
     note_append(3, buf);
 }
@@ -476,8 +541,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int spike_diag_flags() {
 // Ownership: no pointers cross this boundary. kind 0=K 1=M1 2=T,
 // which 0=median 1=max, returned in tenths of a millisecond.
 extern "C" EMSCRIPTEN_KEEPALIVE int spike_diag_latency(int kind, int which) {
-    const std::vector<double>& v = kind == 0 ? g.lat_key :
-                                   (kind == 1 ? g.lat_motion : g.lat_touch);
+    const std::vector<double>& v = kind == 0 ? g.lat_key : (kind == 1 ? g.lat_motion : g.lat_touch);
     double value = which == 0 ? median_of(v) : max_of(v);
     return static_cast<int>(value * 10.0);
 }
@@ -492,8 +556,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_push_test_event() {
     event.key.scancode = SDL_SCANCODE_Z;
     bool pushed = SDL_PushEvent(&event);
     char buf[128];
-    std::snprintf(buf, sizeof buf, "diagnostic: push synthetic SDL_KEYDOWN -> %d error=%s",
-                  pushed ? 1 : 0, pushed ? "" : SDL_GetError());
+    std::snprintf(buf,
+                  sizeof buf,
+                  "diagnostic: push synthetic SDL_KEYDOWN -> %d error=%s",
+                  pushed ? 1 : 0,
+                  pushed ? "" : SDL_GetError());
     log_line("SDL", buf);
 }
 
@@ -501,7 +568,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_push_test_event() {
 extern "C" EMSCRIPTEN_KEEPALIVE void spike_toggle_nopump() {
     g.no_pump = !g.no_pump;
     char buf[256];
-    std::snprintf(buf, sizeof buf, "no-pump=%d (SDL_PumpEvents skipped in the one pump place)", g.no_pump);
+    std::snprintf(
+        buf, sizeof buf, "no-pump=%d (SDL_PumpEvents skipped in the one pump place)", g.no_pump);
     log_line("P", buf);
     note_append(11, buf);
 }
@@ -516,7 +584,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void spike_toggle_delay() {
     note_append(11, buf);
 }
 
-} // namespace
+}// namespace
 
 namespace {
 
@@ -537,7 +605,8 @@ std::string build_report() {
     r += "device model=verify (human: record phone / desktop model)\n\n";
 
     r += "2. VERSIONS\n";
-    r += "SDL3 native=" SPIKE_SDL_NATIVE " (full commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf)\n";
+    r +=
+        "SDL3 native=" SPIKE_SDL_NATIVE " (full commit 4efb4a0d95e8187a77f2574d197e6843e483c5bf)\n";
     r += "SDL3 emscripten port=" SPIKE_SDL_EMS " (enabled with -sUSE_SDL=3)\n";
     r += "gcc=14.2.0 (gcc-14) emcc=7.0.0 (777e6e5db7b4990bcaeb1b9998ed642cc84e6629)\n";
     r += "cmake=3.31.6 ninja=1.12.1\n";
@@ -551,29 +620,45 @@ std::string build_report() {
     r += "4. CASES (events sent: human-controlled, verify)\n";
     for (int i = 0; i < kCaseCount; ++i) {
         char buf[768];
-        std::snprintf(buf, sizeof buf,
-            "%-2s received: SDL k/m/t=%d/%d/%d EMS k/m/t=%d/%d/%d | %s\n",
-            case_name(i), g.sdl_key, g.sdl_mouse, g.sdl_touch,
-            g.ems_key, g.ems_mouse, g.ems_touch,
-            g.note[i].empty() ? "not exercised (verify)" : g.note[i].c_str());
+        std::snprintf(buf,
+                      sizeof buf,
+                      "%-2s received: SDL k/m/t=%d/%d/%d EMS k/m/t=%d/%d/%d | %s\n",
+                      case_name(i),
+                      g.sdl_key,
+                      g.sdl_mouse,
+                      g.sdl_touch,
+                      g.ems_key,
+                      g.ems_mouse,
+                      g.ems_touch,
+                      g.note[i].empty() ? "not exercised (verify)" : g.note[i].c_str());
         r += buf;
     }
     int dup = duplicate_count(g.sdl_fp, g.ems_fp);
     char xbuf[256];
-    std::snprintf(xbuf, sizeof xbuf,
-        "X matched SDL/EMS fingerprints (duplicates)=%d SDL-only=%d EMS-only=%d\n",
-        dup, static_cast<int>(g.sdl_fp.size()) - dup,
-        static_cast<int>(g.ems_fp.size()) - dup);
+    std::snprintf(xbuf,
+                  sizeof xbuf,
+                  "X matched SDL/EMS fingerprints (duplicates)=%d SDL-only=%d EMS-only=%d\n",
+                  dup,
+                  static_cast<int>(g.sdl_fp.size()) - dup,
+                  static_cast<int>(g.ems_fp.size()) - dup);
     r += xbuf;
     r += "environment for all cases: " + g.user_agent + "\n\n";
 
     r += "5. LATENCY (browser DOM timestamp -> C++ log line, ms, over up to 20 events)\n";
     char lbuf[512];
-    std::snprintf(lbuf, sizeof lbuf,
-        "K  median=%.2f max=%.2f n=%zu\nM1 median=%.2f max=%.2f n=%zu\nT  median=%.2f max=%.2f n=%zu\n",
-        median_of(g.lat_key), max_of(g.lat_key), g.lat_key.size(),
-        median_of(g.lat_motion), max_of(g.lat_motion), g.lat_motion.size(),
-        median_of(g.lat_touch), max_of(g.lat_touch), g.lat_touch.size());
+    std::snprintf(lbuf,
+                  sizeof lbuf,
+                  "K  median=%.2f max=%.2f n=%zu\nM1 median=%.2f max=%.2f n=%zu\nT  median=%.2f "
+                  "max=%.2f n=%zu\n",
+                  median_of(g.lat_key),
+                  max_of(g.lat_key),
+                  g.lat_key.size(),
+                  median_of(g.lat_motion),
+                  max_of(g.lat_motion),
+                  g.lat_motion.size(),
+                  median_of(g.lat_touch),
+                  max_of(g.lat_touch),
+                  g.lat_touch.size());
     r += lbuf;
     r += "per-browser breakdown: verify (human: one run per browser)\n\n";
 
@@ -583,18 +668,26 @@ std::string build_report() {
 
     r += "7. PUMP\n";
     char pbuf[256];
-    std::snprintf(pbuf, sizeof pbuf,
+    std::snprintf(
+        pbuf,
+        sizeof pbuf,
         "pump calls=%d events observed while pump skipped=%d no-pump flag=%d delay flag=%d\n",
-        g.pump_calls, g.nonpump_events, g.no_pump, g.delay_pump);
+        g.pump_calls,
+        g.nonpump_events,
+        g.no_pump,
+        g.delay_pump);
     r += pbuf;
-    r += "SDL events arrive without pumping: see count above (web SDL pushes DOM events into its queue)\n";
+    r += "SDL events arrive without pumping: see count above (web SDL pushes DOM events into its "
+         "queue)\n";
     r += "100 ms delayed pump effect: see log lines tagged [P]; verify exact loss claim on web\n\n";
 
     r += "8. DEPLOY\n";
     r += "URL: verify (human: GitHub Pages HTTPS URL)\n";
     r += "deploy time: verify\n";
-    r += "HTTPS: clipboard needs HTTPS or localhost (navigator.clipboard is secure-context only);\n";
-    r += "       fullscreen and pointer lock do not require HTTPS but do require a user gesture.\n\n";
+    r +=
+        "HTTPS: clipboard needs HTTPS or localhost (navigator.clipboard is secure-context only);\n";
+    r += "       fullscreen and pointer lock do not require HTTPS but do require a user "
+         "gesture.\n\n";
 
     r += "9. STRING CONVERSION\n";
     r += "HEAPU8 reachable from EM_JS: " + std::string(g.heapu8_ok ? "yes" : "no") + "\n";
@@ -620,7 +713,9 @@ std::string build_report() {
         r += g.log[i];
         r += '\n';
     }
-    if (r.size() > 20000) r.resize(20000);
+    if (r.size() > 20000) {
+        r.resize(20000);
+    }
     return r;
 }
 
@@ -629,114 +724,148 @@ std::string build_report() {
 // ---------------------------------------------------------------------------
 void handle_event(const SDL_Event& event) {
     switch (event.type) {
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP: {
-        g.any_input = true;
-        ++g.keys;
-        ++g.sdl_key;
-        bool down = event.type == SDL_EVENT_KEY_DOWN;
-        char buf[512];
-        std::snprintf(buf, sizeof buf,
-            "key %s key=%d(%s) scancode=%d(%s) repeat=%d ts=%llu",
-            down ? "DOWN" : "UP",
-            static_cast<int>(event.key.key), SDL_GetKeyName(event.key.key),
-            static_cast<int>(event.key.scancode), SDL_GetScancodeName(event.key.scancode),
-            event.key.repeat ? 1 : 0,
-            static_cast<unsigned long long>(event.key.timestamp / 1000000));
-        log_line("SDL", buf);
-        note_append(0, buf);
-        add_fp(g.sdl_fp, 1, static_cast<long long>(event.key.key),
-               static_cast<double>(event.key.timestamp / 1000000));
-        break;
-    }
-    case SDL_EVENT_MOUSE_MOTION: {
-        g.any_input = true;
-        ++g.mouse;
-        ++g.sdl_mouse;
-        char buf[256];
-        std::snprintf(buf, sizeof buf, "motion x=%.1f y=%.1f relx=%.1f rely=%.1f",
-                      event.motion.x, event.motion.y, event.motion.xrel, event.motion.yrel);
-        log_line("SDL", buf);
-        note_append(1, buf);
-        add_fp(g.sdl_fp, 2, 8 << 8,
-               static_cast<double>(event.motion.timestamp / 1000000));
-        break;
-    }
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-    case SDL_EVENT_MOUSE_BUTTON_UP: {
-        g.any_input = true;
-        ++g.mouse;
-        ++g.sdl_mouse;
-        bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
-        char buf[256];
-        std::snprintf(buf, sizeof buf, "button %s button=%u clicks=%u x=%.1f y=%.1f",
-                      down ? "DOWN" : "UP", event.button.button, event.button.clicks,
-                      event.button.x, event.button.y);
-        log_line("SDL", buf);
-        note_append(2, buf);
-        int ems_type = down ? 5 : 6; // EMSCRIPTEN_EVENT_MOUSEDOWN / MOUSEUP
-        int dom_button = event.button.button == 1 ? 0 :
-                         (event.button.button == 2 ? 1 :
-                          (event.button.button == 3 ? 2 : event.button.button));
-        add_fp(g.sdl_fp, 2,
-               static_cast<long long>(dom_button) | (static_cast<long long>(ems_type) << 8),
-               static_cast<double>(event.button.timestamp / 1000000));
-        if (down && g.case_index == 6) sdl_fullscreen("F2 mouse click");
-        break;
-    }
-    case SDL_EVENT_MOUSE_WHEEL: {
-        g.any_input = true;
-        ++g.mouse;
-        ++g.sdl_mouse;
-        char buf[256];
-        std::snprintf(buf, sizeof buf, "wheel x=%.2f y=%.2f direction=%u",
-                      event.wheel.x, event.wheel.y, event.wheel.direction);
-        log_line("SDL", buf);
-        note_append(2, buf);
-        break;
-    }
-    case SDL_EVENT_FINGER_DOWN:
-    case SDL_EVENT_FINGER_MOTION:
-    case SDL_EVENT_FINGER_UP: {
-        g.any_input = true;
-        ++g.touch;
-        ++g.sdl_touch;
-        const char* what = event.type == SDL_EVENT_FINGER_DOWN ? "DOWN" :
-                           (event.type == SDL_EVENT_FINGER_MOTION ? "MOTION" : "UP");
-        char buf[256];
-        std::snprintf(buf, sizeof buf, "finger %s fingerId=%lld x=%.3f y=%.3f pressure=%.2f",
-                      what, static_cast<long long>(event.tfinger.fingerID),
-                      event.tfinger.x, event.tfinger.y, event.tfinger.pressure);
-        log_line("SDL", buf);
-        note_append(4, buf);
-        add_fp(g.sdl_fp, 3, static_cast<long long>(event.tfinger.fingerID),
-               static_cast<double>(event.tfinger.timestamp / 1000000));
-        if (event.type == SDL_EVENT_FINGER_DOWN && g.case_index == 9) {
-            sdl_fullscreen("F5 touch");
-            ems_fullscreen("F5 touch");
-        }
-        break;
-    }
-    case SDL_EVENT_WINDOW_FOCUS_GAINED:
-        log_line("SDL", "window focus GAINED");
-        break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST:
-        log_line("SDL", "window focus LOST");
-        break;
-    case SDL_EVENT_QUIT:
-        g.quit = true;
-        log_line("SDL", "quit event");
-        break;
-    default: {
-        static int reported = 0;
-        if (reported++ < 20) {
-            char buf[128];
-            std::snprintf(buf, sizeof buf, "unhandled event type=%u (0x%X)",
-                          static_cast<unsigned>(event.type), static_cast<unsigned>(event.type));
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP: {
+            g.any_input = true;
+            ++g.keys;
+            ++g.sdl_key;
+            bool down = event.type == SDL_EVENT_KEY_DOWN;
+            char buf[512];
+            std::snprintf(buf,
+                          sizeof buf,
+                          "key %s key=%d(%s) scancode=%d(%s) repeat=%d ts=%llu",
+                          down ? "DOWN" : "UP",
+                          static_cast<int>(event.key.key),
+                          SDL_GetKeyName(event.key.key),
+                          static_cast<int>(event.key.scancode),
+                          SDL_GetScancodeName(event.key.scancode),
+                          event.key.repeat ? 1 : 0,
+                          static_cast<unsigned long long>(event.key.timestamp / 1000000));
             log_line("SDL", buf);
+            note_append(0, buf);
+            add_fp(g.sdl_fp,
+                   1,
+                   static_cast<long long>(event.key.key),
+                   static_cast<double>(event.key.timestamp / 1000000));
+            break;
         }
-        break;
-    }
+        case SDL_EVENT_MOUSE_MOTION: {
+            g.any_input = true;
+            ++g.mouse;
+            ++g.sdl_mouse;
+            char buf[256];
+            std::snprintf(buf,
+                          sizeof buf,
+                          "motion x=%.1f y=%.1f relx=%.1f rely=%.1f",
+                          event.motion.x,
+                          event.motion.y,
+                          event.motion.xrel,
+                          event.motion.yrel);
+            log_line("SDL", buf);
+            note_append(1, buf);
+            add_fp(g.sdl_fp, 2, 8 << 8, static_cast<double>(event.motion.timestamp / 1000000));
+            break;
+        }
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP: {
+            g.any_input = true;
+            ++g.mouse;
+            ++g.sdl_mouse;
+            bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+            char buf[256];
+            std::snprintf(buf,
+                          sizeof buf,
+                          "button %s button=%u clicks=%u x=%.1f y=%.1f",
+                          down ? "DOWN" : "UP",
+                          event.button.button,
+                          event.button.clicks,
+                          event.button.x,
+                          event.button.y);
+            log_line("SDL", buf);
+            note_append(2, buf);
+            int ems_type = down ? 5 : 6;// EMSCRIPTEN_EVENT_MOUSEDOWN / MOUSEUP
+            int dom_button = event.button.button == 1
+                                 ? 0
+                                 : (event.button.button == 2
+                                        ? 1
+                                        : (event.button.button == 3 ? 2 : event.button.button));
+            add_fp(g.sdl_fp,
+                   2,
+                   static_cast<long long>(dom_button) | (static_cast<long long>(ems_type) << 8),
+                   static_cast<double>(event.button.timestamp / 1000000));
+            if (down && g.case_index == 6) {
+                sdl_fullscreen("F2 mouse click");
+            }
+            break;
+        }
+        case SDL_EVENT_MOUSE_WHEEL: {
+            g.any_input = true;
+            ++g.mouse;
+            ++g.sdl_mouse;
+            char buf[256];
+            std::snprintf(buf,
+                          sizeof buf,
+                          "wheel x=%.2f y=%.2f direction=%u",
+                          event.wheel.x,
+                          event.wheel.y,
+                          event.wheel.direction);
+            log_line("SDL", buf);
+            note_append(2, buf);
+            break;
+        }
+        case SDL_EVENT_FINGER_DOWN:
+        case SDL_EVENT_FINGER_MOTION:
+        case SDL_EVENT_FINGER_UP: {
+            g.any_input = true;
+            ++g.touch;
+            ++g.sdl_touch;
+            const char* what = event.type == SDL_EVENT_FINGER_DOWN
+                                   ? "DOWN"
+                                   : (event.type == SDL_EVENT_FINGER_MOTION ? "MOTION" : "UP");
+            char buf[256];
+            std::snprintf(buf,
+                          sizeof buf,
+                          "finger %s fingerId=%lld x=%.3f y=%.3f pressure=%.2f",
+                          what,
+                          static_cast<long long>(event.tfinger.fingerID),
+                          event.tfinger.x,
+                          event.tfinger.y,
+                          event.tfinger.pressure);
+            log_line("SDL", buf);
+            note_append(4, buf);
+            add_fp(g.sdl_fp,
+                   3,
+                   static_cast<long long>(event.tfinger.fingerID),
+                   static_cast<double>(event.tfinger.timestamp / 1000000));
+            if (event.type == SDL_EVENT_FINGER_DOWN && g.case_index == 9) {
+                sdl_fullscreen("F5 touch");
+                ems_fullscreen("F5 touch");
+            }
+            break;
+        }
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            log_line("SDL", "window focus GAINED");
+            break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            log_line("SDL", "window focus LOST");
+            break;
+        case SDL_EVENT_QUIT:
+            g.quit = true;
+            log_line("SDL", "quit event");
+            break;
+        default: {
+            static int reported = 0;
+            if (reported++ < 20) {
+                char buf[128];
+                std::snprintf(buf,
+                              sizeof buf,
+                              "unhandled event type=%u (0x%X)",
+                              static_cast<unsigned>(event.type),
+                              static_cast<unsigned>(event.type));
+                log_line("SDL", buf);
+            }
+            break;
+        }
     }
 }
 
@@ -749,7 +878,7 @@ void pump_and_dispatch() {
         do_pump = false;
     }
     if (do_pump) {
-        SDL_PumpEvents(); // the one place that pumps events
+        SDL_PumpEvents();// the one place that pumps events
         ++g.pump_calls;
     }
     SDL_Event event;
@@ -757,14 +886,22 @@ void pump_and_dispatch() {
 #ifdef __EMSCRIPTEN__
     while (SDL_PollEvent(&event)) {
         handle_event(event);
-        if (!do_pump) ++g.nonpump_events;
-        if (++handled > 256) break;
+        if (!do_pump) {
+            ++g.nonpump_events;
+        }
+        if (++handled > 256) {
+            break;
+        }
     }
 #else
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0) {
         handle_event(event);
-        if (!do_pump) ++g.nonpump_events;
-        if (++handled > 256) break;
+        if (!do_pump) {
+            ++g.nonpump_events;
+        }
+        if (++handled > 256) {
+            break;
+        }
     }
 #endif
 }
@@ -785,14 +922,27 @@ void tick_common() {
         g.last_counter = now;
         update_counters();
 #ifndef __EMSCRIPTEN__
-        std::printf("SUMMARY t=%llums keys=%d mouse=%d touch=%d fs=%d SDL=%d/%d/%d EMS=%d/%d/%d pump=%d nonpump=%d\n",
-                    static_cast<unsigned long long>(now - g.start), g.keys, g.mouse, g.touch,
-                    g.fullscreen_results, g.sdl_key, g.sdl_mouse, g.sdl_touch,
-                    g.ems_key, g.ems_mouse, g.ems_touch, g.pump_calls, g.nonpump_events);
+        std::printf("SUMMARY t=%llums keys=%d mouse=%d touch=%d fs=%d SDL=%d/%d/%d EMS=%d/%d/%d "
+                    "pump=%d nonpump=%d\n",
+                    static_cast<unsigned long long>(now - g.start),
+                    g.keys,
+                    g.mouse,
+                    g.touch,
+                    g.fullscreen_results,
+                    g.sdl_key,
+                    g.sdl_mouse,
+                    g.sdl_touch,
+                    g.ems_key,
+                    g.ems_mouse,
+                    g.ems_touch,
+                    g.pump_calls,
+                    g.nonpump_events);
         std::fflush(stdout);
 #endif
     }
-    if (g.selftest && now - g.start > 3000) g.quit = true;
+    if (g.selftest && now - g.start > 3000) {
+        g.quit = true;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -809,10 +959,15 @@ EM_BOOL on_key(int event_type, const EmscriptenKeyboardEvent* event, void*) {
         g.lat_key.push_back(latency);
     }
     char buf[512];
-    std::snprintf(buf, sizeof buf,
-        "key %s code=%s keyCode=%u repeat=%d ts=%.1f latency=%.2fms",
-        event_type == EMSCRIPTEN_EVENT_KEYDOWN ? "DOWN" : "UP",
-        event->code, event->keyCode, event->repeat ? 1 : 0, event->timestamp, latency);
+    std::snprintf(buf,
+                  sizeof buf,
+                  "key %s code=%s keyCode=%u repeat=%d ts=%.1f latency=%.2fms",
+                  event_type == EMSCRIPTEN_EVENT_KEYDOWN ? "DOWN" : "UP",
+                  event->code,
+                  event->keyCode,
+                  event->repeat ? 1 : 0,
+                  event->timestamp,
+                  latency);
     log_line("EMS", buf);
     note_append(0, buf);
     // DOM keyCode and SDL keycode use different numbering. Derive the SDL
@@ -822,7 +977,8 @@ EM_BOOL on_key(int event_type, const EmscriptenKeyboardEvent* event, void*) {
         char scancode_name[2] = {event->code[3], '\0'};
         SDL_Scancode scancode = SDL_GetScancodeFromName(scancode_name);
         if (scancode != SDL_SCANCODE_UNKNOWN) {
-            identity = static_cast<long long>(SDL_GetKeyFromScancode(scancode, SDL_KMOD_NONE, false));
+            identity =
+                static_cast<long long>(SDL_GetKeyFromScancode(scancode, SDL_KMOD_NONE, false));
         }
     }
     add_fp(g.ems_fp, 1, identity, event->timestamp);
@@ -838,13 +994,21 @@ EM_BOOL on_mouse(int event_type, const EmscriptenMouseEvent* event, void*) {
         g.lat_motion.push_back(latency);
     }
     char buf[256];
-    std::snprintf(buf, sizeof buf,
-        "mouse type=%d button=%u buttons=%u client=%d,%d rel=%d,%d latency=%.2fms",
-        event_type, event->button, event->buttons, event->clientX, event->clientY,
-        event->movementX, event->movementY, latency);
+    std::snprintf(buf,
+                  sizeof buf,
+                  "mouse type=%d button=%u buttons=%u client=%d,%d rel=%d,%d latency=%.2fms",
+                  event_type,
+                  event->button,
+                  event->buttons,
+                  event->clientX,
+                  event->clientY,
+                  event->movementX,
+                  event->movementY,
+                  latency);
     log_line("EMS", buf);
     note_append(event_type == EMSCRIPTEN_EVENT_MOUSEMOVE ? 1 : 2, buf);
-    add_fp(g.ems_fp, 2,
+    add_fp(g.ems_fp,
+           2,
            static_cast<long long>(event->button) | (static_cast<long long>(event_type) << 8),
            event->timestamp);
     if (event_type == EMSCRIPTEN_EVENT_MOUSEDOWN && g.case_index == 8) {
@@ -870,9 +1034,16 @@ EM_BOOL on_touch(int event_type, const EmscriptenTouchEvent* event, void*) {
         float nx = canvas_w > 0 ? static_cast<float>(p.targetX) / canvas_w : 0.0f;
         float ny = canvas_h > 0 ? static_cast<float>(p.targetY) / canvas_h : 0.0f;
         char buf[256];
-        std::snprintf(buf, sizeof buf,
-            "touch type=%d fingerId=%d normalized=%.3f,%.3f canvas=%dx%d latency=%.2fms",
-            event_type, p.identifier, nx, ny, canvas_w, canvas_h, latency);
+        std::snprintf(buf,
+                      sizeof buf,
+                      "touch type=%d fingerId=%d normalized=%.3f,%.3f canvas=%dx%d latency=%.2fms",
+                      event_type,
+                      p.identifier,
+                      nx,
+                      ny,
+                      canvas_w,
+                      canvas_h,
+                      latency);
         log_line("EMS", buf);
         note_append(4, buf);
         add_fp(g.ems_fp, 3, static_cast<long long>(p.identifier), event->timestamp);
@@ -886,10 +1057,13 @@ EM_BOOL on_touch(int event_type, const EmscriptenTouchEvent* event, void*) {
 
 EM_BOOL on_fs_change(int, const EmscriptenFullscreenChangeEvent* event, void*) {
     char buf[256];
-    std::snprintf(buf, sizeof buf,
-        "fullscreenchange isFullscreen=%d fullscreenEnabled=%d node=%s id=%s",
-        event->isFullscreen ? 1 : 0, event->fullscreenEnabled ? 1 : 0,
-        event->nodeName, event->id);
+    std::snprintf(buf,
+                  sizeof buf,
+                  "fullscreenchange isFullscreen=%d fullscreenEnabled=%d node=%s id=%s",
+                  event->isFullscreen ? 1 : 0,
+                  event->fullscreenEnabled ? 1 : 0,
+                  event->nodeName,
+                  event->id);
     log_line("EMS", buf);
     note_append(g.case_index, buf);
     fullscreen_visible(buf);
@@ -898,8 +1072,8 @@ EM_BOOL on_fs_change(int, const EmscriptenFullscreenChangeEvent* event, void*) {
 
 EM_BOOL on_pointerlock_change(int, const EmscriptenPointerlockChangeEvent* event, void*) {
     char buf[128];
-    std::snprintf(buf, sizeof buf, "pointerlockchange isActive=%d id=%s",
-                  event->isActive ? 1 : 0, event->id);
+    std::snprintf(
+        buf, sizeof buf, "pointerlockchange isActive=%d id=%s", event->isActive ? 1 : 0, event->id);
     log_line("EMS", buf);
     note_append(3, buf);
     return EM_TRUE;
@@ -910,9 +1084,9 @@ void frame_web() {
     tick_common();
 }
 
-#endif // __EMSCRIPTEN__
+#endif// __EMSCRIPTEN__
 
-} // namespace
+}// namespace
 
 // Ownership: C owns the report std::string and passes (pointer, length) to
 // js_copy_report(). JS decodes and returns; C frees nothing extra.
@@ -972,7 +1146,7 @@ int main(int argc, char** argv) {
     js_do_echo();
     if (!js_has_dom()) {
         log_line("DOM", "node/no-DOM: SDL video init skipped; string-conversion test only");
-        spike_copy_report(); // exercises C -> JS TextDecoder path as well
+        spike_copy_report();// exercises C -> JS TextDecoder path as well
         std::string report = build_report();
         js_console_log(report.c_str(), static_cast<int>(report.size()));
         return 0;
@@ -1000,8 +1174,10 @@ int main(int argc, char** argv) {
     emscripten_set_touchstart_callback("#canvas", nullptr, EM_FALSE, on_touch);
     emscripten_set_touchmove_callback("#canvas", nullptr, EM_FALSE, on_touch);
     emscripten_set_touchend_callback("#canvas", nullptr, EM_FALSE, on_touch);
-    emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_FALSE, on_fs_change);
-    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_FALSE, on_pointerlock_change);
+    emscripten_set_fullscreenchange_callback(
+        EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_FALSE, on_fs_change);
+    emscripten_set_pointerlockchange_callback(
+        EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_FALSE, on_pointerlock_change);
     log_line("DOM", "UI and canvas callbacks installed; 12 case buttons ready");
     update_counters();
     emscripten_set_main_loop(frame_web, 0, 0);
@@ -1045,7 +1221,7 @@ int main(int argc, char** argv) {
         event.tfinger.x = 0.5f;
         event.tfinger.y = 0.5f;
         SDL_PushEvent(&event);
-        g.any_input = false; // allow the F1 timer to still fire in the self test
+        g.any_input = false;// allow the F1 timer to still fire in the self test
         log_line("DOM", "self test synthetic events pushed");
     }
     while (!g.quit) {

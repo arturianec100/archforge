@@ -32,7 +32,7 @@ void* MoveOnlyStorage::object() noexcept {
     return heap_ != nullptr ? heap_ : static_cast<void*>(buffer_);
 }
 
-void* MoveOnlyStorage::acquire(const Ops& ops, bool fits_inline) {
+void* MoveOnlyStorage::acquire(const Ops& ops, const bool fits_inline) {
     ops_ = &ops;
     if (fits_inline) {
         return buffer_;

@@ -1,8 +1,7 @@
+#include "common/numtypes.h"
 #include "logging.h"
 
-#include "common/numtypes.h"
-
-#if !defined(ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS) && !defined(ARF_STRIP_MESSAGES) &&            \
+#if !defined(ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS) && !defined(ARF_STRIP_MESSAGES) &&             \
     !defined(NDEBUG)
 #define ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS
 #endif
@@ -19,8 +18,8 @@
 namespace arf::logging {
 namespace {
 
-std::string check_text(std::string_view expression, std::string_view message,
-                       std::source_location where) {
+std::string
+check_text(std::string_view expression, std::string_view message, std::source_location where) {
 #ifdef ARF_STRIP_MESSAGES
     (void)expression;
     (void)message;
@@ -50,8 +49,11 @@ std::string check_text(std::string_view expression, std::string_view message,
 
 }// namespace
 
-bool detail::check_failed(bool condition, spdlog::logger& target, std::string_view expression,
-                          std::string_view message, std::source_location where) {
+bool detail::check_failed(bool condition,
+                          spdlog::logger& target,
+                          std::string_view expression,
+                          std::string_view message,
+                          std::source_location where) {
     if (condition) {
         return true;
     }
@@ -59,8 +61,11 @@ bool detail::check_failed(bool condition, spdlog::logger& target, std::string_vi
     return false;
 }
 
-bool detail::check_failed(bool condition, int fd, std::string_view expression,
-                          std::string_view message, std::source_location where) {
+bool detail::check_failed(bool condition,
+                          int fd,
+                          std::string_view expression,
+                          std::string_view message,
+                          std::source_location where) {
     if (condition) {
         return true;
     }
