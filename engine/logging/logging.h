@@ -36,7 +36,7 @@ struct Record {
 
 class RecordBuffer {
 public:
-    const std::vector<Record>& records() const;
+    [[nodiscard]] const std::vector<Record>& records() const;
     void clear();
     void add(Record record);// called by the test sink
 

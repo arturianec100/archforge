@@ -14,8 +14,9 @@ target_compile_definitions(af_common_options INTERFACE ENTT_ID_TYPE=__UINT64_TYP
 
 # Identical floating-point behavior in every executable on every preset.
 # The link option is needed too: GCC links crtfastmath.o (FTZ/DAZ) only when -ffast-math is on the link line.
-target_compile_options(af_common_options INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-ffast-math>)
-target_link_options(af_common_options INTERFACE -ffast-math)
+target_compile_options(af_common_options INTERFACE -ffast-math -fno-finite-math-only
+)
+target_link_options(af_common_options INTERFACE -ffast-math -fno-finite-math-only)
 
 if(AF_WARNINGS_AS_ERRORS)
   target_compile_options(af_common_options INTERFACE -Werror)

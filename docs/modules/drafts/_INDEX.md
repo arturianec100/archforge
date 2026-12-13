@@ -6,9 +6,7 @@ Already listed in `docs/modules/README.md` (not duplicated here): `diagnostics`,
 
 | Module | Scope |
 |---|---|
-| `math` | [P1] Vectors, quaternions, matrices, `Transform` (position, rotation, scale), compose and interpolation batches on SoA layouts (SIMD), rays, AABBs, frustum/plane primitives, and angle helpers. NOT scene render state (`scene`) or property tweening (`tween`). |
 | `config` | [P1–P3] Project and runtime configuration tree, typed lookup, defaults, and startup/runtime overrides (e.g., `fixed_step`, `max_frame_dt`, `max_device_pixel_ratio`, vsync, quality tier). NOT VFS backends (`vfs`) or player save slots (`savegame`). |
-| `reflection` | [P2] Unified compile-time (`reflect`) and runtime (`entt::meta`) type registry with field attributes (ranges, hidden, read-only, tooltips), isolated for C++26 migration. NOT serialization codecs (`serialization`) or UI widgets (`editor_panels`). |
 | `serialization` | [P2] Reflection-driven JSON (dev and release) and CBOR (release) encoding/decoding with identical semantics and schema versioning/migration hooks. NOT VFS transport (`vfs`) or cooked binary mesh layouts (`resource_formats`). |
 | `vfs` | [P2] Async virtual filesystem with mount schemes (`res://`, `user://`, `cache://`), mount overlays (modding seam), and backends (native FS, browser fetch, IndexedDB, in-memory test fake). NOT packed archive parsing (`bundles`) or typed asset caching (`resource_loader`). |
 | `bundles` | [P2, P12] Packed and split archive format reader, `vfs` archive mount backend, chunk manifest, and background download with progress reporting. NOT VFS mount routing (`vfs`) or offline asset building (`cooker`). |

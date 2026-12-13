@@ -6,15 +6,18 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Namespaces: rule in ADR-006. Internals a header must expose are in `arf::<module>::detail`.
   Fakes are in the namespace of what they replace. No namespace aliases.
   Exception to ADR-006: `Clock` lives in `arf`, not in `arf::clock` (module clock).
+  Free functions of the math module live in `arf::math` (ADR-021).
 - Tag types (`XxxTag`, used as `Handle<XxxTag>`) are declared in the module whose functions take or return `Handle<XxxTag>`.
 - Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
   the module behind free functions. Anything that can have several instances is a class.
   A fake is installed through a setter of the module; a test restores the default at its end.
 - Class, struct, enum: PascalCase. Enum values: PascalCase.
 - Class templates and their traits: snake_case (`annotated`, `method_list`, `strip_annotations_t`, `fixed_string`). Ordinary classes stay PascalCase.
+  Exception (ADR-021): math value types keep Godot names (Vector3, Quaternion, Basis). Their float aliases are PascalCase; double aliases add the suffix d (Vector3d).
 - Type alias: the same case as the type it names (`duration`, `hashed_string`, `small_vector`,
   `expected`), unless the module doc names it otherwise.
 - Function, method, variable, parameter: snake_case.
+- Variables, fields and parameters that hold coordinates in a named space end with the space: `_world`, `_local`, `_view`, `_clip` (ADR-021). There are no types per space.
 - Constant: UPPER_SNAKE_CASE. No prefixes of any kind (no `m_`, `k`, `I`, `Q`).
 - Macros: UPPER_SNAKE_CASE with the `ARF_` prefix (ADR-009). The only exception to the line above.
 - Private field that has accessors: snake_case with trailing underscore (`count_`).
@@ -41,6 +44,8 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.
 - `ENTT_ID_TYPE=__UINT64_TYPE__` is set only on the common interface target, so every unit that includes entt gets it (ADR-019). No other place defines it.
 - `NDEBUG` and `ARF_STRIP_MESSAGES` are unchanged.
+- Floating point: every build uses `-ffast-math -fno-finite-math-only` (ADR-020). Do not write code that needs strict IEEE evaluation order or exact bits.
+- `ARF_CHECK_LEVEL` (BOUNDARY or OPERATION) and `ARF_CHECK_<GROUP>` (1 or 0 per group) control checks (ADR-022).
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.
@@ -100,6 +105,7 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
 3. The caller broke a documented guarantee (null pointer, out of range): `if (!ARF_CHECK(cond,
    "message")) return fallback;`. `check` logs in every build and returns false, so the function
    returns a safe value and goes on. It never crashes. Release wasm: the message is stripped (ADR-009).
+   A check that belongs to a group: `ARF_CHECK_IN(group, cond, "message")` (ADR-022).
 4. A message for the player is built by a function of the module (its own template per
    function, arguments are plain values). The module doc lists them under "User messages".
 5. A function states in its header comment which of 1-3 it uses.

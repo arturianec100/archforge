@@ -23,6 +23,10 @@ Index (one line per ADR, newest last):
 | ADR-017 | Reflection stack: reflect, describe<T>, entt::meta at runtime | accepted | reflection, all |
 | ADR-018 | Accessors: plain overloads | accepted | all |
 | ADR-019 | Stable ids are 64-bit | accepted | common, all |
+| ADR-020 | Floating-point flags: fast-math with NaN detection kept | accepted | all |
+| ADR-021 | Math conventions: Godot 4.8 names, right-handed, column vectors | accepted | math, all |
+| ADR-022 | Check levels and check groups | accepted | logging, all |
+| ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -278,3 +282,68 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Why:** Collision risk for saves becomes negligible. The cost is 4 bytes per CBOR key.
 **Rejected:** 32 bits (collision risk for saves); own typedef in common (agents that include entt directly would not get it).
 **Revisit if:** key size breaks a measured budget.
+
+## ADR-020: Floating-point flags: fast-math with NaN detection kept
+
+**Status:** accepted
+**Scope:** global
+**Context:** The main target is the mobile browser, where speed is the first limit. `-ffast-math` is set for all code. It implies `-ffinite-math-only`, which lets the compiler assume no NaN exists and fold `isnan` to false. Then the NaN checks of ADR-022 silently do nothing. No measurement of the gain exists yet.
+
+**Decision:**
+- Every build (debug, release, tests; web and desktop) uses `-ffast-math -fno-finite-math-only` (verify the flag order on emcc).
+- Code does not depend on strict IEEE evaluation order or on exact bits.
+- The checks of group MATH_FINITE (ADR-022) work in every build.
+
+**Why:** Speed first. The second flag keeps NaN detection working with the fast-math speedups.
+**Rejected:** `-ffast-math` alone (NaN checks silently removed); drop `-ffast-math` until a measurement on the reference device (the human chose to keep it; no gain is measured yet).
+**Revisit if:** a NaN-input test fails in any preset, or a measurement on the Nokia 5.4 shows no gain. Also: wasm has no code-controlled flush-to-zero mode, so denormal behavior differs from x86 (verify).
+
+## ADR-021: Math conventions: Godot 4.8 names, right-handed, column vectors
+
+**Status:** accepted
+**Scope:** global
+**Context:** Every module uses the math types. A silent mismatch of handedness, axis or multiplication order puts objects in wrong places without any error. Godot 4.8 is MIT, its names are in the training data of most models, and its conventions match glTF, OpenGL and Jolt, so the stack needs no conversion inside.
+
+**Decision:**
+- Right-handed system, Y up, -Z forward for camera and light. Meters and seconds.
+- Column vectors. For matrices and quaternions, `a * b` applies `b` first; `q * v` rotates `v`.
+- Quaternion xyzw, Hamilton convention. Angles are in radians.
+- Names of types, functions and methods follow Godot 4.8 (docs/conventions.md, Names).
+- No handedness or up-axis template parameter. Conversions from other tools happen at import.
+
+**Why:** One convention for every module, so examples from Godot translate line by line and no import needs conversion inside the engine.
+**Rejected:** left-handed Unity and Unreal conventions (every glTF import and every Jolt call would need conversion); handedness as a template parameter (generic code gets hard, Godot names are lost); strong types Point, Vector, Normal (drift from Godot, longer examples).
+**Revisit if:** a target API needs another convention and conversion at the border is no longer enough.
+
+## ADR-022: Check levels and check groups
+
+**Status:** accepted
+**Scope:** global
+**Context:** `check` (ADR-009) logs in every build. Checks on every operation cost time on the mobile target, but when a module misbehaves, the developer needs them. One global switch is too coarse; per-module switches let a developer turn on only what he needs.
+
+**Decision:**
+- `ARF_CHECK_LEVEL` is BOUNDARY or OPERATION. BOUNDARY: checks at the border of a module (factories from raw data, public inputs). OPERATION: also checks the results of operations.
+- `ARF_CHECK` without a group runs at every level.
+- `ARF_CHECK_IN(group, cond, message)` belongs to a named group. Each group has `ARF_CHECK_<GROUP>` set to 1 or 0.
+- A check whose group is off is not evaluated, and the macro yields true: the code goes on as if the check passed.
+- Default (not confirmed): debug presets use OPERATION, release presets use BOUNDARY. All groups are on.
+- `ARF_STRIP_MESSAGES` (ADR-009) is unchanged.
+
+**Why:** Hot paths stay cheap by default. A module can be debugged by turning on its own groups without touching the others.
+**Rejected:** one switch for all checks (too coarse); checks always on (cost on mobile); checks only in tests (bugs in play builds would leave no log).
+**Revisit if:** the number of groups grows past about ten, or a group must stay on in release.
+
+## ADR-023: Transform3D stores Basis and origin, as Godot
+
+**Status:** accepted
+**Scope:** global
+**Context:** Scene state, saves, the renderer's GPU data and physics sync all store transforms. A TRS layout would change saved data and the interpolation rules in scene. Godot 4.8 stores Transform3D as a basis and an origin. The human chose to match Godot exactly wherever the layout reaches storage.
+
+**Decision:**
+- Transform3D is a Basis (three columns) and an origin. Scene, saves and GPU upload data use this layout.
+- A TRS view (quaternion, scale) is a conversion function, never a storage layout.
+- The layout is not a build define.
+
+**Why:** Godot names and layout match, so examples translate directly. No conversion is needed at save or at upload.
+**Rejected:** TRS storage (cannot represent skew; differs from Godot); a build define that selects the layout (two saved formats, and scene data would differ between builds).
+**Revisit if:** the measured cost of decomposing Basis and origin for interpolation breaks the frame budget on the Nokia 5.4, or a scene needs non-affine transforms.
