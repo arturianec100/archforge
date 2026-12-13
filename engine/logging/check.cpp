@@ -1,11 +1,6 @@
+#include "check.h"
+
 #include "common/numtypes.h"
-#include "logging.h"
-
-#if !defined(ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS) && !defined(ARF_STRIP_MESSAGES) &&             \
-    !defined(NDEBUG)
-#define ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS
-#endif
-
 #ifdef ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS
 #include "diagnostics/stacktrace.h"
 #endif

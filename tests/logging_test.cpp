@@ -1,3 +1,4 @@
+#include "logging/check.h"
 #include "logging/logging.h"
 
 #include <doctest/doctest.h>

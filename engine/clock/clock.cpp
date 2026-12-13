@@ -1,7 +1,7 @@
 #include "clock/clock.h"
 
 #include "clock/pause.h"
-#include "logging/logging.h"
+#include "logging/check.h"
 
 #include <cmath>
 #include <limits>

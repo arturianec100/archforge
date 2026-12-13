@@ -1,6 +1,6 @@
 #include "clock/pause.h"
 
-#include "logging/logging.h"
+#include "logging/check.h"
 
 #include <algorithm>
 #include <iterator>

@@ -1,5 +1,6 @@
 #include "logging.h"
 
+#include "check.h"
 #include "common/numtypes.h"
 #include "sinks.h"
 

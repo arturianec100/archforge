@@ -30,7 +30,6 @@ protected:
 spdlog::sink_ptr make_stderr_sink() {
     auto sink = std::make_shared<spdlog::sinks::stderr_sink_st>();
     sink->set_pattern(CONSOLE_PATTERN);
-    sink->set_level(spdlog::level::err);
     return sink;
 }
 
