@@ -7,9 +7,10 @@ question (Q-NNN).
 
 ## 1. Who writes what
 
-The human is the only one who commits. Agents never run git commit or git push.
-Agents edit only the files of the module they work on and its tests. Docs are not
-touched by an agent.
+Agents may run git commit and git push on any branch except main (AGENTS.md, rule 6); they never
+commit to or push main. The human commits and pushes to main. Agents edit only the files of the
+module they work on and its tests, plus any file the task names. Docs are not touched by an agent
+unless the task is a docs task.
 
 | Document | Who changes it | When |
 |---|---|---|
@@ -70,9 +71,11 @@ caused the change go together.
      update (or a draft ADR, if global) in a Delta.
 - **Submodule moved**: the same commit updates "Pinned" in libs/<name>.md.
 - **Build commands changed**: the same commit updates AGENTS.md "Commands".
-- **Before a commit with C++ changes**: the human runs ./scripts/check-format.mjs (it only
-  reports; fix with clang-format -i). After a change of CMake presets: also
-  ./scripts/check-sanitizer-preset.mjs. Agents do not run them.
+- **Before a commit with C++ changes**: whoever makes the commit runs ./scripts/check-format.mjs
+  (it only reports). To fix violations, run ./scripts/apply-format.mjs (it formats the same files
+  in place and does not touch git; review the result with `git diff`). After a change of CMake
+  presets: also ./scripts/check-sanitizer-preset.mjs. The human runs them before a commit to main.
+  An agent runs them before its commit on a non-main branch; if they fail, the agent reports it in Problems.
 - **Test build changed** (a test target added, split or renamed; CMake test setup touched): all
   tests are linked into ONE executable, at least for emscripten. The CI job that tracks the wasm
   size (scripts/size-report.mjs and a CMake target) builds it with release flags and needs it to
@@ -116,43 +119,52 @@ to files. A Delta is the way a chat hands its results to the human. A Delta send
 whole files, never diffs and never edit instructions. The old diff format is kept in
 docs/delta-diff.md.
 
-A Delta has one or more parts. Each part is one message with ONE code block (fenced with four
-backticks). The block holds one or more FILE blocks. A FILE block opens with a line
-`=== FILE <path> ===` and closes with a line `=== END FILE ===`. Inside a FILE block the
-text is the complete new content of that file. Text that merely mentions these markers, in
-prose or in examples, is written with the words FILE-OPEN and FILE-CLOSE instead, so that
-the saving script does not read it as a block.
+A Delta is written in ONE reply: one code block (fenced with four backticks) holding one or
+more FILE blocks, as large as the reply limit allows. Several Deltas are never written in one
+reply. A FILE block opens with a line `=== FILE <path> ===` and closes with a line
+`=== END FILE ===`. Inside a FILE block the text is the complete new content of that file.
+Text that merely mentions these markers, in prose or in examples, is written with the words
+FILE-OPEN and FILE-CLOSE instead, so that the saving script does not read it as a block.
 
-The human saves a part with `wl-paste | ./scripts/apply-files.mjs` (run it with --dry-run first).
-Each file replaces the old one, or is created if it is new. apply-files does not delete files:
-deletions are done by the human with git rm.
+If the Delta does not fit in one reply, it is split into parts at FILE block boundaries. A file
+is never cut. Each part is one reply with one code block. Before the first part, the chat states
+the total, "Delta: M parts", so the human knows how many replies to expect. Each reply starts with
+a line of prose outside the code block: "Delta part N of M, continues after part N-1" (part 1:
+"Delta part 1 of M"). That line is outside the code block, so it is never saved. Parts are
+sequential: the human saves them in order.
 
-The last part also has a short text after its code block: topic, "What changed" (one line each),
-"New questions" (titles only), "Not decided" (one line each), "Defaults taken".
+The human saves each reply with `wl-paste | ./scripts/apply-files.mjs` (run it with --dry-run
+first). Each file replaces the old one, or is created if it is new. apply-files does not delete
+files: deletions are done by the human with git rm.
+
+If a reply fails to save, the earlier replies stay saved. The human pastes the error into the same
+chat, and the chat resends only the failed part, corrected, under the same part number.
+
+The last reply also has a short text after its code block: topic, "What changed" (one line each),
+"New questions" (titles only), "Not decided" (one line each), "Defaults taken". Only the last reply
+carries it; earlier parts carry only their header line.
 
 Rules:
 - Send only changed files, each in full, even if one line changed. Never write "replace this
   section", "insert after line N" or "add this at the end". The text inside a FILE block is the
   whole file.
 - Text outside FILE blocks is for the human and is not saved.
-- Default size of a part: 300 lines of file content in total. A file is never split across parts.
-  A file over 300 lines is sent alone in its part. The human may set a smaller limit at the start
-  of a session; then the chat uses it.
-- Parts are numbered "Delta part N of M". A later part may use the content of earlier parts.
+- No fixed line count. The size of a reply is set by the reply limit. If the human states a limit
+  at the start of a session, the chat uses it.
+- A file is never split across parts. A later part may use the content of earlier parts.
 - Full content is copied from the brief or from an earlier part of this Delta, never from memory.
   If the current text of a file is not in the conversation, the chat says so and asks for it.
 - Three backticks in a row inside file content break the chat interface: write each such triple
   as the token ```. The outer code block stays as it is.
 - Only confirmed things go into a Delta. Undecided things go to "New questions" or "Not decided".
 - A Delta touches only files the chat is responsible for.
-- If a part fails to save, the earlier parts stay saved. The human pastes the error into the same
-  chat, and the chat resends only the failed part, corrected.
 
 Commits:
 - Saving a part does not require a commit. The working tree accumulates changes,
   and `git diff` shows all of them.
-- The human commits when a topic is finished and its diff is read: one commit per topic,
-  message "docs: <topic>" plus the IDs involved.
+- A commit is made when a topic is finished and its diff is read: one commit per topic,
+  message "docs: <topic>" plus the IDs involved. The human makes it on main. An agent makes it
+  only on a non-main branch, when the task asks for a commit (AGENTS.md, rule 6).
 
 If a Delta is over about 400 lines in total, the chat did too much in one session:
 next time split the topic. The next chat gets context from files (see docs/briefs.md),
@@ -174,3 +186,4 @@ never from the transcript of the previous chat.
   should live in code (a header comment, a test) instead of a document.
 - Drafts in docs/modules/drafts/ older than the module they describe are a leftover: delete them
   or check that their contract exists.
+

@@ -173,9 +173,13 @@ Rules:
 ## Scripts
 
 Usage of each script is in the comment at its top. Documents only say when to run it.
-Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below; agents do not.
+Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below before a commit
+to main. An agent runs check-format.mjs and check-sanitizer-preset.mjs before its own commit on a
+non-main branch (docs/lifecycle.md, section 2).
 
 - scripts/apply-files.mjs: saves the FILE blocks of a Delta as whole files; --dry-run only lists them.
+- scripts/apply-format.mjs: formats C++ files in place with clang-format (the same files that
+  check-format.mjs checks); changes nothing in git, review with git diff.
 - scripts/apply-delta.mjs: applies an old unified-diff Delta (docs/delta-diff.md); not used now.
 - scripts/check-format.mjs: checks C++ formatting, changes nothing.
 - scripts/check-sanitizer-preset.mjs: checks that the asan/ubsan presets really enable the sanitizers.
@@ -186,3 +190,4 @@ Scripts for briefs and packs: docs/briefs.md. The human runs the scripts below; 
 ## Language
 
 All documents are in English. Chats with the human may be in any language.
+

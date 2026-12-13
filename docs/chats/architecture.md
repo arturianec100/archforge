@@ -108,10 +108,13 @@ If the human sets an output limit, split every Delta into parts of that size.
 
 ## Output
 If your session has file tools, write the files directly and end with the short text.
-Otherwise finish with a Delta (docs/lifecycle.md, section 5): whole files in FILE blocks, one or
-more parts, the short text after the last part. Only confirmed things go into files.
+Otherwise finish with a Delta (docs/lifecycle.md, section 5): whole files in FILE blocks, written
+in ONE reply as one code block, as large as the reply limit allows. If it does not fit, it is split
+into parts at FILE block boundaries, one part per reply, in the format of lifecycle.md section 5;
+the short text is given in the last reply only. Only confirmed things go into files.
 Module docs follow docs/modules/_template.md; ADRs follow docs/templates.md.
 A draft follows docs/modules/drafts/_template.md; it is never copied into the module doc as is.
 Copy the current text of every existing file you change from the brief. If you do not have it,
 ask for it. Inside a FILE block never write a line `=== FILE` or `=== END FILE`: for such text in
 prose use FILE-OPEN and FILE-CLOSE. The short text also lists "Defaults taken".
+

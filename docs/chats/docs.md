@@ -42,7 +42,10 @@ Then wait for the task.
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta (docs/lifecycle.md, section 5): whole changed files in FILE blocks, one or more parts,
-each part one code block. Inside a FILE block never write a line `=== FILE` or `=== END FILE`:
+A Delta (docs/lifecycle.md, section 5): whole changed files in FILE blocks, written in ONE reply
+as one code block, as large as the reply limit allows. If it does not fit, it is split into parts
+at FILE block boundaries, one part per reply, each part one code block, in the format of
+lifecycle.md section 5. Inside a FILE block never write a line `=== FILE` or `=== END FILE`:
 for such text in prose or examples use FILE-OPEN and FILE-CLOSE. The short text after the last
-part: what changed, decisions the human must confirm, files you need to see next.
+reply: what changed, decisions the human must confirm, files you need to see next.
+
