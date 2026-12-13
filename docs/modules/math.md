@@ -7,7 +7,7 @@ Contract only. Max 120 lines. Headers and .cpp files are written from this doc.
 - One template over the scalar type T, instantiated for float and double. Float aliases have no suffix, double aliases have suffix d. No decimal type. No dependence on real_t or REAL_T_IS_DOUBLE. (confirmed)
 - Batch SIMD kernels and a Highway template are not part of this module before the first game. (confirmed)
 - Floating point runs with -ffast-math in every build, tests included (ADR-020). Mobile browser speed is the main target. (confirmed)
-- NaN, infinite and non-orthonormal inputs at boundaries are logged and replaced by a safe value. Checks switch by level and by group (ADR-022). (confirmed)
+- NaN, infinite and non-orthonormal inputs at boundaries are logged and replaced by a safe value. Checks are in groups MATH_HOT (operation results) and MATH_REST (factories and inputs), ADR-022. (confirmed)
 - Ray-AABB and ray-sphere intersections use bvh (thirdparty/bvh) for both float and double. (confirmed)
 - Euler angles: order is explicit, default YXZ, as in Godot. (confirmed)
 - No exotic features. Coordinate-space names are suffixes of variables and fields, not types (ADR-021). (confirmed)
@@ -19,10 +19,10 @@ Not in this module: render state and interpolation (scene), time curves (tween),
 
 ## Public API
 Types live in arf (ADR-006). Free functions live in arf::math.
-- vector2<T>, vector3<T>, vector4<T>: structs with public fields x, y, z, w and Godot method names (normalized, length_squared, dot, cross, lerp, distance_to, ...). Aliases: Vector2, Vector3, Vector4 (float); Vector2d, Vector3d, Vector4d (double). Integer versions: Vector2i, Vector3i, Vector4i (int32).
+- vector2<T>, vector3<T>, vector4<T>: structs with public fields x, y, z, w and Godot method names (normalized, length_squared, dot, cross, lerp, distance_to, ...). Aliases: Vector2, Vector3, Vector4 (float); Vector2d, Vector3d, Vector4d (double). Integer versions: Vector2i, Vector3i, Vector4i (int32_t).
 - quaternion<T>: x, y, z, w, Hamilton convention. Aliases Quaternion, Quaterniond.
 - basis<T>: three columns x, y, z (vector3<T>), with Godot's meaning of the columns. Euler conversion takes an EulerOrder. Aliases Basis, Basisd.
-- transform3d<T>: basis and origin. Aliases Transform3D, Transform3Dd. Transform2D, Rect2 and Rect2i for 2D and screen coordinates (float or int32 as in Godot).
+- transform3d<T>: basis and origin. Aliases Transform3D, Transform3Dd. Transform2D, Rect2 and Rect2i for 2D and screen coordinates (float or int32_t as in Godot).
 - projection<T>: 4x4 matrix with Godot's builders (perspective, orthogonal, frustum) and get_projection_planes. Depth follows OpenGL (B9). Aliases Projection, Projectiond.
 - aabb<T> and plane<T> (aliases AABB, Plane, and the d versions).
 - Color: linear float RGBA, with srgb_to_linear and linear_to_srgb. Float only (default).
@@ -44,9 +44,9 @@ Types live in arf (ADR-006). Free functions live in arf::math.
 Value types and functions are pure. Any thread may call them, because no function writes shared state. The module creates no threads (constraints.md).
 
 ## Behavior rules
-- B1: A factory that builds a value from raw numbers (component constructors, from_euler, Transform3D from raw floats) checks each input is finite (ARF_CHECK_IN, group MATH_FINITE). If not, it logs and returns the identity value (zero for vectors).
-- B2: A factory that needs an orthonormal basis (Quaternion from Basis) checks it within MATH_EPSILON (ARF_CHECK_IN, group MATH_ORTHONORMAL). If not, it logs and returns the identity quaternion. Godot 4.8 returns the same identity value.
-- B3: Public operations check their result for finiteness with ARF_CHECK_OP_IN (group MATH_FINITE). They run the check only at ARF_CHECK_LEVEL OPERATION (logging B17) and log on failure. The result is returned unchanged.
+- B1: A factory that builds a value from raw numbers (component constructors, from_euler, Transform3D from raw floats) checks each input is finite (ARF_CHECK_IN, group MATH_REST). If not, it logs and returns the identity value (zero for vectors).
+- B2: A factory that needs an orthonormal basis (Quaternion from Basis) checks it within MATH_EPSILON (ARF_CHECK_IN, group MATH_REST). If not, it logs and returns the identity quaternion. Godot 4.8 returns the same identity value.
+- B3: Public operations check their result for finiteness with ARF_CHECK_IN(MATH_HOT, ...). A failed check logs and the result is returned unchanged. MATH_HOT is off in release presets, so no check runs and nothing is logged there.
 - B4: normalized() of a zero-length vector returns the zero vector and logs nothing (checked against Godot 4.8 source: normalize() calls zero() when length_squared is 0). A non-finite vector is caught by B3 and normalizes to zero.
 - B5: Every angle in every function and field is in radians.
 - B6: For Quaternion, Basis and Projection, a * b applies b first. q * v rotates v. basis * v equals q * v for the quaternion of that basis.
@@ -62,7 +62,7 @@ Value types and functions are pure. Any thread may call them, because no functio
 - D1: Vector, Quaternion, Basis, Transform3D, Projection, AABB, Plane, Rect, Color are structs with public fields and default member initializers. Factories are static member functions with Godot names.
 - D2: Basis stores its three columns x, y, z. Transform3D stores basis and origin. There is no build option for the layout (ADR-023).
 - D3: Templates are snake_case (vector3<T>); the float and double aliases are PascalCase with suffix d for double (ADR-021).
-- D4: Integer vectors use int32. No other integer type in this module.
+- D4: Integer vectors use int32_t (engine/common/numtypes.h). No other integer type in this module.
 - D5: One comparison tolerance constant, MATH_EPSILON, equal to Godot's CMP_EPSILON (1e-5, checked against Godot 4.8 source).
 - D6: Free functions live in arf::math. Types live in arf.
 - D7: No SIMD intrinsics and no Highway headers in this module.
@@ -77,10 +77,11 @@ Value types and functions are pure. Any thread may call them, because no functio
 - Golden tables from Godot 4.8: the test agent writes small GDScript programs, runs them with Godot 4.8, and pastes the values into the tests. The top of the test file names the Godot version, the date and the script. Tolerance: relative 1e-5, absolute 1e-6 near zero (default).
 - Invariants: normalize gives unit length; quaternion to basis to euler round-trips for every EulerOrder; q * v equals basis * v (B6); composition order (B6, B7); Transform3D inverse times transform is identity.
 - Each test runs for float and for double. Comparisons use tolerance, not bits: bvh and fast-math may differ in the last place.
-- Guard tests: each group on and off needs a build with that define set (ADR-022); the checks are compile-time, so one run cannot toggle them. A NaN input is caught in the fast-math build (ADR-020). If the NaN test fails in any preset, ADR-020 is reviewed.
+- Guard tests: each group on and off needs a build with that define set (ADR-022); the checks are compile-time, so one run cannot toggle them. A build with MATH_HOT 0 shows B3 logs nothing. A NaN input is caught in the fast-math build (ADR-020). If the NaN test fails in any preset, ADR-020 is reviewed.
 - Tests build with the same flags as the code, in every preset (ADR-020).
 - Fakes: none. The RecordBuffer sink comes from logging.
 
 ## Decisions
-- Global: ADR-006 (namespaces), ADR-009 (check), ADR-020 (floating-point flags), ADR-021 (math conventions), ADR-022 (check levels and groups), ADR-023 (Transform3D layout).
+- Global: ADR-006 (namespaces), ADR-009 (check), ADR-012 (integer types), ADR-020 (floating-point flags), ADR-021 (math conventions), ADR-022 (check groups), ADR-023 (Transform3D layout).
 - Closed: Q-019 (by ADR-023).
+

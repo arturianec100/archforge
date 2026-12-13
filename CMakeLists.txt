@@ -60,12 +60,25 @@ endif()
 option(AF_BUILD_TESTS "Build the tests from tests/ (run with ctest)" OFF)
 option(AF_RENDERER_COMPATIBILITY "Build the compatibility renderer (SDL3 + RmlUi, OpenGL 3 / WebGL2); OFF = headless" ON)
 option(ARF_STRIP_MESSAGES "Remove message strings from the build (for release wasm)" OFF)
-# Numeric values correspond to spdlog's level definitions:
-# 0 = SPDLOG_LEVEL_TRACE, 1 = SPDLOG_LEVEL_DEBUG, 2 = SPDLOG_LEVEL_INFO,
-# 3 = SPDLOG_LEVEL_WARN, 4 = SPDLOG_LEVEL_ERROR, 5 = SPDLOG_LEVEL_CRITICAL,
-# 6 = SPDLOG_LEVEL_OFF.
-set(SPDLOG_ACTIVE_LEVEL "3" CACHE STRING "Compile-time spdlog active level")
-set_property(CACHE SPDLOG_ACTIVE_LEVEL PROPERTY STRINGS 0 1 2 3 4 5 6)
+option(ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS "Print a stack trace in failed checks (debug presets)" OFF)
+
+# Named compile-time log level. spdlog expects numeric levels, so the name is
+# translated to SPDLOG_ACTIVE_LEVEL (0 = TRACE ... 6 = OFF), which the engine
+# target uses for its compile definition.
+set(ARF_LOG_ACTIVE_LEVEL "WARN" CACHE STRING "Compile-time log level")
+set_property(CACHE ARF_LOG_ACTIVE_LEVEL PROPERTY STRINGS TRACE DEBUG INFO WARN ERR CRITICAL OFF)
+
+set(_arf_log_level_names TRACE DEBUG INFO WARN ERR CRITICAL OFF)
+list(FIND _arf_log_level_names "${ARF_LOG_ACTIVE_LEVEL}" _arf_log_level_index)
+if(_arf_log_level_index EQUAL -1)
+  message(FATAL_ERROR
+    "Invalid ARF_LOG_ACTIVE_LEVEL='${ARF_LOG_ACTIVE_LEVEL}'. "
+    "Allowed values: TRACE, DEBUG, INFO, WARN, ERR, CRITICAL, OFF.")
+endif()
+set(SPDLOG_ACTIVE_LEVEL "${_arf_log_level_index}" CACHE STRING
+  "Compile-time spdlog active level (derived from ARF_LOG_ACTIVE_LEVEL)" FORCE)
+unset(_arf_log_level_names)
+unset(_arf_log_level_index)
 
 if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
   set(ARF_STRIP_MESSAGES ON)

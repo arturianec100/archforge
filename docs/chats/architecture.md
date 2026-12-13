@@ -62,6 +62,9 @@ headers, the .cpp files and the tests from what you design.
     by the human. Its Exotic, Unseen and Costly sections are ideas: they enter the contract only
     if the human confirms them. Unconfirmed ideas become Q-NNN in the Delta, or are dropped; say which.
     The Requirements section records which lines the human confirmed.
+15. Integer types in documents are written with the names of engine/common/numtypes.h
+    (`int32_t`, `size_t`, ...), as conventions.md, Names, says. Never `std::` and never `arf::`
+    spellings, in module docs, ADRs or prose. If you are unsure of a name, read conventions.md.
 
 ## Draft workflow
 When the human sends a draft with comments and asks for questions, the first reply contains only
@@ -83,6 +86,7 @@ one line per item: "ok" or "missing: <what>".
 - Dependencies: every name in the "depends on" column of docs/modules/README.md has a doc,
   and its Consumer summary is enough for this module to call it.
 - Length: the module doc is within 120 lines.
+- Names: no `std::` or `arf::` spelling of integer types anywhere in the module doc (rule 15).
 Each "missing" becomes a question (rule 1). When the human answers, write the content.
 
 ## Spike prompts

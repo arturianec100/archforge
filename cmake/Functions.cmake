@@ -19,3 +19,19 @@ function(af_add_executable target)
     )
   endif()
 endfunction()
+
+#[[
+	arf_check_group(<name>)
+
+	Registers a check group and creates the option ARF_CHECK_<name> (ON by
+	default). The group is appended to the global ARF_CHECK_GROUPS list, which
+	the engine CMakeLists turns into ARF_CHECK_<name> compile definitions.
+]]
+function(arf_check_group name)
+  option(ARF_CHECK_${name} "Enable check group ${name}" ON)
+  set_property(GLOBAL APPEND PROPERTY ARF_CHECK_GROUPS ${name})
+endfunction()
+
+# Results of math operations (hot path), and math factories/inputs.
+arf_check_group(MATH_HOT)
+arf_check_group(MATH_REST)

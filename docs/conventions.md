@@ -7,6 +7,10 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
   Fakes are in the namespace of what they replace. No namespace aliases.
   Exception to ADR-006: `Clock` lives in `arf`, not in `arf::clock` (module clock).
   Free functions of the math module live in `arf::math` (ADR-021).
+- Integer types: `int8_t` to `int64_t`, `uint8_t` to `uint64_t`, `size_t`, `ptrdiff_t`, `intptr_t`, `uintptr_t`
+  come from `engine/common/numtypes.h` (ADR-012). Write them unqualified: no `std::`, no `arf::`.
+  This holds in code and in every document (module docs, ADRs, chats). Plain `int` where the width does not matter.
+  Include `numtypes.h` in any file that uses them.
 - Tag types (`XxxTag`, used as `Handle<XxxTag>`) are declared in the module whose functions take or return `Handle<XxxTag>`.
 - Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
   the module behind free functions. Anything that can have several instances is a class.
@@ -43,9 +47,9 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 ## Build defines
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.
 - `ENTT_ID_TYPE=__UINT64_TYPE__` is set only on the common interface target, so every unit that includes entt gets it (ADR-019). No other place defines it.
-- `NDEBUG` and `ARF_STRIP_MESSAGES` are unchanged.
+- `NDEBUG` is unchanged. `ARF_STRIP_MESSAGES` and `ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS` are CMake options of `archforge_engine` (logging.md).
+- Check groups: `ARF_CHECK_<GROUP>` is 1 or 0. Each group is declared with `arf_check_group()` in CMake, and the presets set it on `archforge_engine` (ADR-022). Code never defines it.
 - Floating point: every build uses `-ffast-math -fno-finite-math-only` (ADR-020). Do not write code that needs strict IEEE evaluation order or exact bits.
-- `ARF_CHECK_LEVEL` (BOUNDARY or OPERATION) and `ARF_CHECK_<GROUP>` (1 or 0 per group) control checks (ADR-022).
 
 ## Formatting
 - Opening brace on the same line. `if`, `for`, `while` always have braces.
@@ -105,7 +109,7 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
 3. The caller broke a documented guarantee (null pointer, out of range): `if (!ARF_CHECK(cond,
    "message")) return fallback;`. `check` logs in every build and returns false, so the function
    returns a safe value and goes on. It never crashes. Release wasm: the message is stripped (ADR-009).
-   A check that belongs to a group: `ARF_CHECK_IN(group, cond, "message")` (ADR-022).
+   A check that belongs to a group: `ARF_CHECK_IN(group, cond, "message")` (ADR-022). Checks are in check.h.
 4. A message for the player is built by a function of the module (its own template per
    function, arguments are plain values). The module doc lists them under "User messages".
 5. A function states in its header comment which of 1-3 it uses.
@@ -126,7 +130,3 @@ float safe_divide(float a, float b);                             // 3: if (!ARF_
   `std::expected` directly, only the alias. Add an alias only when a task says so.
 - `expected` is the alias of `tl::expected`, in common (verify: header-only, works without exceptions).
 
-## Integer types
-- Fixed-width and size integers (`int32_t`, `uint8_t`, `size_t`) come from `common/types.h` (ADR-012).
-  Include it in any file that uses them. Write them unqualified inside `arf`.
-- Do not write `std::int32_t` in engine code. Plain `int` is fine where the width does not matter (loop counters).

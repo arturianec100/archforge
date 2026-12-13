@@ -40,3 +40,16 @@ target_link_libraries(archforge_engine
 if(AF_RENDERER_COMPATIBILITY)
   add_subdirectory(renderer/compatibility)
 endif()
+
+# Check groups registered by arf_check_group() in cmake/Functions.cmake.
+# PUBLIC applies the definitions to the engine sources and to its consumers.
+get_property(AF_CHECK_GROUPS GLOBAL PROPERTY ARF_CHECK_GROUPS)
+foreach(group IN LISTS AF_CHECK_GROUPS)
+  target_compile_definitions(archforge_engine PUBLIC
+    ARF_CHECK_${group}=$<BOOL:${ARF_CHECK_${group}}>)
+endforeach()
+
+target_compile_definitions(archforge_engine PUBLIC
+  $<$<BOOL:${ARF_STRIP_MESSAGES}>:ARF_STRIP_MESSAGES>
+  $<$<BOOL:${ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS}>:ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS>
+)

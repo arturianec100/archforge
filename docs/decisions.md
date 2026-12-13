@@ -25,7 +25,7 @@ Index (one line per ADR, newest last):
 | ADR-019 | Stable ids are 64-bit | accepted | common, all |
 | ADR-020 | Floating-point flags: fast-math with NaN detection kept | accepted | all |
 | ADR-021 | Math conventions: Godot 4.8 names, right-handed, column vectors | accepted | math, all |
-| ADR-022 | Check levels and check groups | accepted | logging, all |
+| ADR-022 | Check groups and check macros | accepted | logging, all |
 | ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
 
 Rules:
@@ -124,7 +124,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 - No exceptions: no throw, no try/catch. The build uses -fno-exceptions.
 - Outside data failures: `std::optional`, or `expected` (alias in common, verify) when the reason matters. Used up to the border with gameplay code.
 - Bad input the caller cannot know beforehand (stale Handle): return empty. The module doc says so.
-- A contract violation: `check` (module logging) logs and returns false in every build. It never traps and never crashes. The caller returns a safe value.
+- A contract violation: `check` (module logging, header check.h) logs and returns false in every build. It never traps and never crashes. The caller returns a safe value.
 - Release wasm strips message and condition text (ARF_STRIP_MESSAGES). The return value stays the same.
 
 **Why:** A crash in release hides where and in what state the code failed. A log entry keeps the state and shows the place in the editor log.
@@ -152,14 +152,14 @@ Superseded by ADR-009: `check` no longer traps in any build.
 ## ADR-012: Fixed-width integer types in arf
 
 **Status:** accepted
-**Context:** Code states the width of integers (asset ids, file formats, handles). The std:: spellings are long and would repeat in every file.
+**Context:** Code states the width of integers (asset ids, file formats, handles). The std:: spellings are long and would repeat in every file. Documents and agents tend to write the std:: spellings unless the names are fixed in one place.
 
 **Decision:**
-- engine/common/types.h brings int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and uintptr_t into arf with using-declarations.
-- Engine code in arf writes these names unqualified. A game that uses them writes arf:: or its own using-declaration.
+- engine/common/numtypes.h brings int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and uintptr_t into arf with using-declarations.
+- Code and documents write these names unqualified: no `std::`, no `arf::`. This holds in engine code, game code, module docs, ADRs and chat answers (docs/conventions.md, Names).
 - Plain int stays where the width does not matter.
 
-**Why:** Shorter code, and one header controls the set. Using-declarations keep the std types, so there are no new types and no conversions.
+**Why:** Shorter code, and one header controls the set. Using-declarations keep the std types, so there are no new types and no conversions. One spelling in every document keeps agents from drifting to std::.
 
 **Rejected:** own integer typedefs (a second set of names for the same types); std:: spelling everywhere (verbose).
 
@@ -292,7 +292,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Decision:**
 - Every build (debug, release, tests; web and desktop) uses `-ffast-math -fno-finite-math-only` (verify the flag order on emcc).
 - Code does not depend on strict IEEE evaluation order or on exact bits.
-- The checks of group MATH_FINITE (ADR-022) work in every build.
+- The checks of groups MATH_HOT and MATH_REST (ADR-022) keep NaN detection in every preset where their group is on.
 
 **Why:** Speed first. The second flag keeps NaN detection working with the fast-math speedups.
 **Rejected:** `-ffast-math` alone (NaN checks silently removed); drop `-ffast-math` until a measurement on the reference device (the human chose to keep it; no gain is measured yet).
@@ -315,22 +315,24 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** left-handed Unity and Unreal conventions (every glTF import and every Jolt call would need conversion); handedness as a template parameter (generic code gets hard, Godot names are lost); strong types Point, Vector, Normal (drift from Godot, longer examples).
 **Revisit if:** a target API needs another convention and conversion at the border is no longer enough.
 
-## ADR-022: Check levels and check groups
+## ADR-022: Check groups and check macros
 
 **Status:** accepted
+**Replaces:** the check levels of the previous version of this entry (BOUNDARY, OPERATION, ARF_CHECK_LEVEL)
 **Scope:** global
-**Context:** `check` (ADR-009) logs in every build. Checks on every operation cost time on the mobile target, but when a module misbehaves, the developer needs them. One global switch is too coarse; per-module switches let a developer turn on only what he needs.
+**Context:** Levels put one module's cost decision (math hot paths) on a global switch that every module would inherit. Each level also added two macros. Groups are a finer switch per module, and they can be set per build in CMake.
 
 **Decision:**
-- `ARF_CHECK_LEVEL` is BOUNDARY or OPERATION. BOUNDARY: checks at the border of a module (factories from raw data, public inputs). OPERATION: also checks the results of operations.
-- `ARF_CHECK` without a group runs at every level.
-- `ARF_CHECK_IN(group, cond, message)` belongs to a named group. Each group has `ARF_CHECK_<GROUP>` set to 1 or 0.
-- A check whose group is off is not evaluated, and the macro yields true: the code goes on as if the check passed.
-- Default (not confirmed): debug presets use OPERATION, release presets use BOUNDARY. All groups are on.
+- No check levels. Each check belongs to a group, and each group is declared in CMake with `arf_check_group(name)` on the engine target `archforge_engine`. It creates the option `ARF_CHECK_<name>`, default ON, which is passed as a define set to 1 or 0.
+- Four macros in check.h: `ARF_CHECK_IN_TO(target, group, cond, ...)`, `ARF_CHECK_TO(target, cond, ...)`, `ARF_CHECK_IN(group, cond, ...)` and `ARF_CHECK(cond, ...)`. The short forms pass `main()` as target. `ARF_CHECK` and `ARF_CHECK_TO` use group ALWAYS, which is always 1.
+- A check whose group is 0 yields true and does not evaluate its condition or its target.
+- A group name that is not declared is a compile error.
+- Checks on hot paths belong to their own group (MATH_HOT). Presets turn that group off in release.
+- The macros are ternary expressions, not `if constexpr`, because a check is used inside expressions.
 - `ARF_STRIP_MESSAGES` (ADR-009) is unchanged.
 
-**Why:** Hot paths stay cheap by default. A module can be debugged by turning on its own groups without touching the others.
-**Rejected:** one switch for all checks (too coarse); checks always on (cost on mobile); checks only in tests (bugs in play builds would leave no log).
+**Why:** One switch per group, with no levels in the code. A module is debugged by turning on its own groups. Four macros cover both the target and the group, and a new group adds no macro.
+**Rejected:** levels BOUNDARY and OPERATION (a module's cost decision on a global switch, and two more macros per target); one switch for all checks (too coarse); checks always on (cost on mobile); checks only in tests (bugs in play builds leave no log); `if constexpr` (needs a lambda inside an expression, harder to read and debug, same runtime cost).
 **Revisit if:** the number of groups grows past about ten, or a group must stay on in release.
 
 ## ADR-023: Transform3D stores Basis and origin, as Godot
@@ -347,3 +349,4 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Why:** Godot names and layout match, so examples translate directly. No conversion is needed at save or at upload.
 **Rejected:** TRS storage (cannot represent skew; differs from Godot); a build define that selects the layout (two saved formats, and scene data would differ between builds).
 **Revisit if:** the measured cost of decomposing Basis and origin for interpolation breaks the frame budget on the Nokia 5.4, or a scene needs non-affine transforms.
+
