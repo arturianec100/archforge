@@ -1,20 +1,20 @@
 #[[
-	Custom find module for SDL3_image for Emscripten compilation.
+	Find module for SDL3_image when compiling with Emscripten.
 
-	Input variables:
-		SDL3_image_FORMATS    comma-separated list of formats, default "png,jpg,tga"
+	The Emscripten SDK has no sdl3_image port. cmake/Dependencies.cmake builds
+	SDL3_image from thirdparty/SDL_image on this platform, which creates the
+	SDL3_image::SDL3_image target before any find_package(SDL3_image) call
+	(e.g. the one made by RmlUi). This module just reports that target; it must
+	never inject a --use-port=sdl3_image flag.
 
 	Output variables:
 		SDL3_image_FOUND
 		SDL3_image_VERSION
 
-	Resulting targets:
+	Resulting targets (created by the vendored build, not by this module):
 		SDL3_image::SDL3_image
 ]]
-include(EmscriptenPorts)
-
-if(NOT DEFINED SDL3_image_FORMATS)
-  set(SDL3_image_FORMATS "png,jpg,tga")
+if(TARGET SDL3_image::SDL3_image)
+  set(SDL3_image_FOUND TRUE)
+  set(SDL3_image_VERSION "vendored")
 endif()
-
-af_emscripten_port(SDL3_image PORT sdl3_image OPTIONS "formats=${SDL3_image_FORMATS}")

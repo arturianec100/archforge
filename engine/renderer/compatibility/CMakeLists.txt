@@ -24,6 +24,8 @@ target_link_libraries(af_rmlui_backend PUBLIC
   SDL3::SDL3
   SDL3_ttf::SDL3_ttf
   SDL3_image::SDL3_image
+  # SDL3_mixer is built from thirdparty/ (Emscripten) or found as a system
+  # package (native), but is not linked yet. Uncomment the next line to link it.
   #SDL3_mixer::SDL3_mixer
 )
 

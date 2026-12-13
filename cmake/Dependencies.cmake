@@ -77,17 +77,16 @@ endif()
 # ---------------------------------------------------------------------------
 # SDL3 and satellite libraries
 #
-# Each library is looked up with find_package() first:
-#   - Emscripten: succeeds through cmake/modules/emscripten (SDK ports)
-#   - native:     succeeds when the system package (libsdl3-dev etc.) exists
-# A library that is not found is built from its submodule instead.
+# The Emscripten SDK provides ports for SDL3 and SDL3_ttf only. SDL3_image and
+# SDL3_mixer have no ports, so on Emscripten they are always built from their
+# submodules in thirdparty/. On native builds each satellite is looked up with
+# find_package() first (system packages such as libsdl3-image-dev) and is built
+# from its submodule only when the system package is missing.
 #
 # If SDL3 itself is not found, it is built from source and the satellites are
 # built from source too, without probing for system packages: a system
 # SDL3_image would require a system SDL3 and would clash with the one built here.
 # ---------------------------------------------------------------------------
-set(AF_SDL3_IMAGE_FORMATS "png,jpg,tga" CACHE STRING "Image formats enabled in SDL3_image (Emscripten port only)")
-set(SDL3_image_FORMATS "${AF_SDL3_IMAGE_FORMATS}") # read by the Emscripten find module
 
 # Do not build tests, examples or install rules of the SDL libraries
 set(SDL_TESTS          OFF CACHE BOOL "" FORCE)
@@ -101,10 +100,15 @@ set(SDLTTF_INSTALL     OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_EXAMPLES  OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_INSTALL   OFF CACHE BOOL "" FORCE)
 
-# find_package(<package>) when SDL3 is a system package, otherwise (or when the
-# package is missing) add_subdirectory(<submodule>).
+# af_use_sdl_satellite(<package> <submodule> [NO_EMSCRIPTEN_PORT])
+#
+# find_package(<package>) first, then fall back to add_subdirectory(<submodule>).
+# NO_EMSCRIPTEN_PORT skips the find step on Emscripten for libraries that have
+# no SDK port (SDL3_image, SDL3_mixer): their vendored source is used instead.
 function(af_use_sdl_satellite package submodule)
-  if(NOT AF_SDL3_FROM_SOURCE)
+  cmake_parse_arguments(ARG "NO_EMSCRIPTEN_PORT" "" "" ${ARGN})
+
+  if(NOT AF_SDL3_FROM_SOURCE AND NOT (EMSCRIPTEN AND ARG_NO_EMSCRIPTEN_PORT))
     find_package(${package} QUIET)
     if(${package}_FOUND)
       message(STATUS "${package}: using ${${package}_VERSION} found by find_package")
@@ -127,10 +131,12 @@ else()
   add_subdirectory("${PROJECT_SOURCE_DIR}/thirdparty/SDL" SYSTEM)
 endif()
 
-# SDL3 must be available before the satellites, they look for its targets
-af_use_sdl_satellite(SDL3_image SDL_image)
+# SDL3 must be available before the satellites, they look for its targets.
+# SDL3_ttf has an Emscripten port; SDL3_image and SDL3_mixer do not, so those
+# use the vendored sources on Emscripten (system packages on native).
+af_use_sdl_satellite(SDL3_image SDL_image NO_EMSCRIPTEN_PORT)
 af_use_sdl_satellite(SDL3_ttf   SDL_ttf)
-#af_use_sdl_satellite(SDL3_mixer SDL_mixer)
+af_use_sdl_satellite(SDL3_mixer SDL_mixer NO_EMSCRIPTEN_PORT)
 
 if(NOT EMSCRIPTEN)
   find_package(OpenGL REQUIRED)
