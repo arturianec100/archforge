@@ -1,0 +1,26 @@
+**Status:** done  
+**Place:** spikes/reflection_stack/, throwaway, nothing imports it  
+
+**Table:**
+
+| part | preset | compiles | key result | notes |
+|---|---|---|---|---|
+| A annotated_reflect | test-native | yes | size=3; member_name<0>=damage, <1>=ammo; get<"damage">=10.0; field0 type=annotated; visit sees annotated; sizeof=4/4/4/4 | clang 19.1.7 |
+| A annotated_reflect | test-emscripten | yes | same as native; ran under node | emcc 7.0.0 |
+| B method_list_entt | test-native | yes | 4 entries: increment, reset, value, value_scaled; pointer type checks pass | no entt include |
+| B method_list_entt | test-emscripten | yes | same as native | |
+| B_entt_register (manual) | native + em | yes | 4 funcs registered and iterated via resolve<Counter>().func() | separate file, not in CMake build |
+| C entt_fields | test-native | yes | public=42; private via getter/setter=7; invoke(holder,9)=9; wrong arg count -> empty result | |
+| C entt_fields | test-emscripten | yes | same as native | |
+
+**Versions:** reflect v1_2_5, commit 96b9548a6e114368a3ab22a674a0feab7da7cfd8 (no tag); entt v4.0.0, commit 85c6bba014049b5de8fad49d25424df2f1f6a8c1; clang 19.1.7; emcc 7.0.0; node 24.19.0; 2026-12-11  
+**fixed_string:** repo engine/common/fixed_string.hpp (fixstr tag v0.1.1), used as fixed_string<N> member and NTTP; not a minimal local copy  
+**Flags:** presets pass -std=c++20 -fno-exceptions but NOT -fno-rtti; every part was also compiled manually with -fno-rtti added and passed. No code uses RTTI.  
+**Negative cases:** B_missing.cpp -> "error: implicit instantiation of undefined template 'arf::reflection_spike::method_list<arf::reflection_spike::Other>'" on both presets; wrong Ptr -> "error: static assertion failed due to requirement 'std::is_same_v<void (Counter::*)(int), int (Counter::*)() const>'" on both presets: mismatch is a hard compile error, never silent.  
+**Parts failing as literally specified:** annotated.h:10:5 "error: use of class template 'fixed_string' requires template arguments; argument deduction not allowed in non-static struct member"; std tuple:2923:14 "error: no matching function for call to '__invoke'" (std::apply with a one-parameter lambda). Both fixed as noted below; final form compiles on both presets.  
+**Changed:** category_attr/unit_attr are templated on N because the repo fixed_string is fixed_string<N> (call form category("Combat") kept); std::apply lambda folds over all entries at once; the two value overloads use names value/value_scaled to avoid an entt id collision; B_entt_register prints func.name() string_view with %.*s.  
+**Verify:** none outstanding (entt func<auto,Policy>(const char*) / data<auto,auto,Policy>(const char*) signatures were checked in the fetched headers before the no-thirdparty-read instruction).  
+**Sizes:** preset debug wasm raw/br bytes: A 158314/46233, B 126780/37638, C 1240682/223951. Delta vs empty wasm (4471/2050): A +13171/+5412, B +11321/+6937, B_entt_register +102836/+22566, C +124349/+24413.  
+**Compile time per file (s, native/em):** A 1.72/1.40, B 0.23/0.26, B_entt_register 2.03/1.86, C 2.11/1.91, counter 0.19/0.23. Total preset builds: native 2.9 s, em 31.6 s (incl. engine rebuild).  
+**Build:** run for the spike  **Tests:** native binaries run; wasm modules run under node  
+**Problems:** none  **Questions:** none  

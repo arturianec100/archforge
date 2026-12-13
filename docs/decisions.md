@@ -19,6 +19,10 @@ Index (one line per ADR, newest last):
 | ADR-013 | Input through SDL3 on all platforms | accepted | input, platform, eventloop |
 | ADR-014 | Diligent Engine for rendering on web and desktop | accepted | renderer (planned) |
 | ADR-015 | Shader source language: HLSL, compiled by DXC | accepted | renderer (planned) |
+| ADR-016 | Annotated fields: attributes beside the field | accepted | reflection, all |
+| ADR-017 | Reflection stack: reflect, describe<T>, entt::meta at runtime | accepted | reflection, all |
+| ADR-018 | Accessors: plain overloads | accepted | all |
+| ADR-019 | Stable ids are 64-bit | accepted | common, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -208,3 +212,69 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Why:** One source and one compiler for all targets. DXC expands macros, which generated shader variants need. The converter's readme limits (no macros, no implicit conversions) and its age make it the weaker path.
 **Rejected:** HLSL2GLSLConverterLib (no macro expansion, strict GLES typing, readme 2015 to 2018); GLSL 4.50 as source (a second source language, and D3D still needs a translation); GLSL ES as the only source (web-only, D3D needs a translation later).
 **Revisit if:** SPIRV-Cross output fails the WebGL2 compile for our shaders, or DXC cannot emit SPIR-V for a feature we need.
+
+## ADR-016: Annotated fields: attributes beside the field
+
+**Status:** accepted
+**Closes:** Q-018 (part: field attributes). The number was never written to open-questions.md; it is kept here for the record.
+**Scope:** global
+**Context:** Attributes of a field (range, unit, category, flags) must stay next to the field, so that a reader sees them where the field is declared. C++20 cannot read `[[...]]` attributes, so they cannot carry this data. Attributes written as static members after the field repeat the field name and need a macro. Spike `reflection_stack` (2026-12-11/12): `sizeof(annotated<float, ...>)` equals `sizeof(float)` with 0, 1 and 3 attributes and with a fixed_string attribute; `reflect` reports the field type as `annotated`, not unwrapped.
+
+**Decision:**
+- A reflectable field carries its attributes as NTTP of `annotated<T, Attrs...>`.
+- `annotated` holds only the value: `sizeof(annotated<T, ...>) == sizeof(T)`, checked by `static_assert` in its header.
+- Implicit conversion to `T&` and `const T&`; assignment from `T`.
+- Generic code takes a field's plain type with `strip_annotations_t<T>`.
+- Attribute strings use `fixed_string`, never `std::string_view`.
+
+**Why:** Attributes sit at the field, and reads and writes of the field do not change.
+**Rejected:** static member after the field (repeats the name, needs a macro); attribute macro (C++20 cannot read it); attributes only in a separate list (hard to see which field they belong to). A separate list stays for types we do not own.
+**Revisit if:** C++26 `[[=...]]` annotations (P3394) are available on all three compilers and reflect reads them.
+
+## ADR-017: Reflection stack: reflect, describe<T>, entt::meta at runtime
+
+**Status:** accepted
+**Closes:** Q-018 (part: reflection stack)
+**Scope:** global
+**Context:** `reflect` reads public fields of aggregates only and has no API for methods. Classes with private invariants are not aggregates. Config, data files and input bindings need lookup by name or path at runtime. Spike `reflection_stack` (2026-12-11/12): describe-style lists iterate at compile time without entt; `entt::meta` `func<Ptr>` and `data<getter, setter>` work; a missing specialization and a wrong pointer type are hard compile errors; a wrong argument count returns an empty result.
+
+**Decision:**
+- Aggregates are described by `reflect` (public non-static fields).
+- Classes with private invariants are described by `describe<T>`, a trait outside the class, with property and method entries.
+- Runtime lookup goes through a narrow layer over `entt::meta`. Registration at startup covers the types that config, data files, bindings or tween use. Inspector attributes wait for the editor.
+- entt and reflect types stay private to the reflection module.
+
+**Why:** Each tool does what it can. The runtime layer keeps the backend swappable when C++26 reflection arrives.
+**Rejected:** `entt::meta` only (iteration depends on entt, every type registered); `reflect` for classes (sees no private state); intrusive `describe` (not visible to `reflect` until P2996); entt types in the public API (every consumer depends on entt semantics).
+**Revisit if:** C++26 reflection (P2996) is available on all three compilers, or entt's meta API changes its call signatures.
+
+## ADR-018: Accessors: plain overloads
+
+**Status:** accepted
+**Closes:** Q-012
+**Scope:** global
+**Context:** A property proxy would allow `obj.x() = value`, but it changes the type of every member that uses it and adds a second wrapper style next to `annotated` (ADR-016).
+
+**Decision:**
+- Getter `x()`, setter `x(value)`, field `x_` (docs/conventions.md, Accessors).
+- `annotated` carries attributes only. It is not an accessor mechanism.
+
+**Why:** Plain overloads are easy for humans and agents, and they do not change member types.
+**Rejected:** `property<Getter, Setter>` proxy (changes member types seen by `reflect` and generic code).
+**Revisit if:** a second case appears that plain overloads cannot express.
+
+## ADR-019: Stable ids are 64-bit
+
+**Status:** accepted
+**Scope:** global
+**Context:** entt's `hashed_string` hashes names into `hash_type`, which defaults to 32 bits (`ENTT_ID_TYPE`). Stable ids go into CBOR keys, saves and assets, and changing the width later breaks them all. With 32 bits, the chance of at least one collision among 10^4 names is about 1 in 100. With 64 bits it is about 3·10^-12.
+
+**Decision:**
+- `ENTT_ID_TYPE=__UINT64_TYPE__` is set on the common interface target in CMake. No other place defines it.
+- common has a `static_assert` that `hash_type` is 64 bits.
+- A golden table, produced by an independent FNV-1a 64 script, is checked by the tests.
+- Stable names are ASCII (reflection B14).
+
+**Why:** Collision risk for saves becomes negligible. The cost is 4 bytes per CBOR key.
+**Rejected:** 32 bits (collision risk for saves); own typedef in common (agents that include entt directly would not get it).
+**Revisit if:** key size breaks a measured budget.

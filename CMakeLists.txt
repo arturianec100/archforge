@@ -96,6 +96,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/Targets.cmake")
 # ---------------------------------------------------------------------------
 add_subdirectory("engine")
 add_subdirectory("editor")
+add_subdirectory("spikes/reflection_stack")
 
 # Tests are opt-in (AF_BUILD_TESTS): one executable, run with ctest
 if(AF_BUILD_TESTS)

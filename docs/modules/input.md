@@ -18,9 +18,10 @@ that block it are closed. The reflection query used by bind_actions is not writt
 - Bindings can be changed in a built release: defaults in res://, the player's changes in user://, which holds only differences: confirmed.
 - Game code has one field of type `NamedAction<"name">` per action and fills it once at startup with `bind_actions`: confirmed.
 - Two actions bound to one key both fire: confirmed.
-- Keys are an own enum class (option A). SDL constants may still leak through headers: confirmed (reading of the answer; the human to confirm).
+- Keys are an own enum class (option A). SDL constants may still leak through headers: confirmed (2026-12-09).
 - The Pause action is Esc by default and can be rebound, including to a gamepad button: confirmed.
 - Multiple gamepads, hotplug events and touch by finger id: suggested by the chat, default.
+- Action state is kept in bitsets indexed by the action's slot index: `dynamic_bitset` for actions, `std::bitset` for keys. Adding an action in a frame, in the editor, may grow the action state: confirmed (2026-12-09).
 
 ## Purpose
 Keyboard, mouse, gamepad and touch events read from SDL3; the action system (names, bindings, reading
@@ -54,6 +55,8 @@ and the free functions are in `arf::input` (default).
 - `reset_binding(Handle<InputActionTag>)`: removes the difference, so the default applies again (B24).
 - `set_input_source(InputSource*)`: test setter (ADR-007). `InputSource` is the interface that supplies
   SDL-shaped events per turn. The default reads SDL.
+- Action table (hidden in input.cpp, ADR-007): one slot per action. A handle holds the slot index and a
+  generation. Slot indices are dense: 0 to count-1, with no gaps (B28, B32).
 
 ## Consumer summary
 For agents of other modules that read input or the action state.
@@ -61,7 +64,7 @@ For agents of other modules that read input or the action state.
   All reads in one turn see the same values (B10).
 - Store a `NamedAction` as a field and fill it once with `bind_actions`. Before that, its handle is empty
   and reads give false or 0 (B18, B20).
-- An empty handle reads as false or 0 without a violation (B18).
+- An empty handle, or a handle whose generation is old, reads as false or 0 without a violation (B18, B29).
 - While any pause reason is set, game code reads empty action state (B5). The GUI receives input events
   during accepting pauses (B4).
 - Pressing the `Pause` action is handled by input: it pushes `PauseRequested` or `ResumeRequested` with
@@ -102,8 +105,8 @@ Loop thread only. SDL events are read on the loop thread. The GUI stream, the ac
 - B18: A read with an empty handle returns false or 0 without a violation (ADR-009, rule 2).
 - B19: Two actions bound to the same key both get that key's state (confirmed).
 - B20: Before `bind_actions` runs, every `NamedAction` handle is empty (default).
-- B21: A handle stays valid across reloads of the bindings. If an action is removed from the file, its
-  handle becomes empty at the next load (default).
+- B21: A handle stays valid across reloads of the bindings, as long as its action stays in the file (default).
+  If an action is removed from the file, its handle becomes empty (see B32).
 - B22: `rebind` replaces all bindings of one action with the given list for this player, and writes the
   difference from the default to user:// (default).
 - B23: user:// holds only differences from res://. An action the player never changed takes the new
@@ -113,12 +116,30 @@ Loop thread only. SDL events are read on the loop thread. The GUI stream, the ac
 - B26: Each finger is a separate stream of FingerDown, FingerMotion and FingerUp, identified by `finger_id` (default).
 - B27: If two entries in the bindings file have the same action name, the first is used, and the second is
   logged with ARF_CHECK and ignored (default).
+- B28: An action keeps its slot index between reloads of the bindings. The slot index changes only when
+  the action is removed and a new action takes its slot (default; confirmed in chat 2026-12-09).
+- B29: A handle whose generation differs from its slot's current generation is empty for every read:
+  `down` false, `strength` 0 (default).
+- B30: Adding an action while the game runs grows the action state. Existing bits and values keep their
+  values; the new entries start at zero. Growth happens only when an action is added or the bindings are
+  reloaded, never inside a read (default; confirmed in chat 2026-12-09).
+- B31: A reload clears `just_pressed` and `just_released` of every action in the turn it happens (default).
+- B32: A removed action frees its slot. Its generation increases at once, so every old handle reads as empty
+  (default). The lowest free slot is reused first (default).
+- B33: A freed slot's bits are cleared in the turn it is freed (default).
 
 ## Design rules
 - Drop and accept reasons are one constexpr table in input.cpp, indexed by the bit number of `PauseReason`,
   one row per reason, as in clock. Adding a reason means one row.
 - Input registers an `on_turn_begin` callback at startup, after platform's pump callback. The startup order
   guarantees this (default). The action snapshot is taken in that callback.
+- Snapshot (default): key state is a `std::bitset` over the number of `Key` values, action state is a
+  `dynamic_bitset` over slot indices, holding the current `down` and the previous `down`. `just_pressed` is
+  `current & ~previous`, `just_released` is `previous & ~current`, computed by bit operations once per turn.
+- `strength` and `axis` are one `float` per slot in a vector with the same indices as the bitsets (default).
+- Growth (default): the bitsets and vectors are resized in place when an action is added or the bindings are
+  reloaded. A new bit is zero. No growth happens in a read or in a snapshot.
+- Action names are compared as strings only in `find_action` and `bind_actions`. No per-frame structure holds a string.
 - Action names and bindings are loaded from res:// first, then user:// differences are applied. Only the
   serialization module does file I/O.
 - The engine never writes res://. The editor writes it.
@@ -148,6 +169,8 @@ clock's `pause_set`, and runs the turn callbacks explicitly. The test does not c
 - Handle stays valid after a reload (B21). User file keeps only differences, and reset removes them (B22–B24),
   with in-memory fakes of vfs and serialization.
 - Gamepad disconnect clears state (B25); finger ids stay separate (B26); duplicate name (B27).
+- Slot index is stable across a reload (B28); an old handle after remove-and-reuse reads empty (B29, B32);
+  adding an action keeps old bits and zeroes new ones (B30); reload clears just_* (B31); the freed bit is cleared (B33).
 
 ## Open
 - Reflection query used by `bind_actions`: defined in reflection.md, not written. Blocks the implementation.

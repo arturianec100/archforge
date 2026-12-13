@@ -15,12 +15,12 @@ Row format: docs/templates.md (module list row).
 | name | purpose | depends on |
 |---|---|---|
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
-| common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId, fixed_string | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
+| common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId, fixed_string; ENTT_ID_TYPE for the whole build (ADR-019) | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
 | clock | duration, monotonic_now() and time_now(), pause mask and clocks | common, logging |
 | jsbridge | JS text (EM_ASM, EM_JS) in one place; empty for now | none |
 | logging | loggers, sinks, contract check `check` (ADR-009) | common, spdlog, diagnostics |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
-| reflection | compile-time field visits and name queries over aggregates, for input, serialization and the inspector; contract not written yet | common, reflect (lib) |
+| reflection | field and method descriptions: annotated fields, describe<T>, runtime layer over entt::meta, stable ids (ADR-016..019) | common, reflect (lib), entt (lib) |
 | vfs | async virtual file system (res://, user://); contract not written yet | common, logging |
 | serialization | JSON (dev) and CBOR (release) of reflected data; contract not written yet | common, reflection, vfs |
 | scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |

@@ -8,8 +8,9 @@ Each library in the first table has docs/libs/<name>.md. Libraries in the second
 
 | Library | Serves modules | Why it is listed |
 |---|---|---|
-| reflect | ? | ? |
+| reflect | reflection, input (bind_actions) | field visits over aggregates; contract of reflection.md not written yet |
 | diligent | renderer (planned) | rendering on web and desktop, ADR-014, fork rules |
+| fixed_string | common, input, reflection | string literal as a template parameter; copied, namespace fixstr, subset in libs/fixed_string.md |
 
 ## Approved by the human
 
@@ -28,4 +29,3 @@ Rules for these libraries are in AGENTS.md. Each one is used only as those rules
 | jolt physics | approved by human |
 | rml ui | approved by human |
 | bvh | approved by human |
-

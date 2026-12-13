@@ -20,7 +20,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
   the alias (not `using namespace entt::literals`): confirmed. Namespace: arf (ADR-006).
 - Alias of boost::container::small_vector: confirmed.
 - Alias of boost::circular_buffer (ring buffer): confirmed, verify. std::bitset is used directly.
-  An alias of boost::dynamic_bitset is added when the first module needs it: confirmed.
+  The alias of boost::dynamic_bitset is added now, for the action state of input (2026-12-09): confirmed in chat.
 - std::string_view, std::span and std::string are used directly, no alias: confirmed.
 - Order for a container: std, then Boost, otherwise ask the human: confirmed.
 - Allocators (frame arena, pool per type, lazy init) are not in common: confirmed. They go to a
@@ -44,6 +44,9 @@ Headers and .cpp files are written from this doc by an implementation agent.
   implementable without an event loop.
 - `fixed_string<N>`, a string literal as a non-type template parameter, lives in common. It is used by
   NamedAction (input) and by reflection: confirmed (2026-12-09).
+- `fixed_string` is a verbatim copy of an MIT library (unterumarmung/fixed_string, tag v0.1.1), not a
+  submodule. Our code only adds a using-declaration in `arf`. Our contract uses only the subset in
+  docs/libs/fixed_string.md: confirmed (2026-12-09).
 
 ## Purpose
 Small building blocks used by all modules: Handle<Tag>, container aliases, the `expected` alias,
@@ -58,6 +61,8 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - handle.h: Handle<Tag>, a runtime reference to an object in some storage.
 - unordered_flat_map.h, flat_map.h, small_vector.h, circular_buffer.h: one container alias each
   (rules: ADR-004). A new alias is a new header.
+- dynamic_bitset.h: alias `dynamic_bitset` of boost::dynamic_bitset<> (ADR-004, header-only; verify).
+  Used by input for action state.
 - expected.h: `expected`, `unexpected`, `make_unexpected` from tl (verify), the only names code uses.
 - hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
@@ -66,8 +71,9 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
   Static member function `AssetId::generate()` returns a new AssetId (B13, B16).
 - asset_id.cpp: the only file of common that includes clock.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
-- fixed_string.hpp: `fixed_string<N>`, a structural class holding a string literal of N-1 characters
-  and its terminator. Template only, so .hpp (conventions.md).
+- fixed_string_upstream.hpp: the verbatim copy of the library header (conventions.md, third-party copies).
+  Not edited by us. Namespace `fixstr`.
+- fixed_string.hpp: `arf::fixed_string`, a using-declaration of `fixstr::fixed_string`. No code of its own.
 
 ## Consumer summary
 For agents of other modules that call common. Facts only; the rules below state them.
@@ -80,11 +86,13 @@ For agents of other modules that call common. Facts only; the rules below state 
 - `AssetId::generate()`: returns 0 when more than 2^20 ids are asked for within one second (B16).
   Correct code does not reach this; do not rely on the value being unique in that case.
 - Container, `expected` and `hashed_string` aliases: use them as the std or Boost type they name (Public API).
+- `dynamic_bitset`: the Boost type under a name of ours; the same operations as boost::dynamic_bitset<>.
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
   Moving it leaves the source empty (B7).
-- `fixed_string<N>`: usable as a non-type template parameter; converts to `std::string_view` (B18).
-  Two values with equal content are the same type (B19).
+- `arf::fixed_string<N>`: usable as a non-type template parameter; converts implicitly to
+  `std::string_view` and has `size()` (B18). Two values with equal content are the same type (B19).
+  Only the subset in docs/libs/fixed_string.md is part of the contract.
 - Threading: value types and aliases only, no shared state. Container thread-safety is that of the
   underlying STL or Boost type. `failEmptyCall` runs on the calling thread.
 
@@ -120,11 +128,11 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - B15: Equal AssetIds have equal values; copying an AssetId gives an equal one (suggested).
 - B16: If more than 2^20 AssetIds are generated within one second, `AssetId::generate()` returns 0
   (confirmed by the human). It does not wait, does not fail and does not trap.
-- B17: A default-constructed `fixed_string` holds the empty string (default).
-- B18: `fixed_string<N>` converts to `std::string_view` with the same content; `size()` is the length
-  without the terminator (default).
-- B19: Two `fixed_string` values with equal content are the same type (default; the rule for non-type
-  template parameters).
+- B17: A default-constructed `arf::fixed_string` holds the empty string: `size() == 0` (default).
+- B18: `arf::fixed_string<N>` converts implicitly to `std::string_view` with the same content; `size()`
+  is the length without the terminator, which is N (default).
+- B19: Two `arf::fixed_string` values with equal content are the same type (default; the rule for
+  non-type template parameters).
 - Moved out of common: the resources rules B4–B7 (type check of scene references, skip with
   warning, keep the id on save) now belong to scene_loader. Their IDs are not reused here.
 
@@ -169,9 +177,9 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   through asset_id.cpp. clock depends on common, so the module graph has a cycle; no header cycle exists.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
   tl::expected; entt for hashed_string only (id width, it does not own the string).
-- `fixed_string<N>` has one public member: a char array of size N holding the literal and its terminator.
-  It is a structural type, so it can be a non-type template parameter (default). It has no methods
-  beyond the conversion to `std::string_view` (B18). Its header is header-only, `fixed_string.hpp`.
+- `arf::fixed_string` is the library's class unchanged. We add nothing to it and use only the subset in
+  docs/libs/fixed_string.md. If the copy fails B17–B19 or the checks in that card, the module doc changes,
+  not the copy.
 
 ## Test strategy
 Tests use doctest (ADR-010) in `tests/common_test.cpp`. No fakes are needed for the value types
@@ -190,9 +198,10 @@ not the actual time.
   different in the same second (B14); equality and copy (B15).
 - B16 is not tested: its trigger depends on wall time (2^20 calls within one second), so a test
   would be flaky. It is covered by the rule only.
-- Container aliases: a compile-time test that each alias names the expected type.
-- fixed_string: `static_assert` that a value of a literal is usable as a template argument (B17, B19);
-  conversion to `std::string_view` and `size()` checked at compile time (B18).
+- Container aliases: a compile-time test that each alias names the expected type, including `dynamic_bitset`.
+- fixed_string: `static_assert` that a literal is usable as a template argument (B19); default value
+  size is 0 (B17); conversion to `std::string_view` and `size()` checked at compile time (B18).
+  No test calls any member outside the subset in docs/libs/fixed_string.md.
 
 ## User messages
 None.

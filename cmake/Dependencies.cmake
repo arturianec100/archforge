@@ -130,7 +130,7 @@ endif()
 # SDL3 must be available before the satellites, they look for its targets
 af_use_sdl_satellite(SDL3_image SDL_image)
 af_use_sdl_satellite(SDL3_ttf   SDL_ttf)
-af_use_sdl_satellite(SDL3_mixer SDL_mixer)
+#af_use_sdl_satellite(SDL3_mixer SDL_mixer)
 
 if(NOT EMSCRIPTEN)
   find_package(OpenGL REQUIRED)

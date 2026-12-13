@@ -24,7 +24,7 @@ target_link_libraries(af_rmlui_backend PUBLIC
   SDL3::SDL3
   SDL3_ttf::SDL3_ttf
   SDL3_image::SDL3_image
-  SDL3_mixer::SDL3_mixer
+  #SDL3_mixer::SDL3_mixer
 )
 
 if(EMSCRIPTEN)

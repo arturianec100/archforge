@@ -11,6 +11,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
   the module behind free functions. Anything that can have several instances is a class.
   A fake is installed through a setter of the module; a test restores the default at its end.
 - Class, struct, enum: PascalCase. Enum values: PascalCase.
+- Class templates and their traits: snake_case (`annotated`, `method_list`, `strip_annotations_t`, `fixed_string`). Ordinary classes stay PascalCase.
 - Type alias: the same case as the type it names (`duration`, `hashed_string`, `small_vector`,
   `expected`), unless the module doc names it otherwise.
 - Function, method, variable, parameter: snake_case.
@@ -27,6 +28,10 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Do not write the file path or file name in a comment at the top of a file.
 - Source files have no license or copyright header. The license is LICENSE.md (Apache-2.0)
   at the repository root. Do not add headers to new files.
+- Third-party code copied into the repository (not a submodule): the file is copied unchanged, with its
+  own license header and copyright notice. It keeps its upstream file name under the module, with a suffix
+  `_upstream` if our wrapper takes the plain name. Do not edit it, do not reformat it, do not add to it.
+  Our wrapper file next to it has no header. Each copy has a card in docs/libs/<name>.md (2026-12-09).
 - Declarations in .h, definitions in .cpp. Header-only only for templates and tiny inline functions.
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
@@ -34,6 +39,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 
 ## Build defines
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.
+- `ENTT_ID_TYPE=__UINT64_TYPE__` is set only on the common interface target, so every unit that includes entt gets it (ADR-019). No other place defines it.
 - `NDEBUG` and `ARF_STRIP_MESSAGES` are unchanged.
 
 ## Formatting
@@ -46,7 +52,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 ## Accessors
 - Getter `x()`, setter `x(value)`, field `x_`. Bool getters are also `x()` (`visible()`).
 - Trivial getters may be inline in the class; anything else goes to the .cpp.
-- (assumed) Use this plain overload form until Q-012 decides on a property type.
+- Decided by ADR-018: plain overloads, no property proxies.
 
 namespace demo {
 
@@ -77,6 +83,12 @@ struct Settings {
     bool fullscreen = false;
 };
 
+## Annotated fields (ADR-016)
+- A reflectable struct writes each attribute inline, at the field: `annotated<float, category("Combat"), range(0.0f, 500.0f)> damage = 10.0f;`.
+- No alias for an annotated field type inside a reflectable struct (`using damage_t = annotated<...>`). The attributes stay next to the field.
+- Aliases for annotated types are allowed in tests and in `static_assert` checks. To check a field's type, use `decltype(WeaponStats::damage)`, not an alias.
+- Generic code gets a field's plain type with `strip_annotations_t<T>`.
+
 ## Errors (ADR-009)
 No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure:
 1. Outside data failed (file, user input, parsed data): return `std::optional<T>` if the reason
@@ -97,7 +109,7 @@ std::optional<Mesh> find_mesh(MeshHandle handle) const;          // 2: stale han
 float safe_divide(float a, float b);                             // 3: if (!ARF_CHECK(b != 0, "divide by zero")) return 0.0f;
 
 ## RTTI
-- Code builds with `-fno-rtti` (assumed, see Q-011). Do not use `dynamic_cast` or `typeid`.
+- Code builds with `-fno-rtti` (confirmed in compile_commands.json, 2026-12-12; Q-011 closed). Do not use `dynamic_cast` or `typeid`.
 - If you would really like `dynamic_cast`, do not use it: stop and tell the human why.
 - Runtime type information comes from reflection (`reflect`, entt meta), only for data
   that is serialized or shown in the inspector. Not for all code.

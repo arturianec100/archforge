@@ -69,23 +69,6 @@ autoplay rules (verify)
 targets work on the reference device (verify); constraints.md allows adding it before the first game  
 **Leaning:** Highway (unverified)
 
-### Q-011: Build with -fno-rtti?
-**Asked:** 2026-11-12  
-**Blocks:** docs/conventions.md (RTTI), library choices  
-**Options:** -fno-rtti everywhere / allow RTTI in the desktop editor only / allow everywhere  
-**How to decide:** check that entt, reflect, Jolt, SDL3 and the chosen renderer build with
--fno-rtti (verify); measure wasm size difference  
-**Leaning:** -fno-rtti (unverified)
-
-### Q-012: A property type for accessors?
-**Asked:** 2026-11-12  
-**Blocks:** docs/conventions.md (Accessors)  
-**Options:** plain overloads x() and x(value) / a template Property<Getter, Setter> whose
-operator() returns a proxy, so that obj->x() = value and read through obj->x() both work  
-**How to decide:** write one real class both ways; compare error messages, compile time, and how
-a weak model handles each; check inspector and reflection integration  
-**Leaning:** plain overloads for now
-
 ### Q-014: Where does the browser fullscreen button live?
 **Asked:** 2026-12-02  
 **Blocks:** platform B16, module input (fullscreen request path), the portal adapter  
@@ -93,17 +76,9 @@ a weak model handles each; check inspector and reflection integration
 **How to decide:** check each target portal's fullscreen rule (verify); test that SDL3 fullscreen from a DOM click works on Android Chrome and desktop Chrome; check that the GUI button is reachable while loading  
 **Leaning:** B (unverified)
 
-### Q-015: Who calls the SDL event pump, and where?
-**Asked:** 2026-12-02  
-**Blocks:** platform Design rules (desktop pump), module input  
-**Options:** A. one call per turn in an `on_turn_begin` callback, on all platforms / B. desktop only, web without a pump call  
-**How to decide:** the spike showed SDL on web gets DOM events without a pump, and native needs one; check that option A keeps one pump call per turn and does not drop events on desktop (verify on the reference desktop)  
-**Leaning:** A (unverified)
-
 ### Q-017: Template engine for shader generation
 **Asked:** 2026-12-09  
 **Blocks:** the aspect generator in the draft docs/modules/drafts/render_materials.md  
 **Options:** A. jinja2cpp (C++ port of Jinja2; must give template and aspect line numbers on errors; check maintenance and C++20 build) / B. own generator with named slots, each slot filled exactly once, errors with aspect and line  
 **How to decide:** check jinja2cpp's last commit and whether its errors report template and aspect line numbers; write one template with three aspects per option; compare readability of the output and quality of errors  
 **Leaning:** none
-

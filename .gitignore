@@ -1,6 +1,9 @@
 # My custom
 gh-pages-preview/
 
+.vscode/
+.idea/
+
 # Prerequisites
 *.d
 

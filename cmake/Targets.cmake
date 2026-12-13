@@ -7,8 +7,10 @@ option(AF_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSaniti
 add_library(af_common_options INTERFACE)
 target_compile_features(af_common_options INTERFACE cxx_std_20)
 target_compile_options(af_common_options INTERFACE
-  $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wshadow -Wnon-virtual-dtor>
+  $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wshadow -Wnon-virtual-dtor -fno-rtti>
 )
+
+target_compile_definitions(af_common_options INTERFACE ENTT_ID_TYPE=__UINT64_TYPE__)
 
 # Identical floating-point behavior in every executable on every preset.
 # The link option is needed too: GCC links crtfastmath.o (FTZ/DAZ) only when -ffast-math is on the link line.
@@ -84,6 +86,7 @@ target_include_directories(af_reflect SYSTEM INTERFACE
   "${af_reflect_dir}"
 )
 target_compile_features(af_reflect INTERFACE cxx_std_20)
+target_compile_definitions(af_reflect INTERFACE -DNTEST)
 
 unset(af_reflect_dir)
 unset(af_reflect_generated_dir)

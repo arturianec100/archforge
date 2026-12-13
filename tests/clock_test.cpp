@@ -41,16 +41,16 @@ static_assert(static_cast<std::uint32_t>(PauseReason::EditorSingleStep) == (1U <
 }// namespace
 
 TEST_CASE("clock: child scale and fractional nanoseconds are carried (B13)") {
-    arf::clock::Clock parent;
-    arf::clock::Clock child(parent, false);
+    arf::Clock parent;
+    arf::Clock child(parent, false);
     child.set_scale(0.5F);
 
     parent.advance(arf::duration{4});
     child.advance(parent.dt());
     CHECK(child.dt() == arf::duration{2});
 
-    arf::clock::Clock fractional_parent;
-    arf::clock::Clock fractional_child(fractional_parent, false);
+    arf::Clock fractional_parent;
+    arf::Clock fractional_child(fractional_parent, false);
     fractional_child.set_scale(1.0F / 3.0F);
     fractional_parent.advance(arf::duration{1});
     fractional_child.advance(fractional_parent.dt());
@@ -64,7 +64,7 @@ TEST_CASE("clock: child scale and fractional nanoseconds are carried (B13)") {
 }
 
 TEST_CASE("clock: root advances real delta and zero scale freezes time (B1, B4)") {
-    arf::clock::Clock root;
+    arf::Clock root;
     root.advance(arf::duration{12});
     CHECK(root.dt() == arf::duration{12});
     CHECK(root.now() == arf::duration{12});
@@ -76,9 +76,9 @@ TEST_CASE("clock: root advances real delta and zero scale freezes time (B1, B4)"
 }
 
 TEST_CASE("clock: each pause reason stops simulation-following clocks (B8, B9)") {
-    arf::clock::Clock parent;
-    arf::clock::Clock simulation(parent, true);
-    arf::clock::Clock presentation(parent, false);
+    arf::Clock parent;
+    arf::Clock simulation(parent, true);
+    arf::Clock presentation(parent, false);
     simulation.set_scale(0.5F);
     presentation.set_scale(0.5F);
 
@@ -98,8 +98,8 @@ TEST_CASE("clock: each pause reason stops simulation-following clocks (B8, B9)")
 }
 
 TEST_CASE("clock: scale changes while paused apply after pause clears (B16)") {
-    arf::clock::Clock parent;
-    arf::clock::Clock simulation(parent, true);
+    arf::Clock parent;
+    arf::Clock simulation(parent, true);
     arf::clock::pause_set(PauseReason::UserMenu, true);
     simulation.set_scale(0.25F);
 
@@ -141,7 +141,7 @@ TEST_CASE("clock: pause subscribers get changes in registration order (B7, B10)"
 }
 
 TEST_CASE("clock: invalid scales leave the set scale unchanged (B5)") {
-    arf::clock::Clock clock;
+    arf::Clock clock;
     clock.set_scale(0.5F);
     clock.set_scale(-1.0F);
     CHECK(clock.scale() == 0.5F);
