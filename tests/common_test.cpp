@@ -89,12 +89,40 @@ TEST_CASE("common: hashed string literal and runtime hashes match (B4)") {
 TEST_CASE("common: known strings have fixed hash values (B5)") {
     using namespace arf::literals;
     constexpr std::array known_hashes{
-        std::pair{"hello"_hs, arf::uint32_t{0x4f9f2cab}},
-        std::pair{"world"_hs, arf::uint32_t{0x37a3e893}},
-        std::pair{"asset"_hs, arf::uint32_t{0xdce3a09b}},
+        std::pair{"hello"_hs, arf::uint64_t{0xa430d84680aabd0b}},
+        std::pair{"world"_hs, arf::uint64_t{0x4f59ff5e730c8af3}},
+        std::pair{"asset"_hs, arf::uint64_t{0xc93b8ebcc208569b}},
     };
 
     for (const auto& [text_hash, expected] : known_hashes) {
+        CHECK(text_hash.value() == expected);
+    }
+}
+
+TEST_CASE("common: golden stable ids match FNV-1a 64 (B5, ADR-019)") {
+    using namespace arf::literals;
+    // Copy of tests/golden/stable_ids.txt (name<TAB>hash). The file is the source;
+    // this table must match it. Embedded (no file read) so the test runs on
+    // native and on emscripten/nodejs.
+    constexpr std::array golden_hashes{
+        std::pair{""_hs, arf::uint64_t{0xcbf29ce484222325}},
+        std::pair{"a"_hs, arf::uint64_t{0xaf63dc4c8601ec8c}},
+        std::pair{"foobar"_hs, arf::uint64_t{0x85944171f73967e8}},
+        std::pair{"arf::weapon_stats"_hs, arf::uint64_t{0x3f52cfde51184450}},
+        std::pair{"arf::counter"_hs, arf::uint64_t{0xa5dabdf918c86394}},
+        std::pair{"damage"_hs, arf::uint64_t{0x7f6308be8ab37fc0}},
+        std::pair{"ammo"_hs, arf::uint64_t{0x8c7e9f83af1a970f}},
+        std::pair{"plain"_hs, arf::uint64_t{0xfd4d194e1652b207}},
+        std::pair{"value"_hs, arf::uint64_t{0x7ce4fd9430e80cea}},
+        std::pair{"increment"_hs, arf::uint64_t{0x1d5858eba2deedbe}},
+        std::pair{"reset"_hs, arf::uint64_t{0x0f136ff2c086b760}},
+        std::pair{"value_scaled"_hs, arf::uint64_t{0x57898b286d419891}},
+        std::pair{
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"_hs,
+            arf::uint64_t{0xb96a5acbb56db825}},
+    };
+
+    for (const auto& [text_hash, expected] : golden_hashes) {
         CHECK(text_hash.value() == expected);
     }
 }
