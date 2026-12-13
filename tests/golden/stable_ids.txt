@@ -1,0 +1,13 @@
+	0xcbf29ce484222325
+a	0xaf63dc4c8601ec8c
+foobar	0x85944171f73967e8
+arf::weapon_stats	0x3f52cfde51184450
+arf::counter	0xa5dabdf918c86394
+damage	0x7f6308be8ab37fc0
+ammo	0x8c7e9f83af1a970f
+plain	0xfd4d194e1652b207
+value	0x7ce4fd9430e80cea
+increment	0x1d5858eba2deedbe
+reset	0x0f136ff2c086b760
+value_scaled	0x57898b286d419891
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0xb96a5acbb56db825

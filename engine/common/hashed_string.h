@@ -1,8 +1,8 @@
 #pragma once
 
-#include <entt/core/hashed_string.hpp>// verify: include path, hash width
+#include "common/numtypes.h"
 
-#include <cstddef>
+#include <entt/core/hashed_string.hpp>// verify: include path, hash width
 
 namespace arf {
 
@@ -15,7 +15,7 @@ inline namespace literals {
 
 // Calls the alias, not entt::literals (B4, B5).
 // verify: entt has a (const char*, size) constructor.
-[[nodiscard]] constexpr hashed_string operator""_hs(const char* str, std::size_t size) noexcept {
+[[nodiscard]] constexpr hashed_string operator""_hs(const char* str, const size_t size) noexcept {
     return hashed_string{str, size};
 }
 
