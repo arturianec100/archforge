@@ -5,7 +5,7 @@ Max 120 lines (docs/README.md). Contract only.
 ## Requirements (from the human)
 - Reflection is mandatory; it is not dropped for binary size or build time. (confirmed)
 - Aggregates: public non-static fields are described by `reflect`. (confirmed)
-- Runtime reflection is entt::meta, used by its own names, with no wrapper (ADR-024). Classes with private state register themselves in their .cpp through the entt::meta factory. (confirmed)
+- Runtime reflection is entt::meta (ADR-024). Callers may use entt directly; checked helpers in this module wrap the common paths. Classes with private state register themselves in their .cpp through the entt::meta factory. (confirmed; helpers and direct calls confirmed in the 2026-12-14 override)
 - Attributes sit beside the field as annotated<T, Attrs...> (ADR-016). (confirmed)
 - The set of attribute types is open: any struct can be an attribute. A reader that does not know an attribute keeps it and ignores it. (confirmed)
 - Attribute kinds for now: flags hidden_in_inspector, read_only, no_save; values range, step, unit, tooltip, category, name, asset_type. New kinds come with the editor, after the first full engine version. (confirmed)
@@ -21,12 +21,13 @@ NOT: codecs (serialization), widgets (editor_panels), migrations (serialization,
 
 ## Public API
 - `annotated<T, Attrs...>`: a field value with its attributes; behaves as T. `strip_annotations_t<T>`: the plain type of a field.
-- Attribute structs: one per kind, each with a stable ASCII name. The helpers used in a field declaration (range, unit, category, asset_type<T>, and the flags) are constexpr values of these structs.
+- Attribute structs: one per kind, each with a stable ASCII name (B17). The helpers used in a field declaration (range, unit, category, asset_type<T>, and the flags) are constexpr values of these structs.
 - `attribute<A>(field)`: the attribute of type A if the field has it, else empty. `attribute_ids(field)`: the stable ids of all attributes of a field, known or not.
 - Field queries over aggregates (wrapping reflect): count, name and type by index, visit in declaration order.
-- Run time, through entt::meta used directly: registration by factory, lookup by name or id, get and set of data, call of functions, listing of data and properties. Callers include entt headers themselves.
+- Run time, through entt::meta: registration by factory, lookup by name or id, get and set of data, call of functions, listing of data and properties.
+- Checked helpers (ADR-024): `checked_get`, `checked_set`, `checked_call` on one member; `get_by_path`, `set_by_path`, `call_by_path` on a path. They follow B7 and B21.
 - Path parser: "transform.position.x", "materials[0].tint". Parsed once; names are resolved through entt::meta.
-- Containers: entt::meta's sequence and associative traits where they fit (verify); other containers (flat_map) need a trait registered by this module.
+- Containers: entt::meta's sequence and associative traits where they fit (verify). flat_map needs no trait of this module (verify which entt trait it matches).
 - Enum helpers: name_of(value), value_of(name), bit flag sets.
 - Stable ids: hashed_string::hash_type of an ASCII name.
 
@@ -38,7 +39,8 @@ Operations and their consumers (no operation without a consumer):
 | get and set by path | tween, bindings, config, resources |
 | enum name and value, bit flags | editor, files, logs |
 | sequence and map access | editor, serialization |
-| optional, Handle, AssetId: has, value, valid, id | editor, serialization, scene_loader |
+| optional: has, value, emplace, reset | editor, serialization |
+| Handle, AssetId: valid, id, set_id | editor, serialization, scene_loader |
 | attribute by type, attribute ids | inspector, config, editor |
 | stable type and field id | serialization, savegame |
 | default-construct an element to add it to a list | editor (verify: element needs a default constructor) |
@@ -46,7 +48,7 @@ Operations and their consumers (no operation without a consumer):
 ## Consumer summary
 - A field declared `annotated` behaves as its plain type (B3, B9, B10). Generic code takes the plain type with `strip_annotations_t`.
 - Field queries over aggregates give public non-static fields in declaration order (B1, B2).
-- Runtime reflection is entt::meta. Types are found by name or id only after they registered at startup (B8). A failed get, set or call returns empty and is reported (B7).
+- Runtime reflection is entt::meta. Types are found by name or id only after they registered at startup (B8). Callers may use entt directly or the checked helpers; the helpers report a failure as B7 and return empty (B21).
 - Attributes are read by type with `attribute<A>(field)`. An unknown attribute id is ignored, not an error (B18, B19).
 - A serialization key is the field's name attribute if present, else its member name. Its stable id is a 64-bit hash of an ASCII name (B14, B15).
 - Registration runs on the main thread at startup. Afterwards reads are safe from any thread.
@@ -71,26 +73,28 @@ Registration (factories in class .cpp files, attribute registration) runs on the
 - B14: A stable id is the hash_type of an ASCII name. A non-ASCII name is rejected with `check`. In dev builds, two names with the same id are reported with `check` at registration.
 - B15: A field's serialization key is its name attribute if present, else its member name. Its CBOR key is the stable id of that key.
 - B16: Registering a container type that has no sequence or associative trait is reported with `check` at registration (verify what entt does here).
-- B17: An attribute is a struct with a stable ASCII name. Its id is the hash of that name (B14).
+- B17: An attribute type has a stable ASCII name: its NAME if the struct declares one, else its type name in snake_case. Its id is the hash of that name (B14).
 - B18: `attribute<A>(field)` returns A when the field has an attribute with A's id, else empty.
 - B19: A reader that meets an attribute id it does not know keeps the id and ignores the attribute. It is not an error and reports nothing.
 - B20: Two attribute types with the same id are reported with `check` at registration in dev builds (as B14).
+- B21: `checked_get`, `checked_set`, `checked_call`, `get_by_path`, `set_by_path` and `call_by_path` behave as B7 and add no other behavior.
 
 ## Design rules
 - `annotated` has one data member: the value, public.
-- Attribute structs are plain copyable structs. A field's attributes are stored as entt::meta properties keyed by the attribute's stable id (default).
-- An attribute's stable id is the hash of its ASCII name, which the struct declares (default).
+- Attribute structs are plain copyable structs.
+- Attribute values are stored as custom data per type, field and attribute, and found by the attribute's stable id. They are not stored as entt::meta properties (ADR-024).
+- The attribute name defaults to the type name in snake_case; a NAME member overrides it (B17).
 - Names of attributes and of registered members are ASCII.
 - Registration code lives in the .cpp of the class, never inside the class and never in another module's header.
 - Path syntax: dotted names and `[index]`. One parser for code, config and resources.
 - Accessors: getter `x()`, setter `x(value)`, field `x_` (ADR-018). `annotated` carries attributes only.
 - Stable id type is `hashed_string::hash_type`; ENTT_ID_TYPE comes from the common target (ADR-019).
-- Adding a container kind needs one trait; callers do not change.
+- Containers use entt's traits; this module writes one only where entt has none (verify).
 - reflect limits: 64 fields per aggregate without P1061; enum names are searched in 0..128 by default.
 
 ## Test strategy
 - doctest, one file `tests/reflection_test.cpp` (ADR-010). Compile-time checks with static_assert: B1, B2, B3, B9, B10.
-- Runtime checks: B7, B8, B12, B13, B14, B15, B18, B19, B20. The open-set test (B19) uses a test-only attribute struct that the test reader does not know.
+- Runtime checks: B7, B8, B12, B13, B14, B15, B17, B18, B19, B20, B21. The open-set test (B19) uses a test-only attribute struct that the test reader does not know. B17 is tested with a struct that has NAME and one that does not.
 - Hash tests: known-answer FNV-1a 64 vectors for hashed_string; a golden table `tests/golden/stable_ids.txt` generated by an independent Python FNV-1a 64 script; a static_assert that hash_type is 64 bits; a collision check on 10^6 random ASCII strings (none expected).
 - Test types (an aggregate with annotated fields; a class with private state and its registration) live in `tests/`.
 - No fakes: the module is in-memory data.
@@ -100,4 +104,4 @@ Registration (factories in class .cpp files, attribute registration) runs on the
 ## Decisions
 - Global: ADR-009, ADR-010, ADR-016, ADR-018, ADR-019, ADR-024 (replaces ADR-017).
 - No open questions for this module.
-- Before implementation: docs/libs/entt.md (docs/libs rule 10: common and reflection use entt directly). Pinned version and the property and factory calls to be verified there.
+- Before implementation: docs/libs/entt.md (docs/libs rule 10: common and reflection use entt directly). Pinned version and the property, custom and factory calls to be verified there.

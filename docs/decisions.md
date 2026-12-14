@@ -27,7 +27,7 @@ Index (one line per ADR, newest last):
 | ADR-021 | Math conventions: Godot 4.8 names, right-handed, column vectors | accepted | math, all |
 | ADR-022 | Check groups and check macros | accepted | logging, all |
 | ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
-| ADR-024 | Runtime reflection uses entt::meta names directly | accepted | reflection, all |
+| ADR-024 | Runtime reflection: entt::meta with checked helpers | accepted | reflection, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -238,7 +238,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 
 ## ADR-017: Reflection stack
 
-Superseded by ADR-024 (entt::meta names used directly; describe<T> removed).
+Superseded by ADR-024 (entt::meta used by name, checked helpers; describe<T> removed).
 
 ## ADR-018: Accessors: plain overloads
 
@@ -338,19 +338,21 @@ Superseded by ADR-024 (entt::meta names used directly; describe<T> removed).
 **Rejected:** TRS storage (cannot represent skew; differs from Godot); a build define that selects the layout (two saved formats, and scene data would differ between builds).
 **Revisit if:** the measured cost of decomposing Basis and origin for interpolation breaks the frame budget on the Nokia 5.4, or a scene needs non-affine transforms.
 
-## ADR-024: Runtime reflection uses entt::meta names directly
+## ADR-024: Runtime reflection: entt::meta with checked helpers
 
 **Status:** accepted
 **Replaces:** ADR-017
+**Amended:** 2026-12-14 (attributes in custom data; checked helpers allowed; "no wrapper" withdrawn)
 **Scope:** global
-**Context:** ADR-017 put our own layer between the modules and entt::meta, with describe<T> for classes with private state. That layer stores values as void* and std::any, its compile errors come from our own templates, and its attribute lookup assumes a closed list of attribute types. The project has no outside users and no compatibility promise (docs/vision.md), so hiding entt buys little.
+**Context:** ADR-017 put our own layer between the modules and entt::meta, with describe<T> for classes with private state. That layer stored values as void* and std::any, its compile errors came from our own templates, and its attribute lookup assumed a closed list of attribute types. The project has no outside users and no compatibility promise (docs/vision.md), so hiding entt buys little.
 
 **Decision:**
-- Runtime reflection is entt::meta. Modules and games use its names directly. No wrapper and no alias in `arf`.
+- Runtime reflection is entt::meta. Modules and games may call entt directly.
+- reflection also provides checked_get, checked_set, checked_call, get_by_path, set_by_path and call_by_path. They are thin functions over entt::meta: no storage and no type erasure of their own. They report failures with check (reflection B7, B21).
 - Classes with private state register in their .cpp through the entt::meta factory. describe<T> is not used.
 - `reflect` still describes aggregates at compile time.
-- Attributes are entt::meta properties keyed by their stable id (reflection module, B17 to B20).
+- Attributes are not entt properties. They are stored as custom data per type, field and attribute, and found by stable id (reflection B17 to B20).
 
-**Why:** One API, the one that the library docs and the agents know. Its compile errors come from the library. No second layer to write, test and keep in step.
-**Rejected:** a wrapper over entt::meta (void* and std::any, our own compile errors, one layer more to test); describe<T> (a second registration path for the same data).
+**Why:** Entt's names and compile errors stay available to everyone. The checked helpers give one reporting style for the common paths. Attributes are looked up per field by id, which custom data serves directly. (The implementation chat proposed the custom-data storage; its full reasoning is not recorded here.)
+**Rejected:** a wrapper that hides entt and stores values as void* or std::any (our own compile errors, one layer more to test); describe<T> (a second registration path for the same data); attributes as entt properties (replaced by custom data, 2026-12-14).
 **Revisit if:** entt::meta cannot express a needed case, or C++26 reflection is available on all three compilers (the revisit condition of ADR-017).
