@@ -34,7 +34,7 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
-| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, docs) |
+| docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, docs, code) |
 | docs/delta-diff.md | soft | nobody now; kept for a possible return to diff Deltas | the old unified-diff rules |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
@@ -190,4 +190,3 @@ non-main branch (docs/lifecycle.md, section 2).
 ## Language
 
 All documents are in English. Chats with the human may be in any language.
-

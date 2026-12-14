@@ -22,7 +22,7 @@ unless the task is a docs task.
 | modules/README.md | architecture chat | a module is added or renamed |
 | modules/<name>.md | architecture chat drafts, human confirms | when the contract changes; completeness check before implementation (section 2) |
 | modules/drafts/<name>.md, _INDEX.md | agent drafts from the roadmap; human comments; architecture chat reads | before the contract exists; the draft is git rm'd when the contract is written (section 2) |
-| engine/<module>/*.h, *.cpp | implementation agent, human reviews | after the module doc passes the completeness check |
+| engine/<module>/*.h, *.cpp | implementation agent or code chat (docs/chats/code.md), human reviews | after the module doc passes the completeness check |
 | tests/ | test agent, separate session | after the module is implemented |
 | spikes/<name>/ | coding agent from a spike prompt | throwaway; never imported into engine/ |
 | libs/<name>.md | architecture chat drafts from spike results, human confirms | after a spike, or when the submodule moves |
@@ -48,7 +48,9 @@ caused the change go together.
      docs/modules/drafts/<name>.md, and the human deletes its row in drafts/_INDEX.md.
   4. The human starts an implementation session with the module pack (docs/README.md, "Context
      for agents"). The agent writes the headers and .cpp files. Corrections go in the same session
-     or in a revision session.
+     or in a revision session. For a module where the agent fails on hard code, the human works in a
+     code chat instead (docs/chats/code.md, brief of that one module); the chat delivers the headers
+     and .cpp as a Delta. Steps 5 and 6 are the same either way.
   5. The human starts a fresh session for tests. Tests are written from the module doc and
      the headers only.
   6. The human runs the build and the tests.
@@ -186,4 +188,3 @@ never from the transcript of the previous chat.
   should live in code (a header comment, a test) instead of a document.
 - Drafts in docs/modules/drafts/ older than the module they describe are a leftover: delete them
   or check that their contract exists.
-

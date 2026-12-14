@@ -32,6 +32,7 @@ All names are in `arf::logging` (ADR-006).
 - Get a logger with a topic accessor from logging.h. The same object is returned for the whole process lifetime (B5).
 - Use SPDLOG_LOGGER_TRACE, _DEBUG and _INFO with a logger argument. With a higher SPDLOG_ACTIVE_LEVEL they compile to nothing and their arguments are not evaluated (B1). warn, err and critical stay in every build (B2).
 - Contract checks are four macros from `check.h`. A failed check logs at error level and yields false (B8). A check whose group is off yields true and does not evaluate its condition (B20). ARF_CHECK and ARF_CHECK_TO are always on (B21).
+- Pass the invariant as the condition of a check, never a literal. The log shows the condition text as written (B23).
 - When a check yields false, return a safe value (ADR-009).
 - Call logging and checks from the main thread only (Threading model).
 - Only tests connect a RecordBuffer.
@@ -62,6 +63,7 @@ All sinks are single-thread: no locks, no spdlog thread-safe types, no async mod
 - B20: A check whose group define is 1 evaluates its condition and reports a failure as B8. When the define is 0, the macro yields true, does not evaluate its condition or its target, and logs nothing.
 - B21: ARF_CHECK and ARF_CHECK_TO use group ALWAYS, which is always 1. It cannot be turned off.
 - B22: A group name that is not declared is a compile error (`ARF_CHECK_<name>` is not defined).
+- B23: A check logs the text of its condition exactly as written at the call site, next to its message. A literal condition logs the literal (conventions, Using check).
 
 ## Design rules
 - Use spdlog directly. Link it header-only from thirdparty/spdlog.
@@ -81,7 +83,7 @@ All sinks are single-thread: no locks, no spdlog thread-safe types, no async mod
 
 ## Test strategy
 Tests use doctest (ADR-010), in one file tests/logging_test.cpp (conventions, Files). No test of this module checks a trap or a process exit.
-- Record buffer: a check with a true condition writes nothing; with a false condition it writes one error record that contains the message and the expression text (B8).
+- Record buffer: a check with a true condition writes nothing; with a false condition it writes one error record that contains the message and the expression text (B8, B23).
 - With `ARF_STRIP_MESSAGES` (a separate build), the record text is empty and the return value is still false (B10).
 - Level: a SPDLOG_LOGGER_TRACE record is absent when `SPDLOG_ACTIVE_LEVEL` is above trace (B1).
 - Group checks (B20, B22) need a build with the matching define set to 0 or 1, because they are compile-time. A build with group 0 must show that the condition is not evaluated.
@@ -91,4 +93,3 @@ Tests use doctest (ADR-010), in one file tests/logging_test.cpp (conventions, Fi
 
 ## Decisions
 Global: ADR-006, ADR-007, ADR-009, ADR-010, ADR-022. No module-specific ADRs.
-

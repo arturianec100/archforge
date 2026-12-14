@@ -20,13 +20,14 @@ Index (one line per ADR, newest last):
 | ADR-014 | Diligent Engine for rendering on web and desktop | accepted | renderer (planned) |
 | ADR-015 | Shader source language: HLSL, compiled by DXC | accepted | renderer (planned) |
 | ADR-016 | Annotated fields: attributes beside the field | accepted | reflection, all |
-| ADR-017 | Reflection stack: reflect, describe<T>, entt::meta at runtime | accepted | reflection, all |
+| ADR-017 | Reflection stack | superseded by ADR-024 | reflection, all |
 | ADR-018 | Accessors: plain overloads | accepted | all |
 | ADR-019 | Stable ids are 64-bit | accepted | common, all |
 | ADR-020 | Floating-point flags: fast-math with NaN detection kept | accepted | all |
 | ADR-021 | Math conventions: Godot 4.8 names, right-handed, column vectors | accepted | math, all |
 | ADR-022 | Check groups and check macros | accepted | logging, all |
 | ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
+| ADR-024 | Runtime reflection uses entt::meta names directly | accepted | reflection, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -235,22 +236,9 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** static member after the field (repeats the name, needs a macro); attribute macro (C++20 cannot read it); attributes only in a separate list (hard to see which field they belong to). A separate list stays for types we do not own.
 **Revisit if:** C++26 `[[=...]]` annotations (P3394) are available on all three compilers and reflect reads them.
 
-## ADR-017: Reflection stack: reflect, describe<T>, entt::meta at runtime
+## ADR-017: Reflection stack
 
-**Status:** accepted
-**Closes:** Q-018 (part: reflection stack)
-**Scope:** global
-**Context:** `reflect` reads public fields of aggregates only and has no API for methods. Classes with private invariants are not aggregates. Config, data files and input bindings need lookup by name or path at runtime. Spike `reflection_stack` (2026-12-11/12): describe-style lists iterate at compile time without entt; `entt::meta` `func<Ptr>` and `data<getter, setter>` work; a missing specialization and a wrong pointer type are hard compile errors; a wrong argument count returns an empty result.
-
-**Decision:**
-- Aggregates are described by `reflect` (public non-static fields).
-- Classes with private invariants are described by `describe<T>`, a trait outside the class, with property and method entries.
-- Runtime lookup goes through a narrow layer over `entt::meta`. Registration at startup covers the types that config, data files, bindings or tween use. Inspector attributes wait for the editor.
-- entt and reflect types stay private to the reflection module.
-
-**Why:** Each tool does what it can. The runtime layer keeps the backend swappable when C++26 reflection arrives.
-**Rejected:** `entt::meta` only (iteration depends on entt, every type registered); `reflect` for classes (sees no private state); intrusive `describe` (not visible to `reflect` until P2996); entt types in the public API (every consumer depends on entt semantics).
-**Revisit if:** C++26 reflection (P2996) is available on all three compilers, or entt's meta API changes its call signatures.
+Superseded by ADR-024 (entt::meta names used directly; describe<T> removed).
 
 ## ADR-018: Accessors: plain overloads
 
@@ -350,3 +338,19 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Rejected:** TRS storage (cannot represent skew; differs from Godot); a build define that selects the layout (two saved formats, and scene data would differ between builds).
 **Revisit if:** the measured cost of decomposing Basis and origin for interpolation breaks the frame budget on the Nokia 5.4, or a scene needs non-affine transforms.
 
+## ADR-024: Runtime reflection uses entt::meta names directly
+
+**Status:** accepted
+**Replaces:** ADR-017
+**Scope:** global
+**Context:** ADR-017 put our own layer between the modules and entt::meta, with describe<T> for classes with private state. That layer stores values as void* and std::any, its compile errors come from our own templates, and its attribute lookup assumes a closed list of attribute types. The project has no outside users and no compatibility promise (docs/vision.md), so hiding entt buys little.
+
+**Decision:**
+- Runtime reflection is entt::meta. Modules and games use its names directly. No wrapper and no alias in `arf`.
+- Classes with private state register in their .cpp through the entt::meta factory. describe<T> is not used.
+- `reflect` still describes aggregates at compile time.
+- Attributes are entt::meta properties keyed by their stable id (reflection module, B17 to B20).
+
+**Why:** One API, the one that the library docs and the agents know. Its compile errors come from the library. No second layer to write, test and keep in step.
+**Rejected:** a wrapper over entt::meta (void* and std::any, our own compile errors, one layer more to test); describe<T> (a second registration path for the same data).
+**Revisit if:** entt::meta cannot express a needed case, or C++26 reflection is available on all three compilers (the revisit condition of ADR-017).

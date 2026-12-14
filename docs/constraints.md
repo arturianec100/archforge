@@ -65,4 +65,4 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Nominal context is 1M tokens; the real usable size is unknown (see Q-001).
 - Tasks are small: a few minutes or up to about 1M tokens.
 - The human reads all code.
-
+- Free Sonnet in web chat has a 5-hour usage limit. Per-function interactive work tires the human, so it is used only for special modules (the reflection core). Keep each session's context small: the module pack, not the whole document set.

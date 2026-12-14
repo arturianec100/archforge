@@ -33,8 +33,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Games are not in this repository: a game includes it as a git submodule. The engine knows no game path.
 - snake_case.h / snake_case.cpp. `snake_case.hpp` only for template-only code with no .cpp (2026-12-09). `#pragma once`. Include from the module root: `#include "vfs/path.h"`.
 - Do not write the file path or file name in a comment at the top of a file.
-- Source files have no license or copyright header. The license is LICENSE.md (Apache-2.0)
-  at the repository root. Do not add headers to new files.
+- Source files have no license or copyright header. The license is LICENSE.md (Apache-2.0) at the repository root.
 - Third-party code copied into the repository (not a submodule): the file is copied unchanged, with its
   own license header and copyright notice. It keeps its upstream file name under the module, with a suffix
   `_upstream` if our wrapper takes the plain name. Do not edit it, do not reformat it, do not add to it.
@@ -68,10 +67,8 @@ namespace demo {
 class Counter {
 public:
     explicit Counter(std::string name);
-
     const std::string& name() const;
     void name(std::string value);
-    bool empty() const;
     void increment(int step = 1);
 
 private:
@@ -118,6 +115,14 @@ expected<int, ParseStatus> parse_positive(std::string_view text);// 1: reason ma
 std::optional<Mesh> find_mesh(MeshHandle handle) const;          // 2: stale handle gives empty
 float safe_divide(float a, float b);                             // 3: if (!ARF_CHECK(b != 0, "divide by zero")) return 0.0f;
 
+### Using check
+- The condition is the invariant, written as the real expression: `if (!ARF_CHECK(index < size(), "index out of range")) return {};`
+- Negate the macro, not the condition. Never pass a literal (`false`, `true`) as the condition: the log shows the condition text, so a literal logs `false`.
+- Never write `if (cond) { ARF_CHECK(false, ...); }`. The check is the `if`.
+- No side effects in the condition: in a group that is off it is not evaluated (logging B20).
+- The message says what was expected; the condition says what was tested.
+- A branch that must never run has no condition to show: log it through the logger at error level and return a safe value.
+
 ## RTTI
 - Code builds with `-fno-rtti` (confirmed in compile_commands.json, 2026-12-12; Q-011 closed). Do not use `dynamic_cast` or `typeid`.
 - If you would really like `dynamic_cast`, do not use it: stop and tell the human why.
@@ -129,4 +134,3 @@ float safe_divide(float a, float b);                             // 3: if (!ARF_
   namespace that resolves to the final type: the stdlib type or a polyfill. Code never names
   `std::expected` directly, only the alias. Add an alias only when a task says so.
 - `expected` is the alias of `tl::expected`, in common (verify: header-only, works without exceptions).
-

@@ -23,10 +23,13 @@ between sessions; the brief rebuilds the context from files.
 |---|---|---|---|
 | architecture | ./scripts/brief.mjs architecture [names] | modules or libs under discussion | Delta (module docs, ADRs, Qs, spike prompts) |
 | docs | ./scripts/brief.mjs docs [paths] | extra files the change needs (a skill, a doc) | Delta (docs, prompts, skills, scripts) |
+| code | ./scripts/brief.mjs code <module> | exactly one module name | Delta (headers and .cpp of that module; module doc only if the human confirms a change) |
 
 Usage: ./scripts/brief.mjs architecture vfs | wl-copy   (or xclip -selection clipboard)
 Sizes per file and the total are printed to stderr.
 The docs brief holds process, templates, chat prompts and scripts, but no records (ADRs, Qs, module and lib docs, skills): attach what the task needs with `repomix --include`.
+The code brief holds the module doc but not its headers: the human pastes the headers of the module
+and of any module the chat asks about.
 
 ## Typical sizes (estimates, tokens; replace with measured values after the first runs)
 - architecture: 12-20k. Grows with decisions.md and with each named module (~1.5k).

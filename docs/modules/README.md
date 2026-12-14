@@ -21,7 +21,7 @@ Row format: docs/templates.md (module list row).
 | logging | loggers, sinks, contract check `check` (ADR-009), check levels and groups (ADR-022) | common, spdlog, diagnostics |
 | math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
-| reflection | field and method descriptions: annotated fields, describe<T>, runtime layer over entt::meta, stable ids (ADR-016..019) | common, reflect (lib), entt (lib) |
+| reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-019) | common, reflect (lib), entt (lib) |
 | vfs | async virtual file system (res://, user://); contract not written yet | common, logging |
 | serialization | JSON (dev) and CBOR (release) of reflected data; contract not written yet | common, reflection, vfs |
 | scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |
