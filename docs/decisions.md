@@ -28,6 +28,8 @@ Index (one line per ADR, newest last):
 | ADR-022 | Check groups and check macros | accepted | logging, all |
 | ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
 | ADR-024 | Runtime reflection: entt::meta with checked helpers | accepted | reflection, all |
+| ADR-025 | VFS paths and schemes | accepted | vfs, all |
+| ADR-026 | VFS access rules: read-only game data, atomic whole-buffer writes | accepted | vfs, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -356,3 +358,36 @@ Superseded by ADR-024 (entt::meta used by name, checked helpers; describe<T> rem
 **Why:** Entt's names and compile errors stay available to everyone. The checked helpers give one reporting style for the common paths. Attributes are looked up per field by id, which custom data serves directly. (The implementation chat proposed the custom-data storage; its full reasoning is not recorded here.)
 **Rejected:** a wrapper that hides entt and stores values as void* or std::any (our own compile errors, one layer more to test); describe<T> (a second registration path for the same data); attributes as entt properties (replaced by custom data, 2026-12-14).
 **Revisit if:** entt::meta cannot express a needed case, or C++26 reflection is available on all three compilers (the revisit condition of ADR-017).
+
+## ADR-025: VFS paths and schemes
+
+**Status:** accepted
+**Scope:** global
+**Context:** Paths go into scene files, bundle indexes, URLs, shader includes and saves. A path that works on one system and fails on another breaks all of them. macOS stores file names in NFD, other systems use NFC, so one name can open differently.
+
+**Decision:**
+- Three schemes: `res://` (game data), `user://` (saves, settings), `cache://` (disposable data; the engine may remove it when quota is short).
+- `res://` segments: ASCII letters, digits, `_`, `-`, `.`. Game data paths are fixed in bundle indexes and URLs, where case and encoding differ by system.
+- `user://` and `cache://` segments: letters, marks, decimal digits, `_`, `-`, `.`, space. Stored and compared in NFC. No emoji and no symbols.
+- Case-sensitive in every scheme. No `.`, `..`, empty segments, `\`, NUL or control characters.
+- A path from data that breaks the grammar gives `InvalidPath`. A path written in code that breaks it fails `check`.
+
+**Why:** ASCII game data keeps bundles and URLs identical on every system. Unicode saves let players name files in their language. NFC makes macOS and other systems agree.
+**Rejected:** ASCII everywhere (saves cannot use the player's language); Unicode in `res://` (bundle indexes and URLs would differ by system and normalization); case folding (Windows and web URLs differ, and folding changes names silently); OS-native paths (break on web).
+**Revisit if:** a platform compares names in a way NFC does not cover, or players need symbols in save names.
+
+## ADR-026: VFS access rules: read-only game data, atomic whole-buffer writes
+
+**Status:** accepted
+**Scope:** global
+**Context:** Saves and configs are small now. Gigabyte files and streamed edits may come later. Browsers cannot change a stored file in place, only replace it in one transaction.
+
+**Decision:**
+- `res://` is read-only in the game and read-write in the editor. The app sets this mode at startup.
+- `write_bytes` replaces the whole file. A reader sees the old or the new content, never a mix. On web it is one IndexedDB transaction; on desktop it writes a temporary file and renames it over the target.
+- Streaming writes are not offered now. They are added later as a new call; existing callers do not change.
+- `cache://` content may vanish at any time. Callers handle `NotFound`.
+
+**Why:** Whole-buffer atomic writes work the same on every backend, and a closed tab cannot leave a half-written save. The editor needs to write sources, as Godot tool scripts do, so it needs read-write `res://`.
+**Rejected:** writable handles on all schemes (browsers do not map them, and a closed tab leaves half-written files); read-only `res://` in the editor (the editor could not write its sources).
+**Revisit if:** a real save or asset cannot be written in one buffer, which makes streaming writes necessary.

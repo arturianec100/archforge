@@ -28,7 +28,6 @@ unless the task is a docs task.
 | libs/<name>.md | architecture chat drafts from spike results, human confirms | after a spike, or when the submodule moves |
 | libs/README.md | architecture chat or agent proposes, human confirms | a library is added to or removed from the list |
 | roadmap/_GLOBAL_ROADMAP.md | human, with the architecture chat | when a phase or a dependency between phases changes |
-| roadmap/_INDEX.md | human | when a module or a phase changes status, or the next module is chosen |
 | templates.md | docs chat, with the chat that owns the entries | when the form of an entry changes |
 | scripts/*, docs/briefs.md | human, with the docs chat | when a document is added or renamed, or a recipe is tuned |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
@@ -55,9 +54,8 @@ caused the change go together.
      the headers only.
   6. The human runs the build and the tests.
 - **Work accepted** (after implementation, tests and optional revision):
-  1. Set the module's status in docs/roadmap/_INDEX.md.
-  2. Commit code, tests and _INDEX.md together. The message starts with the module name.
-  3. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
+  1. Commit code and tests together. The message starts with the module name.
+  2. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
      (needs a decision) or is fixed at once. Do not leave them only in the chat.
 - **Fork found** (agent report, review, or chat): add Q-NNN. Do not decide it in the code.
 - **Q decided**:
@@ -84,8 +82,6 @@ caused the change go together.
   call all engine API covered by tests, otherwise dead code elimination hides the growth.
   Splitting the executable breaks the job silently. Build setup is changed by the human, not by
   agents.
-- **Phase finished**: the human sets the phase row in docs/roadmap/_INDEX.md to done and
-  names the next module in its "Next" section.
 - **Chat ended with decisions**: the chat gives a Delta (section 5); the human saves it.
 
 ## 3. Module contracts
@@ -106,8 +102,8 @@ them from it, never the other way round.
 
 Git is the version history. There are no version numbers and no archive.
 
-- docs/roadmap/_GLOBAL_ROADMAP.md owns the phases and their dependencies; docs/roadmap/_INDEX.md
-  owns the status of phases and modules and the next module. There are no stage or task files.
+- docs/roadmap/_GLOBAL_ROADMAP.md owns the phases and their dependencies. Status of phases and
+  modules is not stored in any file (docs/README.md, "Statuses").
 - Tests and reviews refer to module rules by ID (B1, B2, ...). Module rule IDs are never
   reused or renumbered. If a rule is deleted, its ID stays as "removed".
 - Commit hashes are not written in any document, skill argument or script argument.

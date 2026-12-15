@@ -92,8 +92,8 @@ auto sum = reflect::visit([](auto&&... m) { return (m + ...); }, Pair{1, 2});
 
 // Option 2: per enum (customization point, must be consteval)
 enum class Big { a = 1, b = 1024 };
-consteval auto enum_min(Big) { return Big::a; }
-consteval auto enum_max(Big) { return Big::b; }
+consteval auto enum_min(Big) { return 1; }    // underlying number, not an enum value
+consteval auto enum_max(Big) { return 1024; } // underlying number, not an enum value
 ```
 
 `enum_name(e)` can take an "unknown" fallback string as a template argument: `enum_name<E, "unknown">(e)`.

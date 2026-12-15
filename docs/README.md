@@ -26,7 +26,6 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 | docs/modules/drafts/_INDEX.md, _template.md | soft | architecture chat | list of drafts; form of a draft |
 | docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
 | docs/libs/README.md | 1 line per lib, soft | agent, chats | libraries read for every relevant task (the list) |
-| docs/roadmap/_INDEX.md | 60 lines, soft | human, chats | status of phases and modules, the next module |
 | docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats | phases of the whole path to Game 1 and their dependencies (no status) |
 | .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
@@ -47,7 +46,7 @@ Go from top to bottom. Stop at the first "yes".
 1. Every coding task needs it (build command, code rule)?       -> AGENTS.md or conventions.md
 2. It is the format of an agent's report?                       -> reports.md
 3. It is a rule about who updates which document and when?      -> lifecycle.md
-4. It is the status of a phase or a module, or which module is next? -> docs/roadmap/_INDEX.md
+4. It is the status of a module or a phase, or which module is next? -> not stored in a file (see "Statuses")
 5. It is an external limit we cannot choose (budget, platform)? -> constraints.md
 6. It is a GLOBAL choice between options, and the choice is made (a coding task can break it)? -> decisions.md
 7. The choice is not made, or the option is a "candidate"?      -> open-questions.md
@@ -95,8 +94,9 @@ question (Q-NNN in open-questions.md)
   When superseded, delete the entry body. Keep only its index line and a
   one-line reason. Git has the old text.
 - decisions.md starts with an index table: ID | title | status | modules.
-- Status of phases and modules lives only in docs/roadmap/_INDEX.md. There is no file for
-  "the current state": it is the git log and _INDEX.md.
+- Status of phases and modules is not stored in any file. A module is designed when
+  docs/modules/<name>.md exists (ls docs/modules; the list is docs/modules/README.md).
+  The state of the work is the git log. The next module is chosen in chat.
 
 ## Skills
 

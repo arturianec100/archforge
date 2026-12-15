@@ -82,4 +82,3 @@ targets work on the reference device (verify); constraints.md allows adding it b
 **Options:** A. jinja2cpp (C++ port of Jinja2; must give template and aspect line numbers on errors; check maintenance and C++20 build) / B. own generator with named slots, each slot filled exactly once, errors with aspect and line  
 **How to decide:** check jinja2cpp's last commit and whether its errors report template and aspect line numbers; write one template with three aspects per option; compare readability of the output and quality of errors  
 **Leaning:** none
-

@@ -2,13 +2,10 @@
 
 Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to match existing contract modules (`clock`, `eventloop`, `platform`: single cohesive responsibility, ~120-line contract doc, headless-testable where external dependencies exist).
 
-Already listed in `docs/modules/README.md` (not duplicated here): `diagnostics`, `clock`, `jsbridge`, `logging`, `eventloop`, `scene`, `memory`, `tasks`, `platform`, `input`, `browser_games_portal`. `common` now also owns `AssetId` and asset references (merged from `resources`, see Delta).
-
 | Module | Scope |
 |---|---|
 | `config` | [P1–P3] Project and runtime configuration tree, typed lookup, defaults, and startup/runtime overrides (e.g., `fixed_step`, `max_frame_dt`, `max_device_pixel_ratio`, vsync, quality tier). NOT VFS backends (`vfs`) or player save slots (`savegame`). |
 | `serialization` | [P2] Reflection-driven JSON (dev and release) and CBOR (release) encoding/decoding with identical semantics and schema versioning/migration hooks. NOT VFS transport (`vfs`) or cooked binary mesh layouts (`resource_formats`). |
-| `vfs` | [P2] Async virtual filesystem with mount schemes (`res://`, `user://`, `cache://`), mount overlays (modding seam), and backends (native FS, browser fetch, IndexedDB, in-memory test fake). NOT packed archive parsing (`bundles`) or typed asset caching (`resource_loader`). |
 | `bundles` | [P2, P12] Packed and split archive format reader, `vfs` archive mount backend, chunk manifest, and background download with progress reporting. NOT VFS mount routing (`vfs`) or offline asset building (`cooker`). |
 | `renderer` | [P3, P8] Core frame rendering on Diligent (web WebGL2, desktop Linux): camera, frustum culling, render queues, standard frame passes (opaque, transparent, post, UI), ordered post-process chain registry, material and shader-variant registry with reflection-driven parameter blocks, loading of precompiled shader variants from VFS (no runtime shader compilation), desktop hot-reload hooks, null render target path, and context loss/restore reporting to `platform`. Aspect-based shader generation, material instances and instanced batches: see `render_materials.md`. NOT Diligent backend details (`libs/diligent.md`) or offline shader compilation (`cooker`). Optional content presets (toon, water, bloom) register through this API. |
 | `gizmo` | [P3, P6, P8, P10] Immediate-mode 3D/2D debug shapes (lines, boxes, spheres, frustums) and GPU/frame stats overlay shared by physics, scene, and editor. NOT production scene rendering (`renderer`). |

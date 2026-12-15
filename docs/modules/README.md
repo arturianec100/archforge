@@ -10,7 +10,7 @@ Row format: docs/templates.md (module list row).
 - a module is added here in the same Delta as its first docs/modules/<name>.md,
   or earlier, when the architecture chat names it
 - a module is renamed or removed only with a note in the Delta
-- implementation status of modules: docs/roadmap/_INDEX.md
+- implementation status of modules: not stored in a file. The list of docs/modules/*.md files is the list of designed modules.
 
 | name | purpose | depends on |
 |---|---|---|
@@ -22,7 +22,7 @@ Row format: docs/templates.md (module list row).
 | math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
 | reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-019) | common, reflect (lib), entt (lib) |
-| vfs | async virtual file system (res://, user://); contract not written yet | common, logging |
+| vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026); contract in docs/modules/vfs.md | common, logging, eventloop, jsbridge |
 | serialization | JSON (dev) and CBOR (release) of reflected data; contract not written yet | common, reflection, vfs |
 | scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |
 | scene_loader | scene reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs |

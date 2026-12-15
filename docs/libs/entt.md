@@ -221,7 +221,7 @@ Notation: `T` = type, `E` = event, `C` = component.
 ### Names
 - `.type("type"_hs, "my_type")`, `.data<&v>("d"_hs, "variable")`, `.func<&f>("f"_hs, "function")`. Compact: `.type("my_type")` (hashes name to id).
 - Name strings must be string literals (not copied).
-- `meta_type::name()`, `meta_data::name()`, `meta_func::name()` return `const char*`. No string-based lookup (only numeric ids).
+- `meta_type::name()`, `meta_data::name()`, `meta_func::name()` return `std::string_view` (EnTT master). No string-based lookup (only numeric ids).
 
 ### Containers
 - Include `container.hpp`. Std containers supported (except `std::string`). Custom: specialize `meta_sequence_container_traits` / `meta_associative_container_traits`. Empty specialization disables detection.
