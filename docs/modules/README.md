@@ -24,6 +24,7 @@ Row format: docs/templates.md (module list row).
 | reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-028) | common, reflect (lib), entt (lib) |
 | vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
 | serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
+| config | typed project and user settings: layers, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
 | scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |
 | scene_loader | scene reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |

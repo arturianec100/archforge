@@ -71,7 +71,8 @@ targets work on the reference device (verify); constraints.md allows adding it b
 
 ### Q-014: Where does the browser fullscreen button live?
 **Asked:** 2026-12-02  
-**Blocks:** platform B16, module input (fullscreen request path), the portal adapter  
+**Blocks:** none. Does not block platform or input. Affects only the button placement in
+browser_games_portal and the GUI, to be decided when those modules are designed  
 **Options:** A. a button drawn by the GUI on the canvas / B. a button in the DOM page shell / C. both, with the portal's own button where a portal requires it  
 **How to decide:** check each target portal's fullscreen rule (verify); test that SDL3 fullscreen from a DOM click works on Android Chrome and desktop Chrome; check that the GUI button is reachable while loading  
 **Leaning:** B (unverified)
@@ -89,3 +90,24 @@ targets work on the reference device (verify); constraints.md allows adding it b
 **Options:** A. one visitor interface for both formats, now / B. no shared visitor until a spike of both wrappers exists  
 **How to decide:** after the yyjson and TinyCBOR wrappers exist, write one transcode of a sample (JSON to CBOR) with and without a shared visitor; compare code size and wasm size added  
 **Leaning:** B
+
+### Q-020: Where does calibration live? [costly]
+**Asked:** 2026-12-17  
+**Blocks:** the calibration design (not config); config only holds the switches it is given  
+**Options:** A. a separate module `calibration` (boot calibration and ad-time calibration, build switches in CMake) / B. inside config  
+**How to decide:** the human chooses. Recommendation A: calibration measures and decides; config only stores values and applies live changes. A needs a draft in docs/modules/drafts/  
+**Leaning:** A
+
+### Q-021: What does boot calibration measure, and how long may it take?
+**Asked:** 2026-12-17  
+**Blocks:** the boot calibration contract  
+**Options:** A. short GPU and CPU probe during loading / B. static table by GPU string and pixel ratio, no measurement / C. other  
+**How to decide:** spike on the Nokia 5.4 and the second test phone: time of a short probe in the browser, in ms, against the 3–10 s budget (constraints.md); the human sets the share of loading time the probe may use  
+**Leaning:** none
+
+### Q-022: Which ad events does the portal SDK give, and what runs when no ad shows?
+**Asked:** 2026-12-17  
+**Blocks:** the ad-time calibration contract  
+**Options:** A. measure only after an ad event / B. measure at a fixed time after the first level starts / C. other  
+**How to decide:** the human reads the SDK docs of the first portal (ad start, ad end, no ad available); decide the fallback: the boot tier stays in place when no ad shows in a session  
+**Leaning:** none

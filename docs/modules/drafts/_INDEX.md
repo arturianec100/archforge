@@ -4,7 +4,6 @@ Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to m
 
 | Module | Scope |
 |---|---|
-| `config` | [P1–P3] Project and runtime configuration tree, typed lookup, defaults, and startup/runtime overrides (e.g., `fixed_step`, `max_frame_dt`, `max_device_pixel_ratio`, vsync, quality tier). NOT VFS backends (`vfs`) or player save slots (`savegame`). |
 | `bundles` | [P2, P12] Packed and split archive format reader, `vfs` archive mount backend, chunk manifest, and background download with progress reporting. NOT VFS mount routing (`vfs`) or offline asset building (`cooker`). |
 | `renderer` | [P3, P8] Core frame rendering on Diligent (web WebGL2, desktop Linux): camera, frustum culling, render queues, standard frame passes (opaque, transparent, post, UI), ordered post-process chain registry, material and shader-variant registry with reflection-driven parameter blocks, loading of precompiled shader variants from VFS (no runtime shader compilation), desktop hot-reload hooks, null render target path, and context loss/restore reporting to `platform`. Aspect-based shader generation, material instances and instanced batches: see `render_materials.md`. NOT Diligent backend details (`libs/diligent.md`) or offline shader compilation (`cooker`). Optional content presets (toon, water, bloom) register through this API. |
 | `gizmo` | [P3, P6, P8, P10] Immediate-mode 3D/2D debug shapes (lines, boxes, spheres, frustums) and GPU/frame stats overlay shared by physics, scene, and editor. NOT production scene rendering (`renderer`). |
