@@ -15,15 +15,15 @@ Row format: docs/templates.md (module list row).
 | name | purpose | depends on |
 |---|---|---|
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
-| common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId, fixed_string; ENTT_ID_TYPE for the whole build (ADR-019) | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
+| common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId (52 bits), fixed_string; hashed_string with 32-bit ids (ADR-028) | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
 | clock | duration, monotonic_now() and time_now(), pause mask and clocks | common, logging |
 | jsbridge | JS text (EM_ASM, EM_JS) in one place; empty for now | none |
 | logging | loggers, sinks, contract check `check` (ADR-009), check levels and groups (ADR-022) | common, spdlog, diagnostics |
 | math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
-| reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-019) | common, reflect (lib), entt (lib) |
-| vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026); contract in docs/modules/vfs.md | common, logging, eventloop, jsbridge |
-| serialization | JSON (dev) and CBOR (release) of reflected data; contract not written yet | common, reflection, vfs |
+| reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-028) | common, reflect (lib), entt (lib) |
+| vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
+| serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
 | scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |
 | scene_loader | scene reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |

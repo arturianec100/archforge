@@ -45,7 +45,7 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 
 ## Build defines
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.
-- `ENTT_ID_TYPE=__UINT64_TYPE__` is set only on the common interface target, so every unit that includes entt gets it (ADR-019). No other place defines it.
+- No build define changes entt's hash width: stable ids are 32 bits by default (ADR-028).
 - `NDEBUG` is unchanged. `ARF_STRIP_MESSAGES` and `ARF_PRINT_STACKTRACE_IN_FAILED_CHECKS` are CMake options of `archforge_engine` (logging.md).
 - Check groups: `ARF_CHECK_<GROUP>` is 1 or 0. Each group is declared with `arf_check_group()` in CMake, and the presets set it on `archforge_engine` (ADR-022). Code never defines it.
 - Floating point: every build uses `-ffast-math -fno-finite-math-only` (ADR-020). Do not write code that needs strict IEEE evaluation order or exact bits.

@@ -22,7 +22,7 @@ Index (one line per ADR, newest last):
 | ADR-016 | Annotated fields: attributes beside the field | accepted | reflection, all |
 | ADR-017 | Reflection stack | superseded by ADR-024 | reflection, all |
 | ADR-018 | Accessors: plain overloads | accepted | all |
-| ADR-019 | Stable ids are 64-bit | accepted | common, all |
+| ADR-019 | Stable ids are 64-bit | superseded by ADR-028 | common, all |
 | ADR-020 | Floating-point flags: fast-math with NaN detection kept | accepted | all |
 | ADR-021 | Math conventions: Godot 4.8 names, right-handed, column vectors | accepted | math, all |
 | ADR-022 | Check groups and check macros | accepted | logging, all |
@@ -30,6 +30,8 @@ Index (one line per ADR, newest last):
 | ADR-024 | Runtime reflection: entt::meta with checked helpers | accepted | reflection, all |
 | ADR-025 | VFS paths and schemes | accepted | vfs, all |
 | ADR-026 | VFS access rules: read-only game data, atomic whole-buffer writes | accepted | vfs, all |
+| ADR-027 | Asset format versions and migration chain (editor only) | accepted | serialization, editor, all |
+| ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -259,19 +261,7 @@ Superseded by ADR-024 (entt::meta used by name, checked helpers; describe<T> rem
 
 ## ADR-019: Stable ids are 64-bit
 
-**Status:** accepted
-**Scope:** global
-**Context:** entt's `hashed_string` hashes names into `hash_type`, which defaults to 32 bits (`ENTT_ID_TYPE`). Stable ids go into CBOR keys, saves and assets, and changing the width later breaks them all. With 32 bits, the chance of at least one collision among 10^4 names is about 1 in 100. With 64 bits it is about 3·10^-12.
-
-**Decision:**
-- `ENTT_ID_TYPE=__UINT64_TYPE__` is set on the common interface target in CMake. No other place defines it.
-- common has a `static_assert` that `hash_type` is 64 bits.
-- A golden table, produced by an independent FNV-1a 64 script, is checked by the tests.
-- Stable names are ASCII (reflection B14).
-
-**Why:** Collision risk for saves becomes negligible. The cost is 4 bytes per CBOR key.
-**Rejected:** 32 bits (collision risk for saves); own typedef in common (agents that include entt directly would not get it).
-**Revisit if:** key size breaks a measured budget.
+Superseded by ADR-028: stable ids are 32-bit. JSON cannot carry 64-bit ids exactly in every reader, and the collision risk at 32 bits was accepted.
 
 ## ADR-020: Floating-point flags: fast-math with NaN detection kept
 
@@ -391,3 +381,37 @@ Superseded by ADR-024 (entt::meta used by name, checked helpers; describe<T> rem
 **Why:** Whole-buffer atomic writes work the same on every backend, and a closed tab cannot leave a half-written save. The editor needs to write sources, as Godot tool scripts do, so it needs read-write `res://`.
 **Rejected:** writable handles on all schemes (browsers do not map them, and a closed tab leaves half-written files); read-only `res://` in the editor (the editor could not write its sources).
 **Revisit if:** a real save or asset cannot be written in one buffer, which makes streaming writes necessary.
+
+## ADR-027: Asset format versions and migration chain (editor only)
+
+**Status:** accepted
+**Scope:** global
+**Context:** Custom asset formats of a game change often before its first release, and seldom after. The engine's own formats change rarely. The game executable and its assets ship together, so the game does not migrate assets. The editor must open assets of any earlier version, as Godot does.
+
+**Decision:**
+- Each asset file root holds an integer version of the asset category (serialization, file root).
+- The game refuses an asset whose version differs from its build (SerError VersionMismatch). The game has no migration code.
+- The editor holds the migration chain: one step per version, each converting version N to N+1. This code exists in debug and release editor builds only.
+- Opening an older asset applies the steps in memory. The disk changes only when the user saves. The first save of an old asset asks for one confirmation (default).
+- Each step has a test on a saved sample of its version.
+- The editor never runs git. It writes files; commits are made by the human.
+
+**Why:** The game carries no migration code for files that never reach it. The chain grows slowly after release, and each step is short and tested.
+**Rejected:** one converter build per old version (the user must know which editor opens which asset); migrations in the game (code and tests in every shipped build for files that never exist there).
+**Revisit if:** the chain grows past about 50 steps, or a change cannot be written as a step over the file root data.
+
+## ADR-028: 32-bit stable ids (replaces ADR-019)
+
+**Status:** accepted
+**Scope:** global
+**Context:** Stable ids are the CBOR keys of fields and the tags of polymorphic values. JSON carries names, not ids. A 64-bit id is safe in CBOR, but readers of JSON may lose integers above 2^53, so a 64-bit id would need special handling in two formats. At 32 bits, the chance of at least one collision is about 0.01% for 10^3 names and about 1% for 10^4. The project has a few thousand names, and a collision is found at registration in dev builds.
+
+**Decision:**
+- `hashed_string::hash_type` is 32 bits (entt default). No build define changes it.
+- Stable ids in CBOR keys and in type tags are 32 bits.
+- A collision among registered names is a check failure at registration in dev builds (reflection B14, B20).
+- Stable id tests use a golden table of known values.
+
+**Why:** Half the size of the CBOR key, and one width for every format. The human accepted the collision risk, which dev builds catch.
+**Rejected:** 64 bits everywhere (JSON readers may lose the value above 2^53); 64 bits in CBOR only (two widths for one concept).
+**Revisit if:** a collision appears in release, or the registry grows past about 10^4 names.

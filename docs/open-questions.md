@@ -25,17 +25,17 @@ count how often it breaks a hard rule or misses an acceptance criterion
 **Asked:** 2026-11-12  
 **Blocks:** serialization module, editor save/load  
 **Options:** yyjson / RapidJSON / other  
-**How to decide:** spike: parse and write a 1 MB file; compare wasm size added, speed,
-and how easy it is to hide behind our abstract writer/reader  
-**Leaning:** none
+**How to decide:** chosen: yyjson (C API, own C++20 wrapper), see serialization.md. Remains open only
+until the wrapper passes the int64 and float checks of serialization B5 and B12  
+**Leaning:** yyjson (chosen in chat, verify)
 
 ### Q-005: Which binary format with integer keys?
 **Asked:** 2026-11-12  
 **Blocks:** serialization module, network format  
 **Options:** CBOR / own format / other  
-**How to decide:** write the same sample data in each; compare size, speed, code needed.
-Check that integer keys are supported cleanly  
-**Leaning:** CBOR (unverified)
+**How to decide:** chosen: TinyCBOR for CBOR, see serialization.md. Remains open only until the wrapper
+passes the integer-key checks of serialization B3  
+**Leaning:** TinyCBOR (chosen in chat, verify)
 
 ### Q-006: Own runtime asset format and offline converter, or load glTF directly?
 **Asked:** 2026-11-12  
@@ -82,3 +82,10 @@ targets work on the reference device (verify); constraints.md allows adding it b
 **Options:** A. jinja2cpp (C++ port of Jinja2; must give template and aspect line numbers on errors; check maintenance and C++20 build) / B. own generator with named slots, each slot filled exactly once, errors with aspect and line  
 **How to decide:** check jinja2cpp's last commit and whether its errors report template and aspect line numbers; write one template with three aspects per option; compare readability of the output and quality of errors  
 **Leaning:** none
+
+### Q-019: Streaming visitor shared by JSON and CBOR
+**Asked:** 2026-12-16  
+**Blocks:** a later streaming or transcoding API in serialization; not the contract in serialization.md  
+**Options:** A. one visitor interface for both formats, now / B. no shared visitor until a spike of both wrappers exists  
+**How to decide:** after the yyjson and TinyCBOR wrappers exist, write one transcode of a sample (JSON to CBOR) with and without a shared visitor; compare code size and wasm size added  
+**Leaning:** B

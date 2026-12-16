@@ -12,6 +12,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - String hash: an alias of entt::hashed_string, computed at compile time: confirmed.
   Start with the bare hash (no name table). A switch later to a hash plus a name table with
   reverse lookup, in debug and editor only (like StringName), must stay possible: confirmed.
+- Hash width: 32 bits, entt's default; no build define changes it (ADR-028): confirmed.
 - Source and debug assets keep names as strings. A release build converts them to hashes: confirmed.
 - Hashes may be stored in scenes, save files and the network: confirmed. The engine has no outside
   users, so there is no stability guarantee and no migration tables for now: confirmed.
@@ -33,6 +34,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - Fixed-width integer types int8_t to int64_t, uint8_t to uint64_t, size_t, ptrdiff_t, intptr_t and
   uintptr_t, in arf through `common/types.h` (ADR-012): confirmed.
 - AssetId: stored in files, never changes, not tied to a path. Moved here from module resources: confirmed.
+  52 bits, below 2^52 (confirmed).
 - The engine (not only the editor) creates AssetIds: confirmed.
 - AssetId generation reads the time from module clock, and only one .cpp file of common includes
   clock. No header of common includes clock: confirmed.
@@ -67,7 +69,7 @@ Headers in engine/common/ (layout and names: docs/conventions.md):
 - hashed_string.h: alias `hashed_string` of entt::hashed_string and the literal `_hs`.
 - move_only_function.h, move_only_function.cpp: `move_only_function<R(Args...)>`, a callable
   wrapper for move-only callables.
-- asset_id.h: class `AssetId`, one integer below 2^53. Value 0 means "no asset".
+- asset_id.h: class `AssetId`, one integer below 2^52. Value 0 means "no asset".
   Static member function `AssetId::generate()` returns a new AssetId (B13, B16).
 - asset_id.cpp: the only file of common that includes clock.
 - types.h: fixed-width and size integer types of arf (ADR-012). Only using-declarations, no code.
@@ -88,6 +90,7 @@ For agents of other modules that call common. Facts only; the rules below state 
 - Container, `expected` and `hashed_string` aliases: use them as the std or Boost type they name (Public API).
 - `dynamic_bitset`: the Boost type under a name of ours; the same operations as boost::dynamic_bitset<>.
 - `hashed_string` and `_hs`: the hash of a string is the same at compile time and at run time (B4).
+  The hash is 32 bits (ADR-028).
 - `move_only_function<R(Args...)>`: calling an empty one traps; check it is not empty first (B6).
   Moving it leaves the source empty (B7).
 - `arf::fixed_string<N>`: usable as a non-type template parameter; converts implicitly to
@@ -161,8 +164,8 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
   The message goes to stderr directly, not through logging (logging depends on common).
   Debug is `!defined(NDEBUG)` (default). Release prints the message only if it is compiled with the
   same string rules as ARF_STRIP_MESSAGES (default: the message is kept in desktop release, stripped on release wasm).
-- AssetId layout in one integer: 32 bits Unix seconds (no custom epoch), 20 bits counter, 1 bit
-  reserved (0). Total below 2^53.
+- AssetId layout in one 52-bit integer: 32 bits Unix seconds (no custom epoch), 20 bits counter.
+  Total below 2^52.
 - The counter starts at a random value in each new second. The random source is std::random_device (default).
 - When the counter is exhausted within one second, `AssetId::generate()` returns 0 (B16) and does not
   advance the counter.
@@ -176,7 +179,7 @@ is that of the STL or Boost type behind the alias. `failEmptyCall` runs on the c
 - Module dependencies (modules/README.md): common depends on diagnostics for B6, and on clock only
   through asset_id.cpp. clock depends on common, so the module graph has a cycle; no header cycle exists.
 - Libraries (lib docs are to be written; verify all): the Boost parts are header-only, check the versions;
-  tl::expected; entt for hashed_string only (id width, it does not own the string).
+  tl::expected; entt for hashed_string only (32-bit id width, ADR-028; it does not own the string).
 - `arf::fixed_string` is the library's class unchanged. We add nothing to it and use only the subset in
   docs/libs/fixed_string.md. If the copy fails B17–B19 or the checks in that card, the module doc changes,
   not the copy.
@@ -195,7 +198,8 @@ not the actual time.
   calling it is not tested because it traps and ADR-010 forbids testing traps); moving a
   move-only callable leaves the source empty (B7).
 - AssetId: default is 0 (B12); 100 values from `AssetId::generate()` are non-zero (B13) and pairwise
-  different in the same second (B14); equality and copy (B15).
+  different in the same second (B14); equality and copy (B15); a static_assert that the value
+  fits in 52 bits.
 - B16 is not tested: its trigger depends on wall time (2^20 calls within one second), so a test
   would be flaky. It is covered by the rule only.
 - Container aliases: a compile-time test that each alias names the expected type, including `dynamic_bitset`.
@@ -207,4 +211,4 @@ not the actual time.
 None.
 
 ## Decisions
-Global ADR-004, ADR-009, ADR-012. No module-specific ADRs.
+Global ADR-004, ADR-009, ADR-012, ADR-028. No module-specific ADRs.
