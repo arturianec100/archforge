@@ -32,6 +32,7 @@ Index (one line per ADR, newest last):
 | ADR-026 | VFS access rules: read-only game data, atomic whole-buffer writes | accepted | vfs, all |
 | ADR-027 | Asset format versions and migration chain (editor only) | accepted | serialization, editor, all |
 | ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
+| ADR-029 | Entity references in files: NodePath | accepted | ecs, scene_loader, savegame, editor_state, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -191,16 +192,18 @@ Superseded by ADR-009: `check` no longer traps in any build.
 
 **Status:** accepted
 **Closes:** Q-002 (Q-003 removed: its fallback is not needed)
+**Amended:** 2026-12-17 (where M2 and M3 are measured; desktop backend)
 **Scope:** global
 **Context:** Browser rendering needs a WebGL2 backend, and the renderer library affects every graphics module. A spike built Diligent with emscripten and drew a colored triangle and a textured quad in the browser (2026-12-03/04). Debug build, against an SDL-only build: wasm +151 KB raw, +49 KB brotli, about 0.5% of the 10 MB Good download budget. Release sizes, sizes with real assets and time to first frame on the Nokia 5.4 are not measured.
 
 **Decision:**
 - Diligent Engine is the rendering library for web (WebGL2 only) and desktop Linux.
 - We use our fork of it. Its changes are listed in libs/diligent.md.
-- M2 and M3 (constraints.md) are still to be measured on release and on the reference device. If one fails, this ADR is reviewed before the renderer is written.
+- Desktop uses the OpenGL backend first, so that desktop and web share one shader path (ADR-015). Vulkan is added later.
+- M2 and M3 (constraints.md) are measured with release flags on a minimal example (a lit cube on a floor in a window, with a turning camera) on the Nokia 5.4. They are not measured on a released game: a game cannot be released before rendering works. If one fails, this ADR is reviewed before the renderer grows.
 
-**Why:** It builds and draws in the browser, and its size cost is small against the budget in the debug build.
-**Rejected:** own GLES renderer (Q-003): a second backend to write, test and maintain, needed only if Diligent fails M2 or M3.
+**Why:** It builds and draws in the browser, and its size cost is small against the budget in the debug build. A minimal example gives the numbers early.
+**Rejected:** own GLES renderer (Q-003): a second backend to write, test and maintain, needed only if Diligent fails M2 or M3; measuring on a released game (circular: the game needs the renderer).
 **Revisit if:** M2 or M3 fails on release and on the device, or re-applying the fork patches on each update costs more than it saves.
 
 ## ADR-015: Shader source language: HLSL, compiled by DXC
@@ -415,3 +418,20 @@ Superseded by ADR-028: stable ids are 32-bit. JSON cannot carry 64-bit ids exact
 **Why:** Half the size of the CBOR key, and one width for every format. The human accepted the collision risk, which dev builds catch.
 **Rejected:** 64 bits everywhere (JSON readers may lose the value above 2^53); 64 bits in CBOR only (two widths for one concept).
 **Revisit if:** a collision appears in release, or the registry grows past about 10^4 names.
+
+## ADR-029: Entity references in files: NodePath
+
+**Status:** accepted
+**Scope:** global
+**Context:** entt::entity values are valid only in one run of one process. Scene files, prefabs, saves, editor selection and undo must name entities in a way that survives a reload, a prefab instance and a delete and restore. The human wants no string ids but accepts what Godot does: the editor experience of Godot is the reference.
+
+**Decision:**
+- A reference to an entity in a file or in the editor is a NodePath: the names of entities from the scene root, relative (with `..`) or absolute. Sibling names are unique (ecs B11).
+- Runtime code holds entt::entity. A path becomes an entity when the scene loads. Hot code uses no strings.
+- Renaming or moving an entity changes its path. The editor repairs references inside the same scene; references from other assets are reported.
+- editor_state keeps paths, not entity values, for undo of a destroyed and restored entity.
+- Ids that are valid across processes (MMO, server sync) are not decided here (Q-023).
+
+**Why:** One mechanism that people already know from Godot, and no id registry to keep unique across branches and prefab instances.
+**Rejected:** a random 32-bit id per entity in a scene file (paths through nested prefabs need two numbers, more machinery than the human wants now); a global random 52-bit id (two instances of one prefab need derived ids, collisions cannot be checked at creation); a counter in the file (two git branches take the same next number).
+**Revisit if:** repairing references on rename costs more than it saves, or MMO sync needs ids stable across processes.

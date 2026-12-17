@@ -37,12 +37,11 @@ until the wrapper passes the int64 and float checks of serialization B5 and B12
 passes the integer-key checks of serialization B3  
 **Leaning:** TinyCBOR (chosen in chat, verify)
 
-### Q-006: Own runtime asset format and offline converter, or load glTF directly?
+### Q-006: Which own runtime asset format, and how is it loaded?
 **Asked:** 2026-11-12  
-**Blocks:** asset pipeline, loading budget in constraints.md  
-**Options:** own binary format + converter / glTF/glb at runtime (cgltf) / both (glb in dev, own in release)  
-**How to decide:** measure load time and size for one real model on the reference device;
-meshoptimizer is a candidate for compression (verify)  
+**Blocks:** the doc of the module that needs the format (resource_formats), loading budget in constraints.md  
+**Options:** chosen 2026-12-17: an own runtime format made by an offline converter (cooker); glTF is not read at runtime. Open: the format itself and its compression (meshoptimizer is a candidate, verify)  
+**How to decide:** the human decides when the doc of the relevant module is written; measure load time and size of one real model on the reference device  
 **Leaning:** none
 
 ### Q-007: Which audio backend: sdl_mixer or something else?
@@ -80,9 +79,9 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 ### Q-017: Template engine for shader generation
 **Asked:** 2026-12-09  
 **Blocks:** the aspect generator in the draft docs/modules/drafts/render_materials.md  
-**Options:** A. jinja2cpp (C++ port of Jinja2; must give template and aspect line numbers on errors; check maintenance and C++20 build) / B. own generator with named slots, each slot filled exactly once, errors with aspect and line  
-**How to decide:** check jinja2cpp's last commit and whether its errors report template and aspect line numbers; write one template with three aspects per option; compare readability of the output and quality of errors  
-**Leaning:** none
+**Options:** chosen 2026-12-17: jinja2cpp (check maintenance, C++20 build, and that errors give template and aspect line numbers). An own generator with named slots only if jinja2cpp causes problems that are hard to fix  
+**How to decide:** decided in the renderer doc (render_materials is part of it): that doc records the rule and this entry is deleted. Until then, one template with three aspects confirms the choice  
+**Leaning:** jinja2cpp
 
 ### Q-019: Streaming visitor shared by JSON and CBOR
 **Asked:** 2026-12-16  
@@ -111,3 +110,17 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **Options:** A. measure only after an ad event / B. measure at a fixed time after the first level starts / C. other  
 **How to decide:** the human reads the SDK docs of the first portal (ad start, ad end, no ad available); decide the fallback: the boot tier stays in place when no ad shows in a session  
 **Leaning:** none
+
+### Q-023: World snapshot and entity ids across processes
+**Asked:** 2026-12-17  
+**Blocks:** nothing now. Needed for syncing one MMO world between servers of a cluster, not for the editor  
+**Options:** A. a binary World snapshot (entt snapshot or storage copy, with reflection) and ids that are valid across processes, designed together / B. only scene files and NodePaths (ADR-029), no snapshot  
+**How to decide:** when MMO sync is planned: write a spike that copies a world of 10^4 entities between two processes; measure time and bytes; decide how an id is made unique among servers  
+**Leaning:** A, later
+
+### Q-024: Awaiting an entity from another thread
+**Asked:** 2026-12-17  
+**Blocks:** nothing now. Multithreading comes after the first game  
+**Options:** A. an awaiter that resumes on any thread / B. keep `entered(world, entity)` on the loop thread and post results to other threads  
+**How to decide:** write real code of an ecs system that waits for an entity in a world, then decide whether the coroutine must run on a worker  
+**Leaning:** B until the code exists
