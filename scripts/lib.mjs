@@ -69,6 +69,27 @@ export function emitBlock(label, text) {
     out(`\n</${label}>\n\n`);
 }
 
+// Names of the .md files of the given directories (not recursive, _template.md excluded) that this
+// brief does NOT contain. Names and status only, no contents. Call it after all emitFile calls.
+// A file marked NOT in brief exists in the repository; it is only not included.
+export function emitIndex(relDirs) {
+    const rows = ['# Files of these directories. NOT in brief = the file exists in the repository and is not in this brief; it is not missing. Ask for it if you need its content.'];
+    for (const relDir of relDirs) {
+        const absDir = path.join(ROOT, relDir);
+        if (!fs.existsSync(absDir)) {
+            rows.push(`# missing directory ${relDir}`);
+            continue;
+        }
+        for (const name of fs.readdirSync(absDir).sort()) {
+            if (!name.endsWith('.md') || name === '_template.md') continue;
+            const rel = `${relDir}/${name}`;
+            if (!fs.statSync(path.join(ROOT, rel)).isFile()) continue;
+            rows.push(`${seen.has(rel) ? 'in brief     ' : 'NOT in brief '}  ${rel}`);
+        }
+    }
+    emitBlock('index', rows.join('\n'));
+}
+
 export function reportTotal() {
     const tokens = Math.round(totalChars / 4);
     process.stderr.write(`TOTAL ~${tokens} tokens (budget ${budget}; estimate = chars/4)\n`);

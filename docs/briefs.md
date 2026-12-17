@@ -10,7 +10,11 @@ between sessions; the brief rebuilds the context from files.
   that says which files a chat type gets. Change them there. Special lines:
   `@file-sizes` (line counts of all files, no content), a path ending with `/` (all files of
   that directory, recursively), a path with `@` (repeated per name from the command line),
-  a leading `?` (silent if the file is missing).
+  a leading `?` (silent if the file is missing), `@index <dir> ...` (names only: which .md files
+  of these directories the brief does not contain; put it last in the recipe).
+- A brief is a subset of the repository. Absence from a brief is never absence from the
+  repository: a module listed in docs/modules/README.md exists even when its file is not in the
+  brief. The `index` block shows such files as NOT in brief.
 - Order inside a brief: role prompt, stable documents, changing documents, task or diff last.
 - A chat gets files, never the transcript of an older chat. What a chat decided
   reaches the next chat through a committed Delta (whole files, docs/lifecycle.md, section 5),

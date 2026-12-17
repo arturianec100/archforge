@@ -12,3 +12,4 @@ docs/libs/_template.md
 docs/chats/architecture.md
 scripts/
 @file-sizes
+@index docs/modules docs/modules/drafts docs/libs

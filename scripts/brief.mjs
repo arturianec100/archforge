@@ -2,7 +2,7 @@
 // usage: ./scripts/brief.mjs <type> [names...]   (types = files in scripts/recipes/)
 import fs from 'node:fs';
 import path from 'node:path';
-import { __dirname, ROOT, emitFile, emitDir, emitFileSizes, reportTotal } from './lib.mjs';
+import { __dirname, ROOT, emitFile, emitDir, emitFileSizes, emitIndex, reportTotal } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const type = args[0];
@@ -33,6 +33,12 @@ for (let line of recipeContent.split('\n')) {
 
     if (line === '@file-sizes') {
         emitFileSizes();
+        continue;
+    }
+
+    // Must come before the '@' check below: "@index" would otherwise be read as a name placeholder.
+    if (line.startsWith('@index ')) {
+        emitIndex(line.slice('@index'.length).trim().split(/\s+/));
         continue;
     }
 
