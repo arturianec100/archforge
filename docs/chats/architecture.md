@@ -85,7 +85,7 @@ one line per item: "ok" or "missing: <what>".
   An open Q that blocks implementation is listed by ID.
 - Dependencies: every name in the "depends on" column of docs/modules/README.md has a doc,
   and its Consumer summary is enough for this module to call it.
-- Length: the module doc is within 120 lines.
+- Length: the module doc is within length limit described in `docs/README.md`.
 - Names: no `std::` or `arf::` spelling of integer types anywhere in the module doc (rule 15).
 Each "missing" becomes a question (rule 1). When the human answers, write the content.
 
