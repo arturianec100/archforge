@@ -1,6 +1,6 @@
 # Constraints
 
-Hard limit: 120 lines. Limits we do not choose. Choices between options are in
+Hard limit: 150 lines. Limits we do not choose. Choices between options are in
 decisions.md; undecided forks are in open-questions.md.
 Numbers marked (estimate) are not measured yet.
 

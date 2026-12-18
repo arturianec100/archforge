@@ -1,6 +1,6 @@
 # Module: ecs
 
-Max 120 lines (docs/README.md). Contract only.
+Contract only.
 
 ## Requirements (from the human)
 - A World is a set of entities simulated together: one entt registry, one hierarchy, one event bus, one scene index, one queue of deferred operations. It has no clock, no pause, no scheduler and no update phases: a system is a function registered in eventloop on a Clock the caller chooses. (confirmed)

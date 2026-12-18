@@ -1,6 +1,6 @@
 # Module: reflection
 
-Max 120 lines (docs/README.md). Contract only.
+Contract only.
 
 ## Requirements (from the human)
 - Reflection is mandatory; it is not dropped for binary size or build time. (confirmed)

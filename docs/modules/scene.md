@@ -1,6 +1,6 @@
 # Module: scene
 
-Max 120 lines (docs/README.md). Contract only.
+Contract only.
 
 ## Requirements (from the human)
 - Every entity whose transform changes in a fixed step is interpolated, not only physics bodies. (confirmed)

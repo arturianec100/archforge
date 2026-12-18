@@ -1,6 +1,6 @@
 # Module: logging
 
-Contract only. Max 120 lines. Headers and .cpp files are written from this doc.
+Contract only. Headers and .cpp files are written from this doc.
 
 ## Requirements (from the human)
 - Modules do not know where output goes. spdlog is used directly, with no facade: tag v1.17.0, thirdparty/spdlog, header-only, SPDLOG_NO_EXCEPTIONS. (confirmed)

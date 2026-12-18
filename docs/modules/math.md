@@ -1,6 +1,6 @@
 # Module: math
 
-Contract only. Max 120 lines. Headers and .cpp files are written from this doc.
+Contract only. Headers and .cpp files are written from this doc.
 
 ## Requirements (from the human)
 - Behaves like Godot 4.8 in names and results, except where a Behavior rule says otherwise. (confirmed)

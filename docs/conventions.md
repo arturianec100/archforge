@@ -1,6 +1,6 @@
 # Conventions
 
-Hard limit: 130 lines. C++ style for all engine and game code. Read before writing code.
+Hard limit: 150 lines. C++ style for all engine and game code. Read before writing code.
 
 ## Names
 - Namespaces: rule in ADR-006. Internals a header must expose are in `arf::<module>::detail`.
@@ -42,6 +42,14 @@ Hard limit: 130 lines. C++ style for all engine and game code. Read before writi
 - Include order (LLVM): own header, blank line, project, blank line, third party, blank line,
   standard library. Third party headers use `<>`, project headers use `""`.
 - Tests: one file per module, `tests/<module>_test.cpp`, never next to the code. `tests/main.cpp` holds only the doctest entry point.
+
+### Where a symbol lives
+- A symbol (type, function, macro, constant) lives in the header named after the concept it expresses, not after the code that first needed it; someone who knows the name should guess the header.
+- A header may hold many types and functions of one concept: group by concept, never by caller; macros of one family live together.
+- Every `.cpp` has a `.h` of the same name, where its public symbols are declared; a `.cpp` without a `.h` holds only internal code (exception: third-party wrappers, above).
+- Before adding a symbol, ask where a reader would search for its name; put it there, and create that file if it does not exist.
+- A wrapper around an external API is named after the concept it wraps, not after the library.
+- A symbol that a module uses from another module is declared in a header of that other module, which the using module lists as a dependency in docs/modules/README.md.
 
 ## Build defines
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`. The presets set it. It defines `ARF_WEB` or `ARF_DESKTOP`.

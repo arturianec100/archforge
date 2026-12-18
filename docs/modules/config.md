@@ -1,6 +1,6 @@
 # Module: config
 
-Max 120 lines (docs/README.md). Contract only. Implementation details are read from code.
+Contract only. Implementation details are read from code.
 
 ## Requirements (from the human)
 - A module reads its settings as a typed struct with `read<T>()`. String paths are used only at the borders: command line, URL, editor. (confirmed)

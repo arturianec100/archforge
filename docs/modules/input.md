@@ -1,6 +1,6 @@
 # Module: input
 
-Max 150 lines. Contract only. Implementation details are read from code.
+Contract only. Implementation details are read from code.
 Headers and .cpp files are written from this doc by an implementation agent, once the Open items
 that block it are closed. The reflection query used by bind_actions is not written yet (see Open).
 

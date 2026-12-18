@@ -15,21 +15,21 @@ Chat/human-facing files: SOFT limits. Split when the file becomes hard to scan.
 
 | File | Limit | Reader | Content |
 |---|---|---|---|
-| AGENTS.md | 80 lines, hard | agent, always | general code rules, what to read before code, build/test commands, links |
-| docs/lifecycle.md | 150 lines, soft | human, chats | who updates which document and when; roadmap files; Delta format |
-| docs/reports.md | 40 lines, hard | agent, via skills | formats of agent reports |
-| docs/conventions.md | 110 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
-| docs/constraints.md | 120 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
+| AGENTS.md | 150 lines, hard | agent, always | general code rules, what to read before code, build/test commands, links |
+| docs/lifecycle.md | 200 lines, soft | human, chats | who updates which document and when; roadmap files; Delta format |
+| docs/reports.md | 150 lines, hard | agent, via skills | formats of agent reports |
+| docs/conventions.md | 150 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
+| docs/constraints.md | 150 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, dependencies |
-| docs/modules/<name>.md | 120 lines, hard | agent of that module | contract of one module (see template); includes a Consumer summary section |
+| docs/modules/<name>.md | 150 lines, hard | agent of that module | contract of one module (see template); includes a Consumer summary section |
 | docs/modules/drafts/<name>.md | soft | architecture chat, human | pre-contract draft of a module, derived from the global roadmap; deleted by the commit that adds docs/modules/<name>.md (git keeps it) |
 | docs/modules/drafts/_INDEX.md, _template.md | soft | architecture chat | list of drafts; form of a draft |
-| docs/libs/<name>.md | 80 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
+| docs/libs/<name>.md | 150 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |
 | docs/libs/README.md | 1 line per lib, soft | agent, chats | libraries read for every relevant task (the list) |
 | docs/roadmap/_GLOBAL_ROADMAP.md | soft | human, chats | phases of the whole path to Game 1 and their dependencies (no status) |
-| .agents/skills/<name>/SKILL.md | 60 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
+| .agents/skills/<name>/SKILL.md | 150 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
-| docs/decisions.md | 150 lines, soft | agent, human, chats | ADR log, global decisions only: index table + short entries (max 15 lines each) |
+| docs/decisions.md | 200 lines, soft | agent, human, chats | ADR log, global decisions only: index table + short entries (max 15 lines each) |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
