@@ -25,10 +25,12 @@ Row format: docs/templates.md (module list row).
 | vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
 | serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
 | config | typed project and user settings: layers, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
-| scene | render-state rules for transforms: previous and current state, interpolation, teleport; contract not written yet | math, eventloop, common |
+| ecs | entity world: World over entt registry, hierarchy, names, scene membership, deferred structure changes, structural events (ADR-029) | common, logging, reflection, eventloop, entt (lib) |
+| scene | transform state for interpolation between fixed steps, teleport, part setters, world transforms; Node wrapper over World entities | math, eventloop, clock, common, ecs |
 | scene_loader | scene reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
 | input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); action system; pause filter; contract not complete | clock, platform, eventloop, common, reflection, serialization, vfs, logging, SDL3 |
 | browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |
+
