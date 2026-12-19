@@ -33,4 +33,6 @@ Row format: docs/templates.md (module list row).
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
 | input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); action system; pause filter; contract not complete | clock, platform, eventloop, common, reflection, serialization, vfs, logging, SDL3 |
 | browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |
-
+| renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
+| materials | material definitions, instances, parameter values and routing, variant identity (VariantKey), default materials from res://engine/; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
+| shader_gen | offline: aspect HLSL generation, ui_shader templates with generated argument blocks, DXC and SPIRV-Cross, reflection; writes ShaderPackage and MaterialSchema; cooker and editor only | common, logging, serialization, vfs, reflection, renderer, materials, DXC (lib), SPIRV-Cross (lib), jinja2cpp (lib, Q-017) |

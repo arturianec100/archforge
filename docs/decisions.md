@@ -33,6 +33,7 @@ Index (one line per ADR, newest last):
 | ADR-027 | Asset format versions and migration chain (editor only) | accepted | serialization, editor, all |
 | ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
 | ADR-029 | Entity references in files: NodePath | accepted | ecs, scene_loader, savegame, editor_state, all |
+| ADR-030 | Colour pipeline: linear 3D, gamma UI, encode at composition | accepted | renderer, rml_ui, shader_gen |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -435,3 +436,20 @@ Superseded by ADR-028: stable ids are 32-bit. JSON cannot carry 64-bit ids exact
 **Why:** One mechanism that people already know from Godot, and no id registry to keep unique across branches and prefab instances.
 **Rejected:** a random 32-bit id per entity in a scene file (paths through nested prefabs need two numbers, more machinery than the human wants now); a global random 52-bit id (two instances of one prefab need derived ids, collisions cannot be checked at creation); a counter in the file (two git branches take the same next number).
 **Revisit if:** repairing references on rename costs more than it saves, or MMO sync needs ids stable across processes.
+
+## ADR-030: Colour pipeline: linear 3D, gamma UI, encode at composition
+
+**Status:** accepted
+**Scope:** global
+**Context:** Lighting needs linear maths. The browser blends UI in sRGB values, and the RmlUI prototype is checked against the browser, so UI blended in linear space would not match it. Desktop swapchains can be sRGB. The WebGL2 default framebuffer is not sRGB (verify).
+
+**Decision:**
+- The 3D pass writes linear values to a linear HDR target.
+- UI is drawn into a separate gamma-space target in a non-sRGB format. UI textures are sampled without sRGB decoding.
+- One composition pass per frame, owned by renderer, encodes the 3D target to sRGB, blends UI premultiplied in gamma values, and writes the swapchain.
+- An sRGB swapchain receives linear values, so hardware encoding returns the gamma value (within one 8-bit step, verify). A non-sRGB swapchain receives the gamma value directly.
+- No tone mapping in v1.
+
+**Why:** Lit meshes keep their saturated colour, and UI matches the browser preview to within one 8-bit step. One composition point holds the rule.
+**Rejected:** linear UI on an sRGB swapchain (UI edges and alpha differ from the browser); gamma for everything (wrong lighting); tone mapping in v1 (changes lit colours that must stay as authored).
+**Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config.
