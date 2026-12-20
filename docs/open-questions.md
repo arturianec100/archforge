@@ -124,3 +124,11 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **Options:** A. an awaiter that resumes on any thread / B. keep `entered(world, entity)` on the loop thread and post results to other threads  
 **How to decide:** write real code of an ecs system that waits for an entity in a world, then decide whether the coroutine must run on a worker  
 **Leaning:** B until the code exists
+
+### Q-025: How do ECS component writes reach the UI bridge?
+**Asked:** 2026-12-19  
+**Blocks:** the event-driven bindings of ui_rml (not the contract of observables or ecs)  
+**Options:** A. writes only through `set` and `modify`, which call `patch` / B. a proxy that calls `patch` on destruction / C. no change events: the UI samples every frame  
+**How to decide:** the human picks. If A: the rule goes to ecs.md Design rules, and a test checks that a write through `set` sends `on_update` once. If C: event-driven data is limited to sampled bindings  
+**Leaning:** A
+

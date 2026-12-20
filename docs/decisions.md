@@ -34,6 +34,7 @@ Index (one line per ADR, newest last):
 | ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
 | ADR-029 | Entity references in files: NodePath | accepted | ecs, scene_loader, savegame, editor_state, all |
 | ADR-030 | Colour pipeline: linear 3D, gamma UI, encode at composition | accepted | renderer, rml_ui, shader_gen |
+| ADR-031 | Sources of truth: game data stays in ECS, scene and resources | accepted | observables, ui_rml, ecs, all |
 
 Rules:
 - One decision per entry. Max 15 lines per entry. Agents read this file: keep it short.
@@ -54,7 +55,7 @@ Form of an entry and of an index line: docs/templates.md.
 load can finish after the owner is gone.
 
 **Recommendation:**
-- Preferred order: value, std::unique_ptr, handle (common, Handle<Tag>), std::shared_ptr.
+- Preferred order: value, std::unique_ptr, handle (common, handle<Tag>), std::shared_ptr.
   std::weak_ptr is used with shared_ptr.
 - T* and T& mean "does not own".
 - std:: pointer types are written directly, with no aliases.
@@ -93,7 +94,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Context:** Names of all modules must not clash. Some modules keep process-wide state behind free functions (ADR-007).
 
 **Decision:**
-- A type (class, struct, enum, alias) lives in `arf` if a reader (a person or an LLM), knowing its name and the list of modules, can determine or guess its owning module. Otherwise it lives in `arf::<module>`. Examples: `Handle` and `duration` in `arf`; `arf::logging::InitSettings`.
+- A type (class, struct, enum, alias) lives in `arf` if a reader (a person or an LLM), knowing its name and the list of modules, can determine or guess its owning module. Otherwise it lives in `arf::<module>`. Examples: `handle` and `duration` in `arf`; `arf::logging::InitSettings`.
 - A free function follows the same rule. A module may state in its doc that all its free functions live in `arf::<module>` (a module decision, not an ADR change).
 - What a header must expose but other modules must not use lives in `arf::<module>::detail`.
 - Fakes and null implementations live in the namespace of what they replace.
@@ -130,7 +131,7 @@ Superseded by ADR-009: `check` no longer traps in any build.
 **Decision:**
 - No exceptions: no throw, no try/catch. The build uses -fno-exceptions.
 - Outside data failures: `std::optional`, or `expected` (alias in common, verify) when the reason matters. Used up to the border with gameplay code.
-- Bad input the caller cannot know beforehand (stale Handle): return empty. The module doc says so.
+- Bad input the caller cannot know beforehand (stale handle): return empty. The module doc says so.
 - A contract violation: `check` (module logging, header check.h) logs and returns false in every build. It never traps and never crashes. The caller returns a safe value.
 - Release wasm strips message and condition text (ARF_STRIP_MESSAGES). The return value stays the same.
 
@@ -453,3 +454,18 @@ Superseded by ADR-028: stable ids are 32-bit. JSON cannot carry 64-bit ids exact
 **Why:** Lit meshes keep their saturated colour, and UI matches the browser preview to within one 8-bit step. One composition point holds the rule.
 **Rejected:** linear UI on an sRGB swapchain (UI edges and alpha differ from the browser); gamma for everything (wrong lighting); tone mapping in v1 (changes lit colours that must stay as authored).
 **Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config.
+
+## ADR-031: Sources of truth: game data stays in ECS, scene and resources
+
+**Status:** accepted
+**Scope:** global
+**Context:** An observable wrapper can hold game data. Then the same fact lives twice, in the source and in the wrapper, and the two copies must be kept in sync. A missed update shows stale data without any error. The UI reads much data that changes every frame, and a wrapper on each field would cost memory and time in components that the UI never reads.
+
+**Decision:**
+- Game data (simulated or saved) lives in ECS components, scene nodes and resources. observables holds only UI-only state and values derived from those sources.
+- The UI shows game data through bindings (ui_rml) that read the source: sampled every frame, or updated by a change event from the source.
+- No component field is an observable. Attributes (ADR-016) stay on plain fields.
+
+**Why:** One copy of each fact. Wrappers stay where they pay off: derived values with several readers, and UI-only state.
+**Rejected:** observables as the model store (two copies to keep in sync); observable fields inside components (memory for fields no UI reads, and it breaks plain struct serialization of ADR-016); a reflection proxy that wraps all writes (hidden writes, hard to debug).
+**Revisit if:** a game needs many views of saved state that sampling cannot serve in time, or the ECS write path (Q-025) cannot report changes.

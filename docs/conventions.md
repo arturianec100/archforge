@@ -11,12 +11,12 @@ Hard limit: 150 lines. C++ style for all engine and game code. Read before writi
   come from `engine/common/numtypes.h` (ADR-012). Write them unqualified: no `std::`, no `arf::`.
   This holds in code and in every document (module docs, ADRs, chats). Plain `int` where the width does not matter.
   Include `numtypes.h` in any file that uses them.
-- Tag types (`XxxTag`, used as `Handle<XxxTag>`) are declared in the module whose functions take or return `Handle<XxxTag>`.
+- Tag types (`XxxTag`, used as `handle<XxxTag>`) are declared in the module whose functions take or return `handle<XxxTag>`.
 - Global state (ADR-007): no singleton classes (no `instance()`). Process-wide state is hidden in
   the module behind free functions. Anything that can have several instances is a class.
   A fake is installed through a setter of the module; a test restores the default at its end.
 - Class, struct, enum: PascalCase. Enum values: PascalCase.
-- Class templates and their traits: snake_case (`annotated`, `method_list`, `strip_annotations_t`, `fixed_string`). Ordinary classes stay PascalCase.
+- Class templates and their traits: snake_case (`annotated`, `method_list`, `strip_annotations_t`, `fixed_string`, `handle`, `observable`, `computed`, `list_patch`). Ordinary classes stay PascalCase (`ReactionHandle`, `Graph`).
   Exception (ADR-021): math value types keep Godot names (Vector3, Quaternion, Basis). Their float aliases are PascalCase; double aliases add the suffix d (Vector3d).
 - Type alias: the same case as the type it names (`duration`, `hashed_string`, `small_vector`,
   `expected`), unless the module doc names it otherwise.
@@ -109,7 +109,7 @@ No exceptions: no `throw`, no `try`/`catch`. Choose by the source of the failure
    does not matter, `expected<T, E>` if it does. `E` is an enum class of the module (a module may
    have several). Use `expected` only in modules that work with outside data, up to their border
    with gameplay code. Do not spread it further.
-2. Bad input the caller cannot know beforehand (stale Handle, index from data): return empty
+2. Bad input the caller cannot know beforehand (stale handle, index from data): return empty
    (optional, nullptr, false). This is not a violation. The module doc says what is returned.
 3. The caller broke a documented guarantee (null pointer, out of range): `if (!ARF_CHECK(cond,
    "message")) return fallback;`. `check` logs in every build and returns false, so the function

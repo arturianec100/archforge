@@ -10,6 +10,7 @@ Contract only.
 - References to entities in files and in the editor are NodePaths (ADR-029). Runtime code holds entt::entity. (confirmed)
 - Structure changes are deferred to a sync point, except creation and adding a component, which are immediate. A new entity is Detached until attached. A later move to full deferral (emplace too) is possible. (confirmed, option 7A)
 - Events: engine structural events, entt component signals and an open set for games. Two kinds: broadcast and addressed. A Ready event comes children-first, as _ready in Godot. (confirmed)
+- Destroying a World sends `WorldClosing` before anything else of its destruction, so that bindings and other holders can release it. (confirmed 2026-12-19)
 - entt is not hidden: the World gives full registry access; the module adds only operations that keep invariants. Thin per-use wrappers over World (the Node facade) live in module scene, not here. (confirmed 2026-12-19)
 - World snapshot, entity ids across processes and waiting in other threads come later (Q-023, Q-024). (confirmed)
 
@@ -22,10 +23,10 @@ NOT transforms (scene, math), NOT the Node facade (scene), NOT scene and prefab 
 - `Entity` is `entt::entity`. Components of the module: `Name`, `Parent`, `Children` (ordered list), `SceneMember` (scene instance id), `Detached` (empty tag).
 - Immediate: create an entity (Detached, with a Name), add or read ordinary components through the registry.
 - Queued until the sync point: `attach` (to a parent, or as a root of a scene instance, at an index), `reparent`, `destroy`, `move_child`, `set_name`, `queue_remove` of a component.
-- `flush(world)` is the sync point. A helper registers it in a frame stage through eventloop.
+- `flush(world)` is the sync point. A helper registers it through eventloop on `stage::flush` (80) of the clock the caller passes.
 - `world.view<...>()` is `registry().view` with `Detached` excluded. `registry().view` sees everything.
 - Queries: parent, children, scene entities, `find(from, path)`, `path_of(entity)`, `queued_for_destroy`, the hierarchy change journal, the list of registered component types.
-- Structural events: `EnteredWorld`, `Ready`, `ExitingWorld`, `Reparented`, `ChildOrderChanged`. A game declares its own event types.
+- Structural events: `EnteredWorld`, `Ready`, `ExitingWorld`, `WorldClosing`, `Reparented`, `ChildOrderChanged`. A game declares its own event types.
 - Broadcast events: a bus in the World (entt dispatcher and sink) with subscribe by event type. Addressed events: a listener bound to one entity and one event type.
 - `entered(world, entity)`: an awaiter that resumes after Ready of that entity.
 - A helper registers a component type in entt::meta with a component marker.
@@ -35,6 +36,7 @@ NOT transforms (scene, math), NOT the Node facade (scene), NOT scene and prefab 
 - A new entity is Detached (B1) and invisible to `world.view` (B2) until its attach runs in flush (B5). Setup on it is immediate (B3).
 - Structure changes (attach, reparent, destroy, rename, component removal) are applied in flush in call order (B4). A destroyed entity stays alive until flush (B8). An operation on an entity that died before flush is skipped (B9).
 - After flush, Entered comes parents-first, then Ready children-first (B5, B17). `entered(world, e)` resumes after Ready (B20).
+- Destroying a World sends `WorldClosing` first, once (B25). Release any binding or handle that refers to the World there.
 - Names are unique among siblings; a conflict gets a suffix (B11). `find` takes a NodePath and returns empty if absent (B12).
 - Do not subscribe one broadcast listener per entity; use an addressed listener (B18, Design rules).
 - Change `Parent`, `Children`, `Detached` only through World methods (Design rules). Reading them is free.
@@ -74,6 +76,7 @@ wasm has one thread, so the present rule agrees with docs/constraints.md.
 - B22: Two Worlds are independent: no operation on one changes the other.
 - B23: A component type that was not registered works in the World but is not listed among the registered component types.
 - B24: A call with a null or stale entity returns empty or false (ADR-009, rule 2).
+- B25: Destroying a World sends `WorldClosing` once, before any other event of its destruction. Then its entities are destroyed as in B8 (children before parents), each with `ExitingWorld`. A bus listener added during `WorldClosing` is not called for that World's destruction.
 
 ## Design rules
 - All state is in `World`; no global entity data (ADR-007). All types and free functions are in `arf::ecs`.
@@ -88,12 +91,11 @@ wasm has one thread, so the present rule agrees with docs/constraints.md.
 - Check group ECS_HIERARCHY, declared with `arf_check_group` (ADR-022).
 
 ## Test strategy
-doctest, `tests/ecs_test.cpp` (ADR-010). The World is headless, so no fakes are needed. Tests flush by hand and check B1 to B24. Event order (B5, B8, B17) is recorded by test listeners. B10 uses a listener that queues a chain of 100 operations. B20 uses `FakeLoop` (tests/eventloop_fake.h). B22 uses two Worlds. Test components live in `tests/`.
+doctest, `tests/ecs_test.cpp` (ADR-010). The World is headless, so no fakes are needed. Tests flush by hand and check B1 to B25. Event order (B5, B8, B17, B25) is recorded by test listeners. B10 uses a listener that queues a chain of 100 operations. B20 uses `FakeLoop` (tests/eventloop_fake.h). B22 uses two Worlds. Test components live in `tests/`.
 Open check: B21 depends on what entt allows inside a destroy listener.
 
 ## Decisions
-- Global: ADR-006, ADR-007, ADR-009, ADR-022, ADR-024, ADR-029.
+- Global: ADR-006, ADR-007, ADR-009, ADR-022, ADR-024, ADR-029, ADR-031.
 - Module decision: the Node facade is in module scene (scene.md), so ecs has no dependency on it.
-- Open: Q-023 (world snapshot, ids across processes), Q-024 (awaiting in other threads). Neither blocks implementation.
+- Open: Q-023 (world snapshot, ids across processes), Q-024 (awaiting in other threads), Q-025 (how component writes reach the UI bridge, the write API of ecs). None blocks the contract of this module.
 - Before implementation: docs/libs/entt.md is enough for the registry, views and signals.
-

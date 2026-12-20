@@ -11,6 +11,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 - The API follows the browser event loop model; JS promises are not copied: confirmed.
 - post, post_delayed, post_repeated, post_frame: callable and cancellable from any thread: confirmed.
 - Frame stages run once per rendered frame; stages share one number space and the game sets the order: confirmed.
+- Engine frame stages have fixed numbers: input 32, update 64, physics 64, flush 80, effects 88, render 96 (confirmed 2026-12-19).
 - Each timer, frame stage, fixed schedule and awaiter is bound to a `Clock&` (clock module). The default is the simulation clock. Frame stages on a stopped clock run with `dt = 0`: confirmed.
 - Awaiters that wait on time or on a frame take the `Clock&`: `delay(Clock&, ...)` and `next_frame(Clock&)`. The awaiter stores the clock and is registered on it: confirmed.
 - One fixed step length for the engine, default 1/60 s from project config, changeable at runtime: confirmed.
@@ -35,7 +36,7 @@ It is NOT window or input (platform, input), NOT the clocks themselves (clock), 
 Headers are not written yet (interface-first, later topic).
 - Free functions in `arf::eventloop`. Callbacks are `move_only_function<void()>` (common); frame stage callbacks take `duration dt`.
 - Every function that takes a clock has an overload without it, which uses `simulation_clock()`.
-- `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`: `input` 32, `update` 64, `physics` 64, `render` 96. A game adds its own.
+- `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`. Engine stages: `input` 32, `update` 64, `physics` 64, `flush` 80 (structural changes of ecs and other owners), `effects` 88 (observables flush, then ui_rml sampled bindings), `render` 96. A game adds its own stages, with numbers of its choice.
 - `on_frame(Clock&, stage_t, fn)`: `fn(dt)` runs once per rendered frame, with `dt` equal to the clock's `dt()` of that frame. Returns `Handle<TimerTag>`.
 - `on_fixed(Clock&, fn)`: `fn()` runs once per fixed step of that clock. Returns `Handle<TimerTag>`.
 - `on_turn_begin(fn)`: `fn()` runs at the start of every turn, before any clock advances. Returns `Handle<TimerTag>`.
@@ -52,6 +53,7 @@ Headers are not written yet (interface-first, later topic).
 ## Consumer summary
 For agents of other modules that schedule work or await in this loop.
 - Register per-frame code with `on_frame(clock, stage, fn)` and per-step code with `on_fixed(clock, fn)`; both return a handle (Public API).
+- Engine stages: `flush` (80) for structure changes that must land before the rest of the frame, `effects` (88) for work that reads this frame's structure and must finish before render (Public API).
 - Register code that must run at the start of every turn with `on_turn_begin(fn)` (B31).
 - Use `simulation_clock()` for gameplay, `presentation_clock()` for UI. A stopped simulation clock runs its frame stages with `dt = 0` (B26).
 - Awaiters `delay(clock, ...)` and `next_frame(clock)` take the clock they wait on; destroying that clock destroys the Tasks waiting on it (B28).
@@ -116,7 +118,7 @@ None.
 
 ## Test strategy
 Tests use doctest (ADR-010), in tests/eventloop_test.cpp, with `FakeLoop` and its `FakeIo`. The test calls `turn(real_dt)` with explicit dt values; it never calls `run()` and never reads a clock.
-Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); B31 (`on_turn_begin` callbacks run before the clocks advance, in order); `run_io` work completes in the turn that `FakeIo` runs it; B21 on desktop build only.
+Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); B31 (`on_turn_begin` callbacks run before the clocks advance, in order); `run_io` work completes in the turn that `FakeIo` runs it; B14 with the engine stage numbers (flush before effects before render); B21 on desktop build only.
 Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 
 ## Decisions
