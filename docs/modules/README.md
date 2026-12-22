@@ -37,4 +37,5 @@ Row format: docs/templates.md (module list row).
 | renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
 | materials | material definitions, instances, parameter values and routing, variant identity (VariantKey), default materials from res://engine/; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
 | shader_gen | offline: aspect HLSL generation, ui_shader templates with generated argument blocks, DXC and SPIRV-Cross, reflection; writes ShaderPackage and MaterialSchema; cooker and editor only | common, logging, serialization, vfs, reflection, renderer, materials, DXC (lib), SPIRV-Cross (lib), jinja2cpp (lib, Q-017) |
+| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders (ADR-031; ADR-032 pending); partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, config, jsbridge, rmlui (lib) |
 
