@@ -20,7 +20,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Purpose
 Device, surfaces, views, GPU resources, shader package loading, frame submission, instance and argument data transport, colour composition and frame statistics.
-It is NOT materials (module materials), NOT shader compilation (shader_gen), NOT world extraction (render_extract), NOT UI layout or paint (rml_ui), NOT OS windows and events (platform), NOT debug shapes (gizmo submits through this API), NOT the profiler UI (profiler).
+It is NOT materials (module materials), NOT shader compilation (shader_gen), NOT world extraction (render_extract), NOT UI layout or paint (gui), NOT OS windows and events (platform), NOT debug shapes (gizmo submits through this API), NOT the profiler UI (profiler).
 
 ## Public API
 - `Renderer`: owns one device and one backend strategy. Created from a config struct that names a `BackendKind`. Creation returns `expected<Renderer, RenderError>`.
@@ -39,7 +39,7 @@ It is NOT materials (module materials), NOT shader compilation (shader_gen), NOT
 - `RenderError` (enum class): `NoBackendCompiledIn`, `DeviceCreationFailed`, `ShaderPackageMismatch`.
 
 ## Consumer summary
-For agents of modules that build draw data or call the renderer: render_extract, shader_gen, materials, rml_ui, gizmo, editor_viewport.
+For agents of modules that build draw data or call the renderer: render_extract, shader_gen, materials, gui, gizmo, editor_viewport.
 - Create one Renderer from config. Check `Capabilities` before using an optional feature or writing instance data (B3, B27).
 - Build a `FrameSnapshot` on any thread; it holds handles and plain data only (B4). Submit it on the loop thread (B22).
 - Instance data is given as bytes with a layout. The renderer picks the transport, and the caller does not depend on it (B27).

@@ -65,7 +65,7 @@ Offline tool, one thread per run. Not used in the game build and never called fr
 - B15: The editor writes the linter file and never reads it back (default).
 - B16: `ui_shader` takes its sources, its template and its ArgStruct only. It reads no aspect and no material template (default).
 - B17: The argument block is generated from the ArgStruct fields, in declaration order, with std140 layout. A template that declares a block named `ui_args` is `ArgsNameReserved` (default).
-- B18: Fields with a source attribute are filled by the engine and are never stored in argument assets. Accepted sources: `Clock` (float seconds from clock) and `ElementSize` (float2 pixels from rml_ui). Any other source is `ArgsFieldUnsupported` (default).
+- B18: Fields with a source attribute are filled by the engine and are never stored in argument assets. Accepted sources: `Clock` (float seconds from clock) and `ElementSize` (float2 pixels from gui). Any other source is `ArgsFieldUnsupported` (default).
 - B19: Fields that are nested structs, arrays, or of a type not listed in Public API are `ArgsFieldUnsupported` (default).
 - B20: A block larger than the limit in `CompileSettings` is `ArgsTooLarge`. The limit is 256 bytes by default (config `render.arg_block_max_bytes`) (default).
 - B21: Texture fields do not enter the block. Each one becomes a texture and a sampler declared outside it, bound per draw (renderer Q2 seam). More than four texture fields are `ArgsFieldUnsupported` (default).
@@ -118,5 +118,5 @@ One desktop integration test runs the real DXC. It is tagged, excluded from the 
 ## Decisions
 - Global ADRs followed: ADR-015, ADR-025, ADR-026, ADR-027, ADR-030.
 - Open: Q-017 (template engine; jinja2cpp is the leaning, not decided).
-- Not decided: the owner module of the argument asset (values edited in the inspector, read at run time). Needed before the rml_ui contract is finished.
+- Not decided: the owner module of the argument asset (values edited in the inspector, read at run time). Needed before the gui contract is finished.
 - Module decisions (2026-12-19): the `ui_shader` is a template with a generated argument block; shader instance access is generated per target (renderer Q1). No ADR.

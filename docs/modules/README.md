@@ -4,7 +4,7 @@ Hard limit: 1 line per module. Module list: one line each, no prose.
 Details of a module live in docs/modules/<name>.md; this file only lists them.
 
 Row format: docs/templates.md (module list row).
-- depends on: the only place of dependencies; module docs do not list them. Module names and lib names (docs/libs/<name>.md, the doc may not exist yet) separated by commas, or "none". Scripts read this column; "used by" is computed
+- depends on: the only place of dependencies; module docs do not repeat them. Module names and lib names (docs/libs/<name>.md, the doc may not exist yet) separated by commas, or "none". Scripts read this column; "used by" is computed
 - keep the list sorted by dependency level: modules with no dependencies first.
   Exception: common and clock form a cycle (common's asset_id.cpp uses clock; clock uses common). Both are listed as one level.
 - a module is added here in the same Delta as its first docs/modules/<name>.md,
@@ -32,10 +32,9 @@ Row format: docs/templates.md (module list row).
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
-| input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); action system; pause filter; contract not complete | clock, platform, eventloop, common, reflection, serialization, vfs, logging, SDL3 |
+| input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); action system; pause filter; UI capture for gui; contract not complete | clock, platform, eventloop, common, reflection, serialization, vfs, logging, SDL3 |
 | browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |
-| renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
+| renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, UI pass for gui, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
 | materials | material definitions, instances, parameter values and routing, variant identity (VariantKey), default materials from res://engine/; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
 | shader_gen | offline: aspect HLSL generation, ui_shader templates with generated argument blocks, DXC and SPIRV-Cross, reflection; writes ShaderPackage and MaterialSchema; cooker and editor only | common, logging, serialization, vfs, reflection, renderer, materials, DXC (lib), SPIRV-Cross (lib), jinja2cpp (lib, Q-017) |
-| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders (ADR-031; ADR-032 pending); partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, config, jsbridge, rmlui (lib) |
-
+| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs (ADR-031; ADR-032 not used); partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, config, serialization, jsbridge, rmlui (lib) |

@@ -11,6 +11,7 @@ Each library in the first table has docs/libs/<name>.md. Libraries in the second
 | reflect | reflection, input (bind_actions) | field visits over aggregates; contract of reflection.md not written yet |
 | diligent | renderer (planned) | rendering on web and desktop, ADR-014, fork rules |
 | fixed_string | common, input, reflection | string literal as a template parameter; copied, namespace fixstr, subset in libs/fixed_string.md |
+| rmlui | gui | RmlUI 6.3 layout and paint; adapter rules, no `.rml`, no backends of its own |
 
 ## Approved by the human
 
@@ -27,5 +28,4 @@ Rules for these libraries are in AGENTS.md. Each one is used only as those rules
 | entt | approved by human |
 | expected (tl::expected) | approved by human |
 | jolt physics | approved by human |
-| rml ui | approved by human |
 | bvh | approved by human |

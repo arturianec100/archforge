@@ -18,10 +18,12 @@ unless the task is a docs task.
 | constraints.md | human | when a real limit changes (a measurement, a platform change). Not for preferences. |
 | vision.md | human | rarely; goals changed |
 | open-questions.md | anyone adds, human closes | add when a fork is found; close by writing a global ADR or a module doc rule |
-| decisions.md | architecture chat drafts, human accepts | when a global Q is decided; module decisions never go here |
+| decisions.md | architecture chat drafts, human accepts | when a global Q is decided: the rule text (section 2); module decisions never go here |
+| decisions-why.md | architecture chat, with decisions.md | in the same commit as the ADR: the reasons only, never the rule text |
 | modules/README.md | architecture chat | a module is added or renamed |
 | modules/<name>.md | architecture chat drafts, human confirms | when the contract changes; completeness check before implementation (section 2) |
 | modules/drafts/<name>.md, _INDEX.md | agent drafts from the roadmap; human comments; architecture chat reads | before the contract exists; the draft is git rm'd when the contract is written (section 2) |
+| code_sketches/<name>.md | architecture chat or code chat, from a design discussion; human confirms | when a module or topic needs illustrative code; in the same commit as the module doc line that links it (section 2) |
 | engine/<module>/*.h, *.cpp | implementation agent or code chat (docs/chats/code.md), human reviews | after the module doc passes the completeness check |
 | tests/ | test agent, separate session | after the module is implemented |
 | spikes/<name>/ | coding agent from a spike prompt | throwaway; never imported into engine/ |
@@ -42,7 +44,8 @@ caused the change go together.
      chat with comments. The chat asks for the missing facts and the open forks first; see
      docs/chats/architecture.md. Gaps come back as questions.
   2. The human answers; the architecture chat returns a Delta with the module doc, ADRs and Qs.
-     The human saves it. Repeat until the check passes (docs/chats/architecture.md, completeness check).
+     The human saves it. Repeat until the check passes (docs/chats/architecture.md, completeness
+     check; the module doc is within its line limit of 200).
   3. The commit that adds docs/modules/<name>.md also removes the draft: `git rm` of
      docs/modules/drafts/<name>.md, and the human deletes its row in drafts/_INDEX.md.
   4. The human starts an implementation session with the module pack (docs/README.md, "Context
@@ -53,15 +56,22 @@ caused the change go together.
   5. The human starts a fresh session for tests. Tests are written from the module doc and
      the headers only.
   6. The human runs the build and the tests.
+- **Reference code needed** (a design needs code that shows an idea, but the code is not compiled
+  and is not a contract):
+  1. The architecture chat or code chat writes docs/code_sketches/<name>.md (or <topic>.md). The
+     file header says what the file is; that text lives in the sketch file, not here.
+  2. The module doc links to it: one line in its Public API section.
+  3. Same commit. The sketch is never written under engine/, and no script checks it.
 - **Work accepted** (after implementation, tests and optional revision):
   1. Commit code and tests together. The message starts with the module name.
   2. If the report's "Problems" or "Questions" are not empty, each one becomes a Q-NNN
      (needs a decision) or is fixed at once. Do not leave them only in the chat.
 - **Fork found** (agent report, review, or chat): add Q-NNN. Do not decide it in the code.
 - **Q decided**:
-  - Global decision: write ADR-NNN in decisions.md, delete the Q entry. Then update every module doc
-    and lib doc that the ADR changes, in the same commit. If the ADR changes a limit, update
-    constraints.md. If it changes a contract, see section 3.
+  - Global decision: write ADR-NNN: the rule text in decisions.md, the reasons in decisions-why.md;
+    delete the Q entry. Then update every module doc and lib doc that the ADR changes, in the same
+    commit. If the ADR changes a limit, update constraints.md. If it changes a contract, see
+    section 3.
   - Module decision: write the rule into the module doc (Behavior rules or Design rules), delete
     the Q entry, in the same commit. No ADR is written. The human confirms the module doc.
 - **Spike** (one open question about a library or technique):
@@ -177,6 +187,8 @@ never from the transcript of the previous chat.
 - Every agent "Questions" and "Problems" line must end in a file (a Q-NNN) or in a fix. A question that lives only in a chat transcript is lost.
 - Review of docs at the end of each phase (10 minutes): line limits, links, IDs
   that point to deleted entries, "Pinned" versus the real submodule commit.
+  Size check: decisions.md up to 200 lines, decisions-why.md up to 250, module docs up to 200.
+  A file over its limit is split (docs/README.md, "Files").
   Also run `git grep -n "(default)" docs` and read docs/defaults.md: these are the choices the
   chats made without asking. Fix what you dislike; a class you never want to be asked about
   goes to "Do not ask" in docs/defaults.md.

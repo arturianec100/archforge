@@ -27,7 +27,7 @@ It is NOT shader generation or compilation (shader_gen), NOT GPU objects and pip
 - `MaterialError` (enum class): `NotLoaded`, `VariantMissing`, `SchemaVersion`, `UnknownParam`, `InstanceLayoutTooLarge`, `InstanceTextureUnsupported`.
 
 ## Consumer summary
-For agents of modules that create material instances or build draw items: render_extract, rml_ui, gizmo, editor_viewport.
+For agents of modules that create material instances or build draw items: render_extract, gui, gizmo, editor_viewport.
 - Load a material instance with `load_material`; it draws nothing until its definition, schema and variant are loaded (B4).
 - Set parameters with `set_param` by name. An unknown name returns empty; a wrong type is a violation and changes nothing (B5).
 - Parameter values are clamped to their range, with a logged check (B6).

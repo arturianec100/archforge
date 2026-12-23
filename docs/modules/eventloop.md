@@ -36,7 +36,7 @@ It is NOT window or input (platform, input), NOT the clocks themselves (clock), 
 Headers are not written yet (interface-first, later topic).
 - Free functions in `arf::eventloop`. Callbacks are `move_only_function<void()>` (common); frame stage callbacks take `duration dt`.
 - Every function that takes a clock has an overload without it, which uses `simulation_clock()`.
-- `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`. Engine stages: `input` 32, `update` 64, `physics` 64, `flush` 80 (structural changes of ecs and other owners), `effects` 88 (observables flush, then ui_rml sampled bindings), `render` 96. A game adds its own stages, with numbers of its choice.
+- `stage_t` is an alias of `uint8_t` in `arf::eventloop::stage`. Engine stages: `input` 32, `update` 64, `physics` 64, `flush` 80 (structural changes of ecs and other owners), `effects` 88 (observables flush, then gui sampled bindings), `render` 96. A game adds its own stages, with numbers of its choice.
 - `on_frame(Clock&, stage_t, fn)`: `fn(dt)` runs once per rendered frame, with `dt` equal to the clock's `dt()` of that frame. Returns `Handle<TimerTag>`.
 - `on_fixed(Clock&, fn)`: `fn()` runs once per fixed step of that clock. Returns `Handle<TimerTag>`.
 - `on_turn_begin(fn)`: `fn()` runs at the start of every turn, before any clock advances. Returns `Handle<TimerTag>`.

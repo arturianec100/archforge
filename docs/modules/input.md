@@ -17,7 +17,7 @@ Headers and .cpp files are written from this doc by an implementation agent.
 ## Purpose
 Keyboard, mouse, gamepad and touch events read from SDL3; the action system (names, bindings, reads per frame);
 the GUI event stream; the pause filter; the player's pause request; the cursor-mode calls.
-It is NOT the window (platform), NOT the loop (eventloop), NOT GUI widgets (ui_rml), NOT the pause mask
+It is NOT the window (platform), NOT the loop (eventloop), NOT GUI widgets (gui), NOT the pause mask
 (clock), NOT file encoding (serialization), NOT field reflection (reflection), NOT gestures.
 
 ## Public API
