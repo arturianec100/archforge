@@ -149,9 +149,10 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - editor_state keeps paths, not entity values, for undo of a destroyed and restored entity. Ids valid across processes are not decided here (Q-023).
 
 ## ADR-030: Colour pipeline: linear 3D, gamma UI, encode at composition
-- The 3D pass writes linear values to a linear HDR target. UI is drawn into a separate gamma-space target in a non-sRGB format and sampled without sRGB decoding.
-- One composition pass per frame, owned by renderer, encodes the 3D target to sRGB, blends UI premultiplied in gamma values, and writes the swapchain. No tone mapping in v1.
-- An sRGB swapchain receives linear values, so hardware encoding returns the gamma value (within one 8-bit step, verify). A non-sRGB swapchain receives the gamma value directly.
+- The 3D pass writes linear values to a linear HDR target.
+- One composition pass per frame, owned by renderer, reads the 3D target and writes sRGB-encoded values to the output target. The encoding is done in the shader; hardware sRGB encoding is not used on any output target. No tone mapping in v1.
+- The output target is non-sRGB. UI is drawn onto it after the composition pass, and UI layers are non-sRGB targets. UI colours and layer contents are premultiplied gamma values; no sRGB decode or encode happens on UI paths.
+- UI textures are sampled without sRGB decoding. 3D textures marked sRGB are decoded when sampled.
 
 ## ADR-031: Sources of truth: game data stays in ECS, scene and resources
 - Game data (simulated or saved) lives in ECS components, scene nodes and resources. observables holds only UI-only state and values derived from those sources.

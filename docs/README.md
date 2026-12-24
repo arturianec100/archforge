@@ -22,7 +22,7 @@ Token cost of one line of markdown: about 30 (see "Context for agents").
 | docs/conventions.md | 150 lines, hard | agent, via AGENTS.md | C++ style, file layout (.h/.cpp), naming, error handling |
 | docs/constraints.md | 150 lines, hard | agent as needed, chats | limits we do not choose: budgets, platforms, compilers, bans |
 | docs/modules/README.md | 1 line per module, hard | agent, chats | module list: name, purpose, dependencies |
-| docs/modules/<name>.md | 200 lines, hard | agent of that module | contract of one module (see template); includes a Consumer summary section |
+| docs/modules/<name>.md | 200 lines, hard; renderer.md 400 (exception, 2026-12-24) | agent of that module | contract of one module (see template); includes a Consumer summary section |
 | docs/modules/drafts/<name>.md | soft | architecture chat, human | pre-contract draft of a module, derived from the global roadmap; deleted by the commit that adds docs/modules/<name>.md (git keeps it) |
 | docs/modules/drafts/_INDEX.md, _template.md | soft | architecture chat | list of drafts; form of a draft |
 | docs/libs/<name>.md | 150 lines, hard | agent that uses it | how we use one third-party library; only if several modules use it directly, otherwise it is described in the module doc |

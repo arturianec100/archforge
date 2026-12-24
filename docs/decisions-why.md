@@ -199,11 +199,14 @@ Superseded ADRs keep one line: the reason of the supersede.
 
 ## ADR-030: Colour pipeline: linear 3D, gamma UI, encode at composition
 **Status:** accepted
+**Amended:** 2026-12-24 (UI draws onto the output after composition, with no separate gamma target; the output target is non-sRGB; the encode happens in the composition shader)
 **Scope:** global
 **Context:** Lighting needs linear maths. The browser blends UI in sRGB values, and the RmlUI prototype is checked against the browser, so UI blended in linear space would not match it. Desktop swapchains can be sRGB. The WebGL2 default framebuffer is not sRGB (verify).
-**Why:** Lit meshes keep their saturated colour, and UI matches the browser preview to within one 8-bit step. One composition point holds the rule.
+**Why:** Lit meshes keep their saturated colour, and UI matches the browser preview. One composition point holds the rule.
+**Amendment reason:** The UI pass is the last pass and needs no blend with the 3D image. A separate gamma target and a blend at composition cost one output-sized target and a copy each frame. Layers are non-sRGB gamma targets anyway, so the output and layer formats match. Encoding in the shader removes the branch for an sRGB swapchain, whose hardware behaviour is still verify.
 **Rejected:** linear UI on an sRGB swapchain (UI edges and alpha differ from the browser); gamma for everything (wrong lighting); tone mapping in v1 (changes lit colours that must stay as authored).
-**Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config.
+**Rejected in amendment:** keeping the separate gamma target (one more output-sized target and a blit, against the memory goal of the UI pass); hardware sRGB encoding on the output (needs an sRGB swapchain, and the web canvas format is verify).
+**Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config; UI needs to blend in linear space for a visual requirement.
 
 ## ADR-031: Sources of truth: game data stays in ECS, scene and resources
 **Status:** accepted

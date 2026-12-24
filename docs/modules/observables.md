@@ -13,11 +13,12 @@ Contract only. Headers and .cpp files are written from this doc by an implementa
 - Copies of an observable or computed share one node. The node is freed when its last copy is destroyed: confirmed (2026-12-23; UI bindings capture copies).
 - Nested tracking regions: a read is recorded only in the innermost region (a reaction body or a computed being evaluated): confirmed (design report, approved 2026-12-22).
 - A React-like render tracks every read. That choice belongs to gui; the mechanism is a reaction here: confirmed.
-- No dependency on eventloop, ecs, RmlUI or rendering. The flush is a plain function that the engine calls: confirmed.
+- No dependency on eventloop, ecs, RmlUI or rendering. A flush is a plain function that its owner calls: confirmed.
+- Each gui Context has its own graph (2026-12-24): confirmed.
 
 ## Purpose
 Headless reactive state for the UI: observable values, computed values, reactions and collection patches, with their lifetime rules.
-It is NOT game data (ECS, scene and resources hold it, ADR-031), NOT UI elements or property bindings (gui), NOT the bridge from ECS changes (gui, Q-025).
+It is NOT game data (ECS, scene and resources hold it, ADR-031), NOT UI elements or property bindings (gui), NOT the bridge from ECS changes (gui, Q-025 option C: sampled bindings).
 
 ## Public API
 - `observable<T>`: holds a value. Reads: `value()`, implicit conversion to `const T&`, explicit conversion to bool, `operator->` for class types. Writes: `operator=` and `set`. A copy is another handle to the same node. Moving leaves the source empty (B18).
@@ -25,8 +26,7 @@ It is NOT game data (ECS, scene and resources hold it, ADR-031), NOT UI elements
 - `observable_vector<T>` and `observable_map<K, V>`: insert, erase, move (vector only), replace. Each write emits one `list_patch<T>` or `map_patch<K, V>`. A read of any element, of the size or an iteration is a dependency on the whole collection.
 - `Reaction`: a function that runs once at creation, then in flush after its dependencies change. Owned by a `ReactionHandle`; destroying the handle removes the reaction.
 - `on_patch`: a subscription that receives each patch of a collection once, in write order, instead of rerunning.
-- `flush()`: runs the queue for one frame. The engine registers it on the presentation clock at stage::effects (eventloop).
-- `Graph`: owns nodes, the queue and the tracking state. Free functions use a default graph. Each gui Context has its own graph; tests create their own.
+- `Graph`: owns nodes, the queue and the tracking state. `Graph::flush()` runs the queue of that graph for one frame. The free function `flush()` is the flush of the default graph. Each graph's flush is registered by its owner on stage effects (eventloop): the engine for the default graph, each gui Context for its own graph.
 
 ## Consumer summary
 - Keep UI-only state and derived values in `observable<T>` and `computed<T>`. Saved game data stays in its source (ADR-031).
@@ -82,16 +82,17 @@ Loop thread only: creating, copying, moving and destroying nodes, writing, react
 - Check group OBSERVABLES, declared with `arf_check_group` (ADR-022).
 
 ## Test strategy
-doctest (ADR-010), in tests/observables_test.cpp. No fakes: a graph is plain data. Tests create their own graph and call flush by hand.
+doctest (ADR-010), in tests/observables_test.cpp. No fakes: a graph is plain data. Tests create their own graph and call its flush by hand.
 - Cover B1 to B17 and B19 directly. Count computations for B8 (diamond). A chain of 150 reactions that write each other covers B9 and B10: 100 rounds, a check report, and an empty queue afterwards.
 - Copies (B18): a write through one copy is seen through another; the node is freed when the last copy goes (a counter in a closure destructor of a computed); a moved-from observable is empty and ignores writes.
 - Destruction in both orders under ASan (B12, B13, B20). Destruction during a flush waits for the flush end (B13).
 - B11 and B21: the value is kept and `check` reports.
 - Nested regions (B6, B22): a read inside a computed, read from a reaction, registers the computed only.
+- Two graphs flush independently: a reaction in one does not run in the flush of the other.
 - A small reflected struct covers the vector and map element types.
 - Open: entt container support for flat maps (verify before the B15 test).
 
 ## Decisions
 - Global: ADR-031, ADR-007 (Graph is a class; the default graph is free functions), ADR-009, ADR-013, ADR-022, ADR-024.
 - ADR-003 departure: shared node ownership, reason in Design rules.
-- Open, not blocking this contract: Q-025 (how ECS changes reach the UI bridge).
+- Q-025 option C (sampled bindings from gui; no change events from ecs) is the chosen bridge. Its whitelist is in gui (gui open item 2).

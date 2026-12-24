@@ -35,6 +35,7 @@ This file says how to write code under those rules, with examples. It does not r
 - Before adding a symbol, ask where a reader would search for its name; put it there, and create that file if it does not exist.
 - A wrapper around an external API is named after the concept it wraps, not after the library.
 - A symbol that a module uses from another module is declared in a header of that other module, which the using module lists as a dependency in docs/modules/README.md.
+- Different APIs of one module go to different headers, even when callers use them together.
 
 ## Build defines
 - CMake option `ARF_PLATFORM` takes `web` or `desktop`; the presets set it; it defines `ARF_WEB` or `ARF_DESKTOP`.

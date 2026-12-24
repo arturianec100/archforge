@@ -22,7 +22,7 @@ Row format: docs/templates.md (module list row).
 | math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
 | reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-028) | common, reflect (lib), entt (lib) |
-| observables | headless reactive UI state: observable, computed, reaction, collection patches, flush (ADR-031) | common, logging, reflection, eventloop |
+| observables | headless reactive UI state: observable, computed, reaction, collection patches, flush per graph (ADR-031) | common, logging, reflection, eventloop |
 | vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
 | serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
 | config | typed project and user settings: layers, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
@@ -37,4 +37,4 @@ Row format: docs/templates.md (module list row).
 | renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, UI pass for gui, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
 | materials | material definitions, instances, parameter values and routing, variant identity (VariantKey), default materials from res://engine/; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
 | shader_gen | offline: aspect HLSL generation, ui_shader templates with generated argument blocks, DXC and SPIRV-Cross, reflection; writes ShaderPackage and MaterialSchema; cooker and editor only | common, logging, serialization, vfs, reflection, renderer, materials, DXC (lib), SPIRV-Cross (lib), jinja2cpp (lib, Q-017) |
-| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs (ADR-031; ADR-032 not used); partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, config, serialization, jsbridge, rmlui (lib) |
+| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs; partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, serialization, ecs, jsbridge, rmlui (lib) |
