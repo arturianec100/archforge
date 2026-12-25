@@ -19,7 +19,7 @@ Index (one line per ADR, newest last):
 | ADR-012 | Fixed-width integer types in arf | accepted | common, all |
 | ADR-013 | Input through SDL3 on all platforms | accepted | input, platform, eventloop |
 | ADR-014 | Diligent Engine for rendering on web and desktop | accepted | renderer (planned) |
-| ADR-015 | Shader source language: HLSL, compiled by DXC | accepted | renderer (planned) |
+| ADR-015 | Shader source language: HLSL, compiled by DXC | accepted | shader_gen, renderer |
 | ADR-016 | Annotated fields: attributes beside the field | accepted | reflection, all |
 | ADR-017 | Reflection stack | superseded by ADR-024 | reflection, all |
 | ADR-018 | Accessors: plain overloads | accepted | all |
@@ -34,8 +34,11 @@ Index (one line per ADR, newest last):
 | ADR-027 | Asset format versions and migration chain (editor only) | accepted | serialization, editor, all |
 | ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
 | ADR-029 | Entity references in files: NodePath | accepted | ecs, scene_loader, savegame, editor_state, all |
-| ADR-030 | Colour pipeline: linear 3D, gamma UI, encode at composition | accepted | renderer, gui, shader_gen |
+| ADR-030 | Colour pipeline: linear HDR 3D, tone mapping, gamma UI | accepted | renderer, gui, shader_gen |
 | ADR-031 | Sources of truth: game data stays in ECS, scene and resources | accepted | observables, gui, ecs, all |
+| ADR-032 | File formats belong to the module that reads them | accepted | all |
+| ADR-033 | Render settings are strategic or numeric | accepted | renderer, render_extract, config, materials, shader_gen |
+| ADR-034 | Light units and exposure | accepted | render_extract, renderer, shader_gen |
 
 Rules:
 - One decision per entry. Rule text only: what the code must do or must never do. Max 10 lines per entry.
@@ -85,13 +88,14 @@ Recommendation only: a module may depart from it, with a reason in its module do
 
 ## ADR-014: Diligent Engine for rendering on web and desktop
 - Diligent Engine is the rendering library for web (WebGL2 only) and desktop Linux. We use our fork; its changes are listed in libs/diligent.md.
-- Desktop uses the OpenGL backend first, so that desktop and web share one shader path (ADR-015). Vulkan is added later.
+- Desktop uses the OpenGL backend first. Desktop and web share the HLSL source (ADR-015). Vulkan is added later.
 - M2 and M3 (constraints.md) are measured with release flags on a minimal example (a lit cube on a floor in a window, with a turning camera) on the Nokia 5.4. If one fails, this ADR is reviewed before the renderer grows.
 
 ## ADR-015: Shader source language: HLSL, compiled by DXC
-- HLSL is the only shader source that we write. DXC compiles all targets, emits SPIR-V for Vulkan and GLES, and expands macros before compiling.
-- For web, SPIRV-Cross translates the SPIR-V to GLSL ES 300, offline at build time. HLSL2GLSLConverterLib is not used on any path.
-- The browser receives only compiled variants. No compiler and no SPIR-V tools ship in the web build. WebGL2 is the only web target. WGSL is not in scope.
+- HLSL is the only shader source. DXC compiles it to SPIR-V and expands macros before compiling. SPIRV-Cross translates SPIR-V to GLSL 330 core (desktop OpenGL) and to GLSL ES 300 (web).
+- Shader compilers and translators run only in the editor and the cooker. No game build, web or desktop, contains them.
+- A shader package holds one payload per target of its build. The loader picks the payload for the device's target. The browser receives only compiled payloads.
+- WGSL is outside v1. A WGSL payload needs a new decision.
 
 ## ADR-016: Annotated fields: attributes beside the field
 - A reflectable field carries its attributes as NTTP of `annotated<T, Attrs...>`. `annotated` holds only the value: `sizeof(annotated<T, ...>) == sizeof(T)`, checked by static_assert in its header.
@@ -148,13 +152,32 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Runtime code holds entt::entity. A path becomes an entity when the scene loads. Hot code uses no strings. Renaming or moving an entity changes its path; the editor repairs references inside the same scene and reports references from other assets.
 - editor_state keeps paths, not entity values, for undo of a destroyed and restored entity. Ids valid across processes are not decided here (Q-023).
 
-## ADR-030: Colour pipeline: linear 3D, gamma UI, encode at composition
-- The 3D pass writes linear values to a linear HDR target.
-- One composition pass per frame, owned by renderer, reads the 3D target and writes sRGB-encoded values to the output target. The encoding is done in the shader; hardware sRGB encoding is not used on any output target. No tone mapping in v1.
-- The output target is non-sRGB. UI is drawn onto it after the composition pass, and UI layers are non-sRGB targets. UI colours and layer contents are premultiplied gamma values; no sRGB decode or encode happens on UI paths.
+## ADR-030: Colour pipeline: linear HDR 3D, tone mapping, gamma UI
+- The 3D pass writes linear HDR values into one linear target. MSAA is resolved into a single-sample linear HDR target before post-processing.
+- Post-processing runs once per frame, in this order: bloom (optional, renderer), then composition. Composition applies exposure (ADR-034), the Khronos PBR Neutral tone curve, and sRGB encoding in the shader, and writes the output target.
+- Hardware sRGB encoding is not used on any output target. The output target is non-sRGB.
+- UI is drawn onto the output after composition, in premultiplied gamma values. No sRGB decode or encode happens on UI paths. UI layers are non-sRGB targets.
 - UI textures are sampled without sRGB decoding. 3D textures marked sRGB are decoded when sampled.
 
 ## ADR-031: Sources of truth: game data stays in ECS, scene and resources
 - Game data (simulated or saved) lives in ECS components, scene nodes and resources. observables holds only UI-only state and values derived from those sources.
 - The UI shows game data through bindings (gui) that read the source: sampled every frame, or updated by a change event from the source.
 - No component field is an observable. Attributes (ADR-016) stay on plain fields.
+
+## ADR-032: File formats belong to the module that reads them
+- A file format is declared by the module that reads it: its type, its read function and its write function live in that module's header.
+- A module that writes a file builds values of the reader's type and saves them through the reader's write function. It declares no format of its own.
+- A format changes only in the reader's module.
+
+## ADR-033: Render settings are strategic or numeric
+- Each render setting is strategic or numeric, as recorded in config.md when the key is added. Strategic: selects shader variants, a pass set or a quality tier. Numeric: a value (size, count, distance, intensity, curve parameter).
+- A strategic change takes effect at the next begin_frame through the rebuild path: pipelines of the affected passes are rebuilt, and materials reload when their variants change. Nothing else reloads.
+- A numeric change takes effect from the next frame. A size change recreates the affected targets.
+- A numeric setting is a value. It is never a choice between code paths in a shader.
+- A quality tier is strategic. Its numeric values are defaults; a key set explicitly by a layer overrides them (config B15).
+
+## ADR-034: Light units and exposure
+- Point and spot light intensities are authored in lumens. Directional light intensities are authored in lux.
+- render_extract converts on the CPU: point I = lm / 4π; spot I = lm / (2π (1 − cos θ_outer)). Directional lights are not converted. The result is colour × I, in candela (point, spot) or lux (directional).
+- For point and spot lights the shader computes E = I × window(d / range) / d². The window function is chosen by the lighting aspect (strategic). range and window_power are numeric light fields.
+- Exposure scales linear HDR by 1 / (1.2 × 2^EV100). EV100 comes from render.exposure_ev100 (default 15). It is applied in the bloom prefilter and in composition.

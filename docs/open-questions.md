@@ -76,13 +76,6 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **How to decide:** check each target portal's fullscreen rule (verify); test that SDL3 fullscreen from a DOM click works on Android Chrome and desktop Chrome; check that the GUI button is reachable while loading  
 **Leaning:** B (unverified)
 
-### Q-017: Template engine for shader generation
-**Asked:** 2026-12-09  
-**Blocks:** the aspect generator in the draft docs/modules/drafts/render_materials.md  
-**Options:** chosen 2026-12-17: jinja2cpp (check maintenance, C++20 build, and that errors give template and aspect line numbers). An own generator with named slots only if jinja2cpp causes problems that are hard to fix  
-**How to decide:** decided in the renderer doc (render_materials is part of it): that doc records the rule and this entry is deleted. Until then, one template with three aspects confirms the choice  
-**Leaning:** jinja2cpp
-
 ### Q-019: Streaming visitor shared by JSON and CBOR
 **Asked:** 2026-12-16  
 **Blocks:** a later streaming or transcoding API in serialization; not the contract in serialization.md  
@@ -127,8 +120,20 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 
 ### Q-025: How do ECS component writes reach the UI bridge?
 **Asked:** 2026-12-19  
-**Blocks:** the event-driven bindings of ui_rml (not the contract of observables or ecs)  
-**Options:** A. writes only through `set` and `modify`, which call `patch` / B. a proxy that calls `patch` on destruction / C. no change events: the UI samples every frame  
-**How to decide:** the human picks. If A: the rule goes to ecs.md Design rules, and a test checks that a write through `set` sends `on_update` once. If C: event-driven data is limited to sampled bindings  
+**Blocks:** the sampled bindings of gui (whitelist form, gui open item 2); not the contract of observables or ecs  
+**Options:** C (chosen 2026-12-25, the UI samples every frame; no change events). Open: the whitelist of properties that sampled bindings may write (gui open item 2)  
+**How to decide:** closed when ecs.md and the gui whitelist are written. Then the decision goes to ADR-031 and the entry is deleted
+
+### Q-026: Light window function and tone curve defaults
+**Asked:** 2026-12-25  
+**Blocks:** the first lighting and post aspects (values, not the contract)  
+**Options:** A. Khronos PBR Neutral for the tone curve and the inverse-square window with range falloff as the first lighting aspect / B. other curves and windows, chosen per game  
+**How to decide:** the human views the first test scene on the RX 6600 XT and the Steam Deck and sets the numeric defaults in config; the strategic choice is made with the first game  
 **Leaning:** A
 
+### Q-027: Quality-tier numbers
+**Asked:** 2026-12-25  
+**Blocks:** the numeric defaults of config.md (medium and high are not measured)  
+**Options:** A. the table in config.md as written / B. other values after measurement  
+**How to decide:** renderer and render_extract counters (renderer B16) on the Nokia 5.4 (low, medium on web) and on the RX 6600 XT and Steam Deck (medium, high on desktop); the human sets the values  
+**Leaning:** A

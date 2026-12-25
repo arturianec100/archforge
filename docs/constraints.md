@@ -1,12 +1,12 @@
 # Constraints
 
-Hard limit: 150 lines. Limits we do not choose. Choices between options are in
+Limits we do not choose. Choices between options are in
 decisions.md; undecided forks are in open-questions.md.
 Numbers marked (estimate) are not measured yet.
 
 ## Targets
 - Games run in a browser (WebAssembly), on portals like CrazyGames. The mobile browser is the main target.
-- Desktop Linux is the development platform and the editor platform.
+- Desktop Linux is the development platform and the editor platform. Desktop windows support will be added later.
 - Not planned: consoles, native mobile apps. MSVC is ignored.
 - Portals need a JS/TS wrapper over the portal SDK, with pause and resume hooks.
 - The mobile keyboard may need a JS workaround (an <input> over the canvas).
@@ -57,7 +57,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 
 ## Development environment
 - Debian 13, KDE 6, Wayland + XWayland.
-- Xeon E5-2667 v4 (8 threads), 64 GB RAM (16 GB kept as reserve).
+- CPU with 8 threads, 64 GB RAM (16 GB kept as reserve).
 - Scale reference: a full Azeroth Core build takes about 30 minutes. Ours must be much faster in the incremental case.
 
 ## Agent limits

@@ -82,11 +82,14 @@ Superseded ADRs keep one line: the reason of the supersede.
 ## ADR-015: Shader source language: HLSL, compiled by DXC
 **Status:** accepted
 **Closes:** Q-016
+**Amended:** 2026-12-25 (compilers only in the editor and the cooker; one payload per target; desktop payload is GLSL 330 core)
 **Scope:** global
 **Context:** Diligent takes HLSL for D3D and Vulkan. The emscripten build has no HLSL to GLSL translator (spike). Diligent ships an offline converter (HLSL2GLSLConverterLib, readme dated 2015 to 2018, no macro expansion, no implicit conversions) and DXC, glslang and SPIRV-Cross used by its own build. The browser cannot compile shaders.
 **Why:** One source and one compiler for all targets. DXC expands macros, which generated shader variants need. The converter's readme limits (no macros, no implicit conversions) and its age make it the weaker path.
+**Amendment reason:** A game ships only compiled payloads, so no game build grows by a compiler and no player sees a shader compile error. Desktop OpenGL gets its own payload from the same HLSL, in the desktop GLSL profile (330 core), and web keeps GLSL ES 300. The source stays one; only the payloads differ per target.
+**Rejected in amendment:** DXC and SPIRV-Cross in game builds (size, compile errors visible to the player, a second compile path to test); one GLSL ES payload for desktop too (desktop GL uses its desktop profile, and ES on desktop is not what we test).
 **Rejected:** HLSL2GLSLConverterLib (no macro expansion, strict GLES typing, readme 2015 to 2018); GLSL 4.50 as source (a second source language, and D3D still needs a translation); GLSL ES as the only source (web-only, D3D needs a translation later).
-**Revisit if:** SPIRV-Cross output fails the WebGL2 compile for our shaders, or DXC cannot emit SPIR-V for a feature we need.
+**Revisit if:** SPIRV-Cross output fails the WebGL2 compile for our shaders, DXC cannot emit SPIR-V for a feature we need, or a game must compile shaders at run time (for example user-authored shaders).
 
 ## ADR-016: Annotated fields: attributes beside the field
 **Status:** accepted
@@ -197,16 +200,19 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Rejected:** a random 32-bit id per entity in a scene file (paths through nested prefabs need two numbers, more machinery than the human wants now); a global random 52-bit id (two instances of one prefab need derived ids, and collisions cannot be checked at creation); a counter in the file (two git branches take the same next number).
 **Revisit if:** repairing references on rename costs more than it saves, or MMO sync needs ids stable across processes.
 
-## ADR-030: Colour pipeline: linear 3D, gamma UI, encode at composition
+## ADR-030: Colour pipeline: linear HDR 3D, tone mapping, gamma UI
 **Status:** accepted
 **Amended:** 2026-12-24 (UI draws onto the output after composition, with no separate gamma target; the output target is non-sRGB; the encode happens in the composition shader)
+**Amended:** 2026-12-25 (tone mapping and bloom are in v1; the 3D target is linear HDR; exposure is applied before the curve)
 **Scope:** global
-**Context:** Lighting needs linear maths. The browser blends UI in sRGB values, and the RmlUI prototype is checked against the browser, so UI blended in linear space would not match it. Desktop swapchains can be sRGB. The WebGL2 default framebuffer is not sRGB (verify).
-**Why:** Lit meshes keep their saturated colour, and UI matches the browser preview. One composition point holds the rule.
-**Amendment reason:** The UI pass is the last pass and needs no blend with the 3D image. A separate gamma target and a blend at composition cost one output-sized target and a copy each frame. Layers are non-sRGB gamma targets anyway, so the output and layer formats match. Encoding in the shader removes the branch for an sRGB swapchain, whose hardware behaviour is still verify.
-**Rejected:** linear UI on an sRGB swapchain (UI edges and alpha differ from the browser); gamma for everything (wrong lighting); tone mapping in v1 (changes lit colours that must stay as authored).
-**Rejected in amendment:** keeping the separate gamma target (one more output-sized target and a blit, against the memory goal of the UI pass); hardware sRGB encoding on the output (needs an sRGB swapchain, and the web canvas format is verify).
-**Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config; UI needs to blend in linear space for a visual requirement.
+**Context:** Lighting needs linear maths. The browser blends UI in sRGB values, and the RmlUI prototype is checked against the browser, so UI blended in linear space would not match it. Desktop swapchains can be sRGB. The WebGL2 default framebuffer is not sRGB (verify). Physical light values (ADR-034) go far above 1.
+**Why:** Lit meshes keep their saturated colour, and UI matches the browser preview. One composition point holds the rule. A tone curve maps physical HDR values into the displayable range without clipping them to flat white.
+**Amendment reason (2026-12-24):** The UI pass is the last pass and needs no blend with the 3D image. A separate gamma target and a blend at composition cost one output-sized target and a copy each frame. Layers are non-sRGB gamma targets anyway, so the output and layer formats match. Encoding in the shader removes the branch for an sRGB swapchain, whose hardware behaviour is still verify.
+**Amendment reason (2026-12-25):** Physical light (ADR-034) exceeds 1 after exposure in bright areas. Without a curve these values clip to flat white. The Khronos PBR Neutral curve keeps the hue of the base colour and leaves mid-tones nearly unchanged, so authored colours stay recognisable. Bloom needs the HDR values, so it runs before the curve. The human required tone mapping and bloom in v1.
+**Rejected:** linear UI on an sRGB swapchain (UI edges and alpha differ from the browser); gamma for everything (wrong lighting); tone mapping in v1 (the first version, changes lit colours that must stay as authored; superseded by the 2026-12-25 amendment).
+**Rejected in amendment (2026-12-24):** keeping the separate gamma target (one more output-sized target and a blit, against the memory goal of the UI pass); hardware sRGB encoding on the output (needs an sRGB swapchain, and the web canvas format is verify).
+**Rejected in amendment (2026-12-25):** ACES (shifts hues and desaturates highlights; a stylized game may choose it later as a strategic setting); Reinhard (washes out highlights); no curve (clips light above 1).
+**Revisit if:** the composition pass exceeds the frame budget on Nokia 5.4; the device lacks float colour targets and the fallback is too lossy; a browser comparison fails the threshold in config; UI needs to blend in linear space for a visual requirement; a stylized game needs ACES (then the operator becomes a strategic setting, ADR-033); one exposure value cannot serve interiors and exteriors (automatic exposure).
 
 ## ADR-031: Sources of truth: game data stays in ECS, scene and resources
 **Status:** accepted
@@ -215,3 +221,28 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Why:** One copy of each fact. Wrappers stay where they pay off: derived values with several readers, and UI-only state.
 **Rejected:** observables as the model store (two copies to keep in sync); observable fields inside components (memory for fields no UI reads, and it breaks plain struct serialization of ADR-016); a reflection proxy that wraps all writes (hidden writes, hard to debug).
 **Revisit if:** a game needs many views of saved state that sampling cannot serve in time, or the ECS write path (Q-025) cannot report changes.
+
+## ADR-032: File formats belong to the module that reads them
+**Status:** accepted
+**Scope:** global
+**Context:** Several modules write files: the cooker, the editor, scene and save files, the gui pack manifest, the user settings. A writer that declares its own structure can drift from the reader, and the error shows only when a file fails to load.
+**Why:** One definition per format. The reader already has to parse the format, so it is the natural owner. Writers reuse the reader's types, and a format change is made in one module. This is the same rule as ADR-031 applied to files.
+**Rejected:** the writer owns the format (two copies of the structure, which ADR-031 forbids for facts); a shared schema file read by all modules (an extra tool and a second source).
+**Revisit if:** a format gets several readers of equal standing; then it gets its own module.
+
+## ADR-033: Render settings are strategic or numeric
+**Status:** accepted
+**Scope:** global
+**Context:** Some settings change which code runs: shadows on or off, bloom on or off, a quality tier. Others change only numbers: sizes, counts, distances, intensities. Branching on a setting inside a shader costs time on mobile GPUs. Rebuilding everything for a slider wastes the player's time.
+**Why:** Each class has one cost model. Numbers pass as values, so no shader branches on a setting. Code changes take one rebuild path, which the profiler can show.
+**Rejected:** every setting as a shader value (branches in shaders on every draw, costly on the mobile browser); every setting as a rebuild (a slider change stalls the game).
+**Revisit if:** a setting needs both effects, or the rebuild path costs more than a frame on the reference device.
+
+## ADR-034: Light units and exposure
+**Status:** accepted
+**Scope:** global
+**Context:** Light values in a game must mean the same thing in every game on this engine. Bulbs and lamps are rated in lumens. Without physical units each game retunes every light. Physical values for sunlight are about 100 000 lux, far above 1, so the HDR chain needs an exposure scale.
+**Why:** Authored values match real ratings. The conversion is one division per light on the CPU, and the shader cost is the same as with abstract intensity. The exposure scale is the single control that makes both sunlight and a lamp visible.
+**Cost:** one exposure value cannot serve a bright exterior and a dark interior. Games set exposure per scene at first; automatic exposure comes later.
+**Rejected:** abstract intensity (no shared meaning between games, every game retunes); candela for all lights (bulbs are rated in lumens); exposure per light (a light has no exposure of its own).
+**Revisit if:** games need automatic exposure in v1, or the 1/d² model is replaced by a model that needs other units.

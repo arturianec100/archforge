@@ -19,22 +19,24 @@ Row format: docs/templates.md (module list row).
 | clock | duration, monotonic_now() and time_now(), pause mask and clocks | common, logging |
 | jsbridge | JS text (EM_ASM, EM_JS) in one place; empty for now | none |
 | logging | loggers, sinks, contract check `check` (ADR-009), check levels and groups (ADR-022) | common, spdlog, diagnostics |
-| math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, linear colors (ADR-021) | common, logging, bvh |
+| math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, rectangles, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
 | reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-028) | common, reflect (lib), entt (lib) |
 | observables | headless reactive UI state: observable, computed, reaction, collection patches, flush per graph (ADR-031) | common, logging, reflection, eventloop |
 | vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
 | serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
-| config | typed project and user settings: layers, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
+| config | typed project and user settings: layers, quality presets, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
 | ecs | entity world: World over entt registry, hierarchy, names, scene membership, deferred structure changes, structural events (ADR-029) | common, logging, reflection, eventloop, entt (lib) |
 | scene | transform state for interpolation between fixed steps, teleport, part setters, world transforms; Node wrapper over World entities | math, eventloop, clock, common, ecs |
+| render_extract | per-frame extraction from ecs: core render components, light conversion (ADR-034), CPU culling, shadow views, frame light block, pool of instance slots; loop thread | common, math, logging, ecs, scene, materials, renderer, config |
 | scene_loader | scene reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
 | input | keyboard, mouse, gamepads, touch from SDL3 (ADR-013); action system; pause filter; UI capture for gui; contract not complete | clock, platform, eventloop, common, reflection, serialization, vfs, logging, SDL3 |
 | browser_games_portal | adapter over one browser games portal SDK, ads and portal pause; compiled only into portal builds | platform, jsbridge, eventloop |
-| renderer | device, surfaces, views, GPU resources, shader package loading, argument blocks, frame submission, UI pass for gui, colour composition, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, diligent (lib) |
-| materials | material definitions, instances, parameter values and routing, variant identity (VariantKey), default materials from res://engine/; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
-| shader_gen | offline: aspect HLSL generation, ui_shader templates with generated argument blocks, DXC and SPIRV-Cross, reflection; writes ShaderPackage and MaterialSchema; cooker and editor only | common, logging, serialization, vfs, reflection, renderer, materials, DXC (lib), SPIRV-Cross (lib), jinja2cpp (lib, Q-017) |
-| gui | headless-first UI: RmlUI 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs; partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, observables, reflection, serialization, ecs, jsbridge, rmlui (lib) |
+| renderer | device, surfaces, views, GPU resources, placeholder texture, ShaderPackage type and file format, argument and frame light blocks, frame submission for shadow and main views, post-processing (bloom, exposure, tone curve), 3D and UI MSAA, UI pass for gui, frame stats (ADR-030) | common, math, logging, config, clock, platform, eventloop, vfs, serialization, diligent (lib) |
+| materials | definitions (kinds Surface and Ui, blend), instances, typed parameters (ParamRef), variant identity with quality tier, texture values; owns the MaterialSchema type and file format; runtime only, no shader compilation | common, math, logging, serialization, vfs, renderer |
+| shader_gen | offline, cooker and editor only: aspect HLSL generation, depth-only variants, ui_shader code with generated argument block, frame light block, external DXC and SPIRV-Cross, GLSL translation, reflection; saves ShaderPackage and MaterialSchema through their owners | common, logging, serialization, vfs, reflection, renderer, materials, jinja2cpp (lib), dxc (lib), spirv_cross (lib) |
+| gui | headless-first UI: RmlUi 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs with their textures; partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, materials, observables, reflection, serialization, ecs, jsbridge, rmlui (lib) |
+
