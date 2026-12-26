@@ -6,6 +6,7 @@ Rules:
 - When decided: delete the entry and write an ADR that says "Closes: Q-NNN".
 - IDs are never reused.
 - Field labels are bold with a colon. Each field line ends with two spaces (line break).
+- An entry marked `Status: not in v1` is not raised by architecture chats until the human opens it. It stays in this file until it is decided or deleted.
 
 ---
 
@@ -137,3 +138,33 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **Options:** A. the table in config.md as written / B. other values after measurement  
 **How to decide:** renderer and render_extract counters (renderer B16) on the Nokia 5.4 (low, medium on web) and on the RX 6600 XT and Steam Deck (medium, high on desktop); the human sets the values  
 **Leaning:** A
+
+### Q-028: Wasm size of sdl_image and zlib
+**Asked:** 2026-12-26  
+**Blocks:** nothing in bundles. Decides whether zlib is in the web binary at all (bundles, Design rules, minizip-ng line)  
+**Options:** A. zlib comes in through sdl_image (PNG) and minizip-ng adds nothing more / B. drop zlib: sdl_image built without it, or PNG read another way (resource_loader decides)  
+**How to decide:** build the web release with minizip-ng (zstd only) and with sdl_image; measure wasm size with and without zlib (size-report.mjs); check whether sdl_image reads PNG through libpng on web  
+**Leaning:** none. Decided with resource_loader.md, which says how PNG is read
+
+### Q-029: Decompressed records in IndexedDB
+**Asked:** 2026-12-26  
+**Blocks:** resource_loader.md (what a cache read returns). Not the contract of bundles in v1, which stores ZIP bytes  
+**Options:** A. keep ZIP bytes as downloaded (current) / B. store decompressed entries: faster reads, larger IndexedDB quota use  
+**How to decide:** after the first web release: time of decompression of one entry on Nokia 5.4 and the quota used by one level in IndexedDB; decide when both are measured  
+**Leaning:** A
+
+### Q-030: Prefetch of chunks by level prediction
+**Asked:** 2026-12-26  
+**Status:** not in v1  
+**Blocks:** nothing in v1. Unseen 2 of the bundles draft: throttling chunk writes to IndexedDB during frame spikes  
+**Options:** A. throttle writes while frame time is high / B. no throttle; writes run at the queue's pace  
+**How to decide:** measure micro-stutters on the Nokia 5.4 with the first web release; open only when a stutter is seen  
+**Leaning:** B
+
+### Q-031: Asset-log coverage check for bundle cuts
+**Asked:** 2026-12-26  
+**Status:** not in v1  
+**Blocks:** nothing in v1. Unseen 3 of the bundles draft: a check that the intro bundle holds only boot-time assets  
+**Options:** A. a dev check that compares the load log with the intro manifest / B. manual review of the load log  
+**How to decide:** open when the number of levels makes manual cut review slow; the vfs on_open observer is the data source  
+**Leaning:** B

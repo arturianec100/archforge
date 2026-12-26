@@ -17,15 +17,16 @@ Row format: docs/templates.md (module list row).
 | diagnostics | stack trace as text: `stacktrace()` (boost, emscripten, noop backends) | boost-stacktrace (system) |
 | common | runtime handles, container and fixed-width integer aliases, expected alias, failEmptyCall, AssetId (52 bits), fixed_string; hashed_string with 32-bit ids (ADR-028) | boost-container, boost-unordered, boost-circular_buffer, entt, tl-expected, diagnostics, clock (asset_id.cpp only) |
 | clock | duration, monotonic_now() and time_now(), pause mask and clocks | common, logging |
-| jsbridge | JS text (EM_ASM, EM_JS) in one place; empty for now | none |
+| jsbridge | JS text (EM_ASM, EM_JS) in one place; one function, reads a page element's text (web only, bundles manifest) | none |
 | logging | loggers, sinks, contract check `check` (ADR-009), check levels and groups (ADR-022) | common, spdlog, diagnostics |
 | math | value types and functions with the Godot 4.8 API: vectors, quaternions, bases, transforms, projections, boxes, planes, rectangles, linear colors (ADR-021) | common, logging, bvh |
 | eventloop | main loop, frame and fixed schedules, timers, turn hooks, coroutines, io thread of the desktop | common, clock, logging |
 | reflection | field descriptions: annotated fields, open attribute set, runtime access through entt::meta (ADR-024), stable ids (ADR-016, ADR-028) | common, reflect (lib), entt (lib) |
 | observables | headless reactive UI state: observable, computed, reaction, collection patches, flush per graph (ADR-031) | common, logging, reflection, eventloop |
-| vfs | async virtual file system (res://, user://, cache://; ADR-025, ADR-026) | common, logging, eventloop, jsbridge |
+| vfs | async virtual file system (res://, user://, cache://, remote://; ADR-025, ADR-026); public Backend interface | common, logging, eventloop, jsbridge |
 | serialization | JSON (yyjson) and CBOR (TinyCBOR) of reflected data; versioned file roots (ADR-027, ADR-028); no migration code | common, reflection, logging, yyjson (lib), TinyCBOR (lib) |
 | config | typed project and user settings: layers, quality presets, boot snapshot, live changes at frame start; calibration is not here | common, reflection, serialization, vfs, logging |
+| bundles | res:// content in release builds: one ZIP on desktop, downloaded chunk ZIPs in cache:// on web; manifest; download queue; zstd entries | common, logging, eventloop, vfs, serialization, jsbridge, minizip-ng (lib), zstd (lib) |
 | ecs | entity world: World over entt registry, hierarchy, names, scene membership, deferred structure changes, structural events (ADR-029) | common, logging, reflection, eventloop, entt (lib) |
 | scene | transform state for interpolation between fixed steps, teleport, part setters, world transforms; Node wrapper over World entities | math, eventloop, clock, common, ecs |
 | render_extract | per-frame extraction from ecs: core render components, light conversion (ADR-034), CPU culling, shadow views, frame light block, pool of instance slots; loop thread | common, math, logging, ecs, scene, materials, renderer, config |

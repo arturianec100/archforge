@@ -12,6 +12,8 @@ Each library in the first table has docs/libs/<name>.md. Libraries in the second
 | diligent | renderer (planned) | rendering on web and desktop, ADR-014, fork rules |
 | fixed_string | common, input, reflection | string literal as a template parameter; copied, namespace fixstr, subset in libs/fixed_string.md |
 | rmlui | gui | RmlUI 6.3 layout and paint; adapter rules, no `.rml`, no backends of its own |
+| zstd | bundles, cooker | compression of every ZIP entry in archives (method 93), all platforms; candidate, verify |
+| minizip-ng | bundles, cooker | reading and writing every ZIP archive, all platforms; candidate, verify |
 
 ## Approved by the human
 
@@ -29,3 +31,4 @@ Rules for these libraries are in AGENTS.md. Each one is used only as those rules
 | expected (tl::expected) | approved by human |
 | jolt physics | approved by human |
 | bvh | approved by human |
+
