@@ -29,16 +29,20 @@ Index (one line per ADR, newest last):
 | ADR-022 | Check groups and check macros | accepted | logging, all |
 | ADR-023 | Transform3D stores Basis and origin, as Godot | accepted | math, scene, serialization, renderer, all |
 | ADR-024 | Runtime reflection: entt::meta with checked helpers | accepted | reflection, all |
-| ADR-025 | VFS paths and schemes | accepted | vfs, all |
+| ADR-025 | VFS paths and schemes (amended 2026-12-26: remote://) | accepted | vfs, bundles, all |
 | ADR-026 | VFS access rules: read-only game data, atomic whole-buffer writes | accepted | vfs, all |
-| ADR-027 | Asset format versions and migration chain (editor only) | accepted | serialization, editor, all |
+| ADR-027 | Asset format versions per type; migration chain (editor only) | accepted | serialization, resource, editor, all |
 | ADR-028 | 32-bit stable ids (replaces ADR-019) | accepted | common, reflection, serialization, all |
 | ADR-029 | Entity references in files: NodePath | accepted | ecs, scene_loader, savegame, editor_state, all |
 | ADR-030 | Colour pipeline: linear HDR 3D, tone mapping, gamma UI | accepted | renderer, gui, shader_gen |
 | ADR-031 | Sources of truth: game data stays in ECS, scene and resources | accepted | observables, gui, ecs, all |
-| ADR-032 | File formats belong to the module that reads them | accepted | all |
+| ADR-032 | File formats belong to the module that reads them (amended 2026-12-26) | accepted | all |
 | ADR-033 | Render settings are strategic or numeric | accepted | renderer, render_extract, config, materials, shader_gen |
 | ADR-034 | Light units and exposure | accepted | render_extract, renderer, shader_gen |
+| ADR-035 | Textures are cooked per target; no runtime transcoding | accepted | resource_formats, renderer, materials, shader_gen, cooker |
+| ADR-036 | Asset identity, names and targets | accepted | resource, bundles, resource_loader, cooker, editor |
+| ADR-037 | Resource: any registered class saves and loads | accepted | resource, reflection, serialization, materials, scene_loader |
+| ADR-038 | binassets/ is outside git and known to the engine | accepted | editor, cooker, resource_loader |
 
 Rules:
 - One decision per entry. Rule text only: what the code must do or must never do. Max 10 lines per entry.
@@ -129,19 +133,19 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Classes with private state register in their .cpp through the entt::meta factory. describe<T> is not used. Attributes are not entt properties: they are stored as custom data per type, field and attribute, found by stable id (reflection B17 to B20).
 
 ## ADR-025: VFS paths and schemes
-- Three schemes: `res://` (game data), `user://` (saves, settings), `cache://` (disposable data; the engine may remove it when quota is short). Case-sensitive in every scheme.
-- `res://` segments: ASCII letters, digits, `_`, `-`, `.`. `user://` and `cache://` segments: letters, marks, decimal digits, `_`, `-`, `.`, space; stored and compared in NFC; no emoji and no symbols.
+- Four schemes: `res://` (game data), `user://` (saves, settings), `cache://` (disposable data; the engine may remove it when quota is short), `remote://` (web builds only, read-only: files at a base URL of the page's origin). Case-sensitive in every scheme.
+- `res://` and `remote://` segments: ASCII letters, digits, `_`, `-`, `.`. `user://` and `cache://` segments: letters, marks, decimal digits, `_`, `-`, `.`, space; stored and compared in NFC; no emoji and no symbols.
 - No `.`, `..`, empty segments, `\`, NUL or control characters. A path from data that breaks the grammar gives `InvalidPath`. A path written in code that breaks it fails check.
 
 ## ADR-026: VFS access rules: read-only game data, atomic whole-buffer writes
 - `res://` is read-only in the game and read-write in the editor. The app sets this mode at startup.
-- `write_bytes` replaces the whole file: a reader sees the old or the new content, never a mix. On web it is one IndexedDB transaction; on desktop it writes a temporary file and renames it over the target.
+- `write_file` replaces the whole file: a reader sees the old or the new content, never a mix. On web it is one IndexedDB transaction; on desktop it writes a temporary file and renames it over the target.
 - Streaming writes are not offered now; they are added later as a new call, and existing callers do not change. `cache://` content may vanish at any time; callers handle `NotFound`.
 
-## ADR-027: Asset format versions and migration chain (editor only)
-- Each asset file root holds an integer version of the asset category (serialization, file root). The game refuses an asset whose version differs from its build (SerError VersionMismatch). The game has no migration code.
-- The editor holds the migration chain: one step per version, each converting version N to N+1, in debug and release editor builds only. Each step has a test on a saved sample of its version.
-- Opening an older asset applies the steps in memory; the disk changes only when the user saves. The first save of an old asset asks for one confirmation (default). The editor never runs git.
+## ADR-027: Asset format versions per type; migration chain (editor only)
+- Each resource type (ADR-037) has an integer version, written in every file of that type. The game refuses a file whose type version differs from its build (SerError VersionMismatch). The game has no migration code.
+- The editor holds the migration chain per type: one step per version, each converting version N to N+1, in debug and release editor builds only. Each step has a test on a saved sample of its version.
+- Opening an older file applies the steps in memory; the disk changes only when the user saves. The first save of an old asset asks for one confirmation (default). The editor never runs git.
 
 ## ADR-028: 32-bit stable ids (replaces ADR-019)
 - `hashed_string::hash_type` is 32 bits (entt default). No build define changes it. Stable ids in CBOR keys and in type tags are 32 bits.
@@ -165,8 +169,9 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - No component field is an observable. Attributes (ADR-016) stay on plain fields.
 
 ## ADR-032: File formats belong to the module that reads them
-- A file format is declared by the module that reads it: its type, its read function and its write function live in that module's header.
-- A module that writes a file builds values of the reader's type and saves them through the reader's write function. It declares no format of its own.
+- A Resource type's file format is the generic one of ADR-037. The module that declares the type declares no format of its own.
+- Any other file format is declared by the module that reads it: its type, read function and write function live in that module's header.
+- A module that writes such a file builds values of the reader's type and saves them through the reader's write function. It declares no format of its own.
 - A format changes only in the reader's module.
 
 ## ADR-033: Render settings are strategic or numeric
@@ -181,3 +186,39 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - render_extract converts on the CPU: point I = lm / 4π; spot I = lm / (2π (1 − cos θ_outer)). Directional lights are not converted. The result is colour × I, in candela (point, spot) or lux (directional).
 - For point and spot lights the shader computes E = I × window(d / range) / d². The window function is chosen by the lighting aspect (strategic). range and window_power are numeric light fields.
 - Exposure scales linear HDR by 1 / (1.2 × 2^EV100). EV100 comes from render.exposure_ev100 (default 15). It is applied in the bloom prefilter and in composition.
+
+## ADR-035: Textures are cooked per target; no runtime transcoding
+- Cook writes one payload per target. The runtime never transcodes or encodes a texture. KTX2 and BasisU are not used in v1. Only 8-bit payloads in v1.
+- Desktop (native): colour and ORM in BC7; normals in BC5. Desktop-browser web: colour and ORM in BC3; normals in BC3 with the DXT5nm layout (X in alpha, Y in green, Z rebuilt in the shader).
+- Mobile web: ASTC for colour, ORM and normals; ETC2 with the same channels where ASTC is absent (normals in EAC RG11).
+- ORM is RGB: R is occlusion, G is roughness, B is metallic (glTF layout).
+- ASTC is not used on desktop even when the driver reports it (Radeon: compute emulation). Format choice for desktop assumes Windows as the v1 target (constraints.md).
+- A texture with no payload for the running target shows the placeholder and logs one line with the asset name.
+- Procedural textures: the editor renders an instance to an 8-bit PNG; cook encodes that PNG like any texture. The runtime creates no procedural texture.
+
+## ADR-036: Asset identity, names and targets
+- Each asset has one AssetId (52 bits), stored in the `.meta` file beside its source. Data refers to assets by AssetId only; paths are not stored in data.
+- The logical name is the source path with its extension (`hero.png`, `scenes/level1.scn`). Two sources with one AssetId are a cook error.
+- Two resource sources (`.res`, `.scn`) with the same base name (`level1.scn` and `level1.res`) are a cook error: they would be two assets of one thing.
+- Cooked files are named by the AssetId in hex (13 digits), with no extension.
+- Each asset has one shared payload, or one payload per target. Targets: native_bc7, web_s3tc, web_astc, web_etc2. The target is chosen once at startup and is visible only to the loader.
+- Chunks are cooked per target. Assets shared by several bundles go to their own chunks (how they are grouped: Q-035).
+- The cache key is `cache://bundles/<build>/<target>/<chunk>.zip`. Old builds are removed (bundles B20).
+- In dev, the editor writes the cooked files of the current target into `.cache/` of the project (not in git). Dev and release read through the same loader code; only the transport differs.
+
+## ADR-037: Resource: any registered class saves and loads
+- A class derived from `Resource` and registered in reflection is saved to and loaded from a file by engine code. User code writes no serialization.
+- All reflected fields are saved, inherited ones included. Annotations (ADR-016) give editor hints and limits.
+- A file stores only fields that differ from the class default. Changing a default changes every instance that does not override it.
+- A nested resource is stored in its file with a local id. The same object referenced twice is stored once. Other resources are referenced by AssetId and loaded before the referring object is returned.
+- A raw pointer field in a Resource class is a registration error. Handles, GPU objects and runtime state are not Resource fields.
+- Each type has a stable tag name given at registration; renaming the C++ class does not change files.
+- Source files are JSON. The extension gives the category: `.res` for resources, `.scn` for scenes. The tag gives the class. Cooked output has no extension (ADR-036).
+
+## ADR-038: binassets/ is outside git and known to the engine
+- Binary sources (PNG, glTF, audio, other binary files) live in `binassets/` at the project root. Git ignores that directory.
+- Git holds the `.meta` of each binary file: its AssetId and its path relative to the binassets root (not to the project root). The root is set in project settings.
+- The editor writes and reads `binassets/`; cooker reads it. Results of GeneratedTexture go to `binassets/generated/<name>.png`.
+- A `.meta` may hold a hash of its file. A hash mismatch is a warning; the AssetId does not change.
+- A missing file is reported with its AssetId and path. The engine does not skip it silently.
+- The engine and cooker know no sync tool. No garbage collection of `binassets/` in v1.

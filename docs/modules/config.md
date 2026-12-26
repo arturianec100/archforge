@@ -6,6 +6,7 @@ Contract only. Implementation details are read from code.
 - A module reads its settings as a typed struct with read<T>(). String paths are used only at the borders: command line, URL, editor. (confirmed)
 - ProjectConfig layers: compiled defaults, project file, command line (desktop) or URL query (web). (confirmed)
 - ProjectConfig is read synchronously at boot. UserSettings load asynchronously through vfs after boot. (confirmed)
+- UserSettings is a Resource (ADR-037, tag `config.user_settings`): saved and loaded by the resource module, with its version per type (ADR-027). (decided 2026-12-27)
 - Every key is boot_only or live, and classed strategic or numeric (ADR-033). Live changes take effect only at frame start. (confirmed, 2026-12-25)
 - Quality presets (low, medium, high) set the numeric defaults of render keys. A key set explicitly by a layer overrides the preset (B15). (confirmed, 2026-12-25)
 - Game 1 keys: fixed_step, max_frame_dt, max_device_pixel_ratio, vsync, quality_tier, audio bus volumes, and the render keys listed below. More keys come with the editor phase. (confirmed, 2026-12-25)
@@ -16,7 +17,7 @@ Contract only. Implementation details are read from code.
 
 ## Purpose
 Holds the engine's and the game's settings: project settings, fixed at boot except live keys, and user settings, saved between sessions. Applies live changes at one defined point of the frame.
-NOT: file access (vfs), encoding (serialization), hardware calibration (Q-020), the struct of a section (owned by the module that reads it).
+NOT: file access (vfs), file format and version of UserSettings (resource), value encoding (serialization), hardware calibration (Q-020), the struct of a section (owned by the module that reads it).
 
 ## Public API
 - boot(sources): builds the ProjectConfig snapshot from compiled defaults, the project file and the launch arguments. Called once, before any module starts.
@@ -24,7 +25,8 @@ NOT: file access (vfs), encoding (serialization), hardware calibration (Q-020), 
 - set_live(path, text): queues a change to a live key. The text is the JSON scalar form used by the project file. The key path and text are checked when queued.
 - apply_pending_changes(): applies the queued changes in order. The app calls it once per frame, at frame start.
 - on_live_change(callback): subscribes to applied changes; the callback gets the key path.
-- load_user_settings() (async) and save_user_settings(): user settings through vfs.
+- UserSettings (Resource, tag `config.user_settings`, version 1): audio volumes, mouse sensitivity, quality preset. Loaded and saved through resource's load_resource and save_resource.
+- load_user_settings() (async) and save_user_settings(): wrappers over resource's functions for the UserSettings file at `user://settings.res`.
 - Mutability attributes boot_only (default when absent) and live, and the class attributes strategic and numeric (ADR-033), placed on fields as annotated attributes (ADR-016).
 
 ## Render keys (Game 1 defaults; quality presets fill the numeric ones)
@@ -58,6 +60,7 @@ Platform defaults: render.quality is low on web and high on desktop. The numbers
 - set_live on a boot_only key, an unknown key or a bad value returns false and queues nothing (B8).
 - User settings may still be defaults when a session starts. A failed load keeps the defaults (B12).
 - Nothing is written to disk without save_user_settings() (B13).
+- UserSettings is a Resource: its file format, version and migration are resource's (B14).
 
 ## Threading model
 boot() runs on the main thread before the loop. read<T>() copies and may be called from any thread after boot. set_live, apply_pending_changes, on_live_change, load and save run on the main thread only. Agrees with docs/constraints.md (single-threaded first game).
@@ -75,33 +78,35 @@ boot() runs on the main thread before the loop. read<T>() copies and may be call
 - B10: In a release web build, URL query keys are applied only if they are on the allowlist of the project file; other keys are logged and ignored. (default; proposed by chat)
 - B11: Launch arguments are applied in the same way on desktop and web. (default)
 - B12: Until user settings load, their defaults are used. A failed load keeps the defaults and is reported with check. (default)
-- B13: save_user_settings() replaces the whole file atomically (ADR-026). Without this call, nothing is written.
-- B14: A user settings file with another category or version is ignored, logged, and the defaults stay (serialization B8). (default)
+- B13: save_user_settings() saves through resource's save_resource, which replaces the whole file atomically (ADR-026). Without this call, nothing is written.
+- B14: A user settings file with another type version is refused by resource (VersionMismatch, resource B10). The defaults stay and the failure is logged with check. Settings have no migration in the game (ADR-027).
 - B15: A key set explicitly by a layer overrides the quality preset value of the same key. A change of render.quality alone sets the preset values of every numeric key that no layer set explicitly. (default)
 - B16: A quality change (render.quality) is strategic: it is applied at the next frame start through the rebuild path of ADR-033.
+- B17: UserSettings stores only fields that differ from their defaults (ADR-037). A setting reset to its default is absent from the file.
 
 ## Design rules
-- ProjectConfig and UserSettings are trees of plain aggregates. Each section's defaults are its member initializers.
-- The project file is JSON, embedded in the binary at build time and parsed at boot. (default)
-- The user settings file is JSON in dev builds and CBOR in release builds. (default)
+- ProjectConfig is a tree of plain aggregates. Each section's defaults are its member initializers. ProjectConfig is not a Resource: it is read from the project file at boot, not saved.
+- UserSettings is a Resource (tag `config.user_settings`, version 1), a tree of plain aggregates, with the defaults as member initializers.
+- The project file is JSON, embedded in the binary at build time and parsed at boot. The parser is serialization's JSON reader, one object at a time (default).
 - Key paths use the reflection path syntax and ASCII names.
-- Callers never write fields directly. The only writes are boot() and set_live.
+- Callers never write fields directly. The only writes are boot(), set_live and load_user_settings.
 - Future debug edits from the editor use set_live.
 - Every key carries its class attribute: strategic or numeric (ADR-033). A key without a class is a check at boot.
+- The user settings file is `user://settings.res`, in the Resource format of resource (JSON in dev, CBOR in release, decided there).
 
 ## Test strategy
 doctest, one file tests/config_test.cpp (ADR-010). Layers are given as in-memory strings.
-- Fakes needed: in-memory vfs backend (from vfs; its name is in vfs.md when written) and an in-memory logging sink (logging).
+- Fakes needed: in-memory vfs backend (from vfs) and an in-memory logging sink (logging); a fake resource load and save that records the values it receives.
 - Layer order and per-key override (B2); unknown key (B3); bad and out-of-range value (B4); compile-fail check of an unregistered section (B5). The compile-fail check is an open gap, as in reflection.
 - Preset values fill numeric keys; an explicit layer value overrides the preset (B15). A quality change alone resets only keys not set explicitly (B15).
 - Live queue: changes are not visible before apply_pending_changes(), and apply in queue order (B6, B7, B9).
 - Rejections: boot_only, unknown key, bad text (B8).
 - Allowlist function tested directly (B10); launch arguments on both platforms share one code path (B11).
-- User settings: fake vfs completes the load late; defaults hold until then (B12). Save writes through a temporary file and a rename (B13). Wrong version is ignored (B14).
+- User settings: fake vfs completes the load late; defaults hold until then (B12). Save goes through resource's save_resource and writes once (B13). A file of another version is refused and the defaults stay (B14). A reset field is absent from the saved file (B17).
 - A key without a class attribute gives a check at boot.
 
 ## Decisions
-- Global: ADR-007 (process-wide state as free functions), ADR-009 (check), ADR-025 (paths), ADR-026 (atomic writes), ADR-027 (settings version), ADR-033 (strategic and numeric classes).
+- Global: ADR-007 (process-wide state as free functions), ADR-009 (check), ADR-016 (annotations), ADR-025 (paths), ADR-026 (atomic writes), ADR-027 (versions per type), ADR-033 (strategic and numeric classes), ADR-037 (UserSettings is a Resource).
 - Module decisions, 2026-12-25 (no ADR): the render key table and platform defaults; the preset layer (B2, B15).
+- Module decisions, 2026-12-27 (no ADR): UserSettings is a Resource with tag `config.user_settings`; ProjectConfig is not saved.
 - Open, not blocking this contract: Q-020 (calibration module boundary), Q-021 (boot calibration cost), Q-022 (ad-time calibration events).
-

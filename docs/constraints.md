@@ -11,6 +11,16 @@ Numbers marked (estimate) are not measured yet.
 - Portals need a JS/TS wrapper over the portal SDK, with pause and resume hooks.
 - The mobile keyboard may need a JS workaround (an <input> over the canvas).
 - Portals block games whose browser fullscreen is not started by a click or touch on a fullscreen button. Web fullscreen therefore uses only that path (confirmed).
+- iOS (iPhone, iPad): no test device is available to the human. Texture support is assumed to match Android (human). The only check is a portal's own test reports, with no guarantee of an answer.
+
+## Textures (WebGL2 reports and desktop, 2026-12-26)
+Measured with Chrome on the devices below. Support does not show how fast a format is.
+- Nokia 5.4 (Adreno 610, Chrome 156): ETC2 and ASTC yes; S3TC and BC no. 2D limit 4096 px.
+- RX 6600 XT (Linux, Chrome 156): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
+- Steam Deck (Linux, Chrome 157): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
+- Open-source Radeon drivers may report ASTC (and possibly ETC2) and convert it inside the driver. This is a human report, not measured. Desktop does not use ASTC or ETC2 (ADR-035).
+- Web 2D texture size limit: 4096 px. The cooker refuses larger textures for web targets (resource_formats).
+- Texture formats are chosen for Windows as the v1 desktop target (ADR-035). This does not change the platform list above.
 
 ## Budgets
 Measured on a mobile browser: time from opening the page to the main menu
@@ -28,6 +38,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Starting from "Normal", optimization is already worth considering.
 - Reference device for all measurements: Nokia 5.4 (Snapdragon 662, Adreno 610).
 - Every budget claim in docs must name the device and the date it was measured.
+- Loading a whole game's textures at the start of a level is not allowed: it breaks the load time more than extra libraries in the release wasm do.
 
 ## Threading
 - First games are single-threaded. Code must not create threads (std::thread, std::async, pthread).
@@ -38,11 +49,12 @@ Measured on a mobile browser: time from opening the page to the main menu
   After the first game it is a change to a released engine and needs an ADR.
 
 ## Loading and assets
-- A virtual file system (VFS) exists from the start. Schemes: maybe Godot-like res://, user://.
+- A virtual file system (VFS) exists from the start. Schemes: res://, user://, cache://, remote:// (ADR-025).
 - Loading is asynchronous (required for the web).
 - Debug mode writes an asset-load log, used to cut assets into archives (intro, level1, ...).
 - Loading scheme: small start archive, the rest downloads in the background.
-- Asset sources: glTF/glb, png, Blender, Krita.
+- Asset sources: glTF/glb, png, Blender, Krita. Binary sources live in binassets/, outside git (ADR-038).
+- Cooked assets are written per target (ADR-035, ADR-036).
 
 ## Toolchain
 - C++20. Compilers: gcc 14, clang 19, latest emcc.

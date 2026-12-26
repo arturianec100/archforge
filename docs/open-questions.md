@@ -38,13 +38,6 @@ until the wrapper passes the int64 and float checks of serialization B5 and B12
 passes the integer-key checks of serialization B3  
 **Leaning:** TinyCBOR (chosen in chat, verify)
 
-### Q-006: Which own runtime asset format, and how is it loaded?
-**Asked:** 2026-11-12  
-**Blocks:** the doc of the module that needs the format (resource_formats), loading budget in constraints.md  
-**Options:** chosen 2026-12-17: an own runtime format made by an offline converter (cooker); glTF is not read at runtime. Open: the format itself and its compression (meshoptimizer is a candidate, verify)  
-**How to decide:** the human decides when the doc of the relevant module is written; measure load time and size of one real model on the reference device  
-**Leaning:** none
-
 ### Q-007: Which audio backend: sdl_mixer or something else?
 **Asked:** 2026-11-12  
 **Blocks:** audio module  
@@ -141,10 +134,10 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 
 ### Q-028: Wasm size of sdl_image and zlib
 **Asked:** 2026-12-26  
-**Blocks:** nothing in bundles. Decides whether zlib is in the web binary at all (bundles, Design rules, minizip-ng line)  
-**Options:** A. zlib comes in through sdl_image (PNG) and minizip-ng adds nothing more / B. drop zlib: sdl_image built without it, or PNG read another way (resource_loader decides)  
-**How to decide:** build the web release with minizip-ng (zstd only) and with sdl_image; measure wasm size with and without zlib (size-report.mjs); check whether sdl_image reads PNG through libpng on web  
-**Leaning:** none. Decided with resource_loader.md, which says how PNG is read
+**Blocks:** nothing in bundles. Decides whether zlib and sdl_image's PNG decoder are in the web binary  
+**Options:** A. the web runtime reads PNG for some path, so sdl_image and zlib stay / B. the web runtime reads no PNG: every texture is cooked (ADR-035), and sdl_image and zlib are removed from the web build  
+**How to decide:** resource_loader.md states whether any web path reads PNG at run time. If none, build the web release without sdl_image and measure the wasm size (size-report.mjs). The editor and cooker use PNG on desktop and do not affect the web build  
+**Leaning:** B, if resource_loader.md confirms that no web path reads PNG
 
 ### Q-029: Decompressed records in IndexedDB
 **Asked:** 2026-12-26  
@@ -168,3 +161,25 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **Options:** A. a dev check that compares the load log with the intro manifest / B. manual review of the load log  
 **How to decide:** open when the number of levels makes manual cut review slow; the vfs on_open observer is the data source  
 **Leaning:** B
+
+### Q-032: Progressive LOD for large meshes
+**Asked:** 2026-12-27  
+**Status:** not in v1  
+**Blocks:** nothing in v1. Open world levels need it: one mesh of 1 million triangles is about 20 MB before compression (resource_formats)  
+**Options:** A. split a mesh into LOD levels and load the coarse level first / B. split a large mesh into regional chunks / C. leave meshes whole and accept the size  
+**How to decide:** open with the first open-world level; measure download size and memory per level on the Nokia 5.4  
+**Leaning:** none
+
+### Q-035: What decides which assets share a shared chunk?
+**Asked:** 2026-12-27  
+**Blocks:** bundles.md (chunk section), resource_loader.md, scene_loader.md. ADR-036 keeps the chunk rule open until this is decided  
+**Options:** A. the author lists chunk membership by hand / B. cooker builds it from the load log (vfs on_open) and the dependency graph / C. cooker builds it from the scenes that use each asset  
+**How to decide:** the human chooses after resource_loader.md and scene_loader.md exist. Measure the intro chunk size and the number of duplicate copies per target under each option  
+**Leaning:** none
+
+### Q-037: Which BC7 encoder does cook use?
+**Asked:** 2026-12-27  
+**Blocks:** cooker design. The format itself is fixed by ADR-035  
+**Options:** A. bc7enc / B. ISPC texcomp  
+**How to decide:** check the licence and build of both (verify). Spike on the desktop reference machine: encode one 1024 x 1024 colour, normal and ORM source with each; measure time per texture and error on normal maps  
+**Leaning:** none until the spike; the choice is cook-only and does not change any payload format

@@ -4,9 +4,6 @@ Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to m
 
 | Module | Scope |
 |---|---|
-| `bundles` | [P2, P12] Packed and split archive format reader, `vfs` archive mount backend, chunk manifest, and background download with progress reporting. NOT VFS mount routing (`vfs`) or offline asset building (`cooker`). |
-| `gizmo` | [P3, P6, P8, P10] Immediate-mode 3D/2D debug shapes (lines, boxes, spheres, frustums) and GPU/frame stats overlay shared by physics, scene, and editor. NOT production scene rendering (`renderer`). |
-| `resource_formats` | [P4] Binary runtime schemas and decoders for cooked meshes, skeletons, animation clips, textures, and collision hulls, shared between offline cooker and runtime loaders. NOT VFS byte I/O (`vfs`) or glTF importing (`cooker`). |
 | `resource_loader` | [P2, P4, P12] Async runtime asset loading via `vfs`, dependency resolution, handle-backed caching, desktop hot-reload notifications, and asset load-order logging (feeding P12 archive splitting). NOT `AssetId` definitions (`common`) or offline cooking (`cooker`). |
 | `cooker` | [P4] Desktop-only offline CLI/library: glTF/glb import (`cgltf`/`tinygltf`), `meshoptimizer` (cache/overdraw, quantization, compression, LODs, collision hulls), texture compression, JSON-to-CBOR configs, dependency tracking, and incremental cooking. NOT runtime loading (`resource_loader`). |
 | `scene_loader` | [P5] Scene and prefab serialization (JSON dev / CBOR release), sub-scene instancing, entity ID remapping, and async scene loading via `vfs` and `resource_loader`. NOT runtime ECS queries (`ecs`). |
@@ -25,4 +22,4 @@ Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to m
 | `loading_screen` | [P12] Pre-scene boot and loading screen aggregating progress across `bundles` chunk downloads and `resource_loader` preloads, plus browser context-loss/orientation overlay hooks. NOT portal ads or analytics (`browser_games_portal`). |
 | `telemetry` | [P2, P12] Crash/error reporting hooks, runtime frame/memory/WASM-size budget counters, and asset-load telemetry export (for archive splitting). NOT stack trace capture (`diagnostics`) or text sinks (`logging`). |
 | `profiler` | Draft exists: docs/modules/drafts/profiler.md. CPU zones, frame history, capture export; data only, panel UI elsewhere. NOT `telemetry`, NOT `diagnostics`. |
-
+| `gizmo` | [P3, P6, P8, P10] Immediate-mode 3D/2D debug shapes (lines, boxes, spheres, frustums) and GPU/frame stats overlay shared by physics, scene, and editor. NOT production scene rendering (`renderer`). |

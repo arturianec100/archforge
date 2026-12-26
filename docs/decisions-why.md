@@ -86,7 +86,7 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Scope:** global
 **Context:** Diligent takes HLSL for D3D and Vulkan. The emscripten build has no HLSL to GLSL translator (spike). Diligent ships an offline converter (HLSL2GLSLConverterLib, readme dated 2015 to 2018, no macro expansion, no implicit conversions) and DXC, glslang and SPIRV-Cross used by its own build. The browser cannot compile shaders.
 **Why:** One source and one compiler for all targets. DXC expands macros, which generated shader variants need. The converter's readme limits (no macros, no implicit conversions) and its age make it the weaker path.
-**Amendment reason:** A game ships only compiled payloads, so no game build grows by a compiler and no player sees a shader compile error. Desktop OpenGL gets its own payload from the same HLSL, in the desktop GLSL profile (330 core), and web keeps GLSL ES 300. The source stays one; only the payloads differ per target.
+**Amendment reason (2026-12-25):** A game ships only compiled payloads, so no game build grows by a compiler and no player sees a shader compile error. Desktop OpenGL gets its own payload from the same HLSL, in the desktop GLSL profile (330 core), and web keeps GLSL ES 300. The source stays one; only the payloads differ per target.
 **Rejected in amendment:** DXC and SPIRV-Cross in game builds (size, compile errors visible to the player, a second compile path to test); one GLSL ES payload for desktop too (desktop GL uses its desktop profile, and ES on desktop is not what we test).
 **Rejected:** HLSL2GLSLConverterLib (no macro expansion, strict GLES typing, readme 2015 to 2018); GLSL 4.50 as source (a second source language, and D3D still needs a translation); GLSL ES as the only source (web-only, D3D needs a translation later).
 **Revisit if:** SPIRV-Cross output fails the WebGL2 compile for our shaders, DXC cannot emit SPIR-V for a feature we need, or a game must compile shaders at run time (for example user-authored shaders).
@@ -162,9 +162,12 @@ Superseded ADRs keep one line: the reason of the supersede.
 
 ## ADR-025: VFS paths and schemes
 **Status:** accepted
+**Amended:** 2026-12-26 (`remote://` added for web chunks; read-only; four schemes)
 **Scope:** global
 **Context:** Paths go into scene files, bundle indexes, URLs, shader includes and saves. A path that works on one system and fails on another breaks all of them. macOS stores file names in NFD, other systems use NFC, so one name can open differently.
 **Why:** ASCII game data keeps bundles and URLs identical on every system. Unicode saves let players name files in their language. NFC makes macOS and other systems agree.
+**Amendment reason (2026-12-26):** The CDN for web serves brotli or gzip, but not Range requests or CORS. Chunks must come from the page's origin, and bundles must not know the network. A scheme hides where bytes come from: bundles reads `remote://` through vfs, and the fetch function never appears in a public API.
+**Rejected in amendment:** a fourth scheme named `cdn://` (it names an origin that may differ per portal); a fetch function in vfs's public API (exposes where a file comes from); query strings for cache busting (some portals strip them); chunks on another origin (not supported).
 **Rejected:** ASCII everywhere (saves cannot use the player's language); Unicode in `res://` (bundle indexes and URLs would differ by system and normalization); case folding (Windows and web URLs differ, and folding changes names silently); OS-native paths (break on web).
 **Revisit if:** a platform compares names in a way NFC does not cover, or players need symbols in save names.
 
@@ -176,13 +179,14 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Rejected:** writable handles on all schemes (browsers do not map them, and a closed tab leaves half-written files); read-only `res://` in the editor (the editor could not write its sources).
 **Revisit if:** a real save or asset cannot be written in one buffer, which makes streaming writes necessary.
 
-## ADR-027: Asset format versions and migration chain (editor only)
+## ADR-027: Asset format versions per type; migration chain (editor only)
 **Status:** accepted
+**Amended:** 2026-12-27 (one version per Resource type, not per file root; ADR-037)
 **Scope:** global
-**Context:** Custom asset formats of a game change often before its first release, and seldom after. The engine's own formats change rarely. The game executable and its assets ship together, so the game does not migrate assets. The editor must open assets of any earlier version, as Godot does.
-**Why:** The game carries no migration code for files that never reach it. The chain grows slowly after release, and each step is short and tested.
-**Rejected:** one converter build per old version (the user must know which editor opens which asset); migrations in the game (code and tests in every shipped build for files that never exist there).
-**Revisit if:** the chain grows past about 50 steps, or a change cannot be written as a step over the file root data.
+**Context:** Custom asset formats of a game change often before its first release, and seldom after. The engine's own formats change rarely. The game executable and its assets ship together, so the game does not migrate assets. The editor must open assets of any earlier version, as Godot does. Since ADR-037 the set of saved types is open. One version for the whole file would bump every file on any change to any type.
+**Why:** A version per type lets one type migrate without touching the others. Small changes need no version: unknown fields are skipped and missing ones take their defaults (serialization B6, B7). The game carries no migration code for files that never reach it, and the chain grows slowly after release, one short tested step at a time.
+**Rejected:** one version per project (any change bumps every file); one converter build per old version (the user must know which editor opens which asset); migrations in the game (code and tests in every shipped build for files that never exist there); no version (silent misreads).
+**Revisit if:** the chain grows past about 50 steps for one type, or a change cannot be written as a step over the fields of one type.
 
 ## ADR-028: 32-bit stable ids (replaces ADR-019)
 **Status:** accepted
@@ -224,10 +228,12 @@ Superseded ADRs keep one line: the reason of the supersede.
 
 ## ADR-032: File formats belong to the module that reads them
 **Status:** accepted
+**Amended:** 2026-12-26 (a Resource type's file format is the generic one of ADR-037; other formats keep the reader's rule)
 **Scope:** global
 **Context:** Several modules write files: the cooker, the editor, scene and save files, the gui pack manifest, the user settings. A writer that declares its own structure can drift from the reader, and the error shows only when a file fails to load.
 **Why:** One definition per format. The reader already has to parse the format, so it is the natural owner. Writers reuse the reader's types, and a format change is made in one module. This is the same rule as ADR-031 applied to files.
-**Rejected:** the writer owns the format (two copies of the structure, which ADR-031 forbids for facts); a shared schema file read by all modules (an extra tool and a second source).
+**Amendment reason (2026-12-26):** Resource types (ADR-037) are saved by the engine, so they have one generic file format and no module declares it. Cooked binary formats (ShaderPackage, resource_formats) need alignment and no pointers, which the JSON and CBOR path does not give, so their readers keep the rule above.
+**Rejected:** the writer owns the format (two copies of the structure, which ADR-031 forbids for facts); a shared schema file read by all modules (an extra tool and a second source); a generic format for binary cooked data (JSON and CBOR cannot give alignment without pointers).
 **Revisit if:** a format gets several readers of equal standing; then it gets its own module.
 
 ## ADR-033: Render settings are strategic or numeric
@@ -246,3 +252,36 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Cost:** one exposure value cannot serve a bright exterior and a dark interior. Games set exposure per scene at first; automatic exposure comes later.
 **Rejected:** abstract intensity (no shared meaning between games, every game retunes); candela for all lights (bulbs are rated in lumens); exposure per light (a light has no exposure of its own).
 **Revisit if:** games need automatic exposure in v1, or the 1/d² model is replaced by a model that needs other units.
+
+## ADR-035: Textures are cooked per target; no runtime transcoding
+**Status:** accepted
+**Closes:** Q-006 (texture part; the format of resource_formats), Q-033 (weak devices: placeholder, no fallback format), Q-034 (procedural textures in v1)
+**Scope:** global
+**Context:** WebGL2 scans of 2026-12-26: Adreno 610 (Nokia 5.4, Chrome 156) has ETC2 and ASTC, no S3TC, no BC. RX 6600 XT (Chrome 156) and Steam Deck (Chrome 157) have ETC2, ASTC, S3TC and BC. The human reports that open-source Radeon drivers may report ASTC and then emulate it through compute shaders; this is not measured. No iOS device is available; iOS is assumed to match Android. A runtime transcoder (KTX2 with BasisU) costs CPU on every load on Snapdragon 662 and adds a library to the web binary (size not measured).
+**Why:** The target of a build is known when cook runs, so one payload per target needs no transcoder at run time. This applies the rule of ADR-015 to textures: the game compiles nothing and gets only the payload its device can read. Web gets ASTC, with ETC2 for devices without ASTC; desktop gets BC7 for colour and ORM, and BC5 for normals (BC3 with the DXT5nm layout on desktop browsers, where BC5 is absent). ASTC is not used on desktop even when the driver reports it. The desktop choice assumes Windows as the v1 target, as the human asked; Linux is checked later.
+**Rejected:** KTX2 with BasisU (CPU transcode on every load, a new library, lower quality for ETC1S); ETC2 only (desktop Radeon may emulate it, and BC is still needed); RGBA8 everywhere (four times the memory and download); ASTC on desktop (emulated on Radeon, unmeasured); a fallback RGBA8 payload for weak devices (the human decided these devices are not supported).
+**Revisit if:** a real device with none of the listed payloads turns up; the number of targets exceeds about six; a native ASTC path on Radeon is measured as real and fast; BC7 cook time becomes a blocker for the editor's round trip.
+
+## ADR-036: Asset identity, names and targets
+**Status:** accepted
+**Scope:** global
+**Context:** Godot keeps a `.import` file beside each source and Unity keeps a `.meta` file with a GUID. Both let a file move or be renamed without breaking references. A path stored in data breaks on rename. A cooked name built from the source name would map `level1.scn` and `level1.res` to one name, and it would multiply names once per target.
+**Why:** The id lives in the `.meta`, so it survives rename, move and copy inside the project. Data holds ids, not paths. Cooked files carry only the id, so the target sits in the chunk path, not in the asset's name. Two sources with one base name are a cook error, so no second asset of the same thing appears silently.
+**Rejected:** the path as identity (rename breaks every reference); a content hash as identity (every edit changes the id and breaks references); the extension in the cooked name (two files for one thing); one chunk set for all targets (not decided, see Q-035).
+**Revisit if:** the chunk grouping (Q-035) changes the chunk rule of this entry; a project must keep its ids when copied into another project; 52 bits prove too few for one project (about 4.5 × 10^15 ids; not a risk now).
+
+## ADR-037: Resource: any registered class saves and loads
+**Status:** accepted
+**Scope:** global
+**Context:** In Godot, every Resource subclass is saved and loaded with its reflected properties, and the engine does the format; users write no serialization. Here, each data type had a format planned by hand (materials, scenes, generated textures), which means a second copy of each type's fields, and drafts described those fields twice. The editor inspector must show any saved type, so its field list must come from reflection.
+**Why:** One mechanism for every saved type. Serialization, the editor, the cooker and the loader read one field list (the rule of ADR-031, one copy of each fact). A new type needs a class and a tag, not a format. Storing only fields that differ from the default keeps diffs short, as in Godot. Files of a type are named by content, not by extension, so one extension (`.res`) serves all resources and the tag decides the class.
+**Rejected:** a hand-written format per type (a second copy of the fields, and drift); schema files made in the editor as the only description (a shader's value types need C++, and the schema would not be checked at compile time); storing all fields (long diffs, and a changed default would not show in git); raw pointers and handles in resources (a file could not restore them); the class chosen by file extension (one extension per class does not scale).
+**Revisit if:** a saved field type cannot be described by reflection; defaults-only storage causes silent changes that the team cannot review; the editor must create new types, not only instances (then the schema question for materials opens again).
+
+## ADR-038: binassets/ is outside git and known to the engine
+**Status:** accepted
+**Scope:** global
+**Context:** Binary files (PNG, glTF, audio) make git repositories large. Two snapshots (current and old) and garbage collection were considered and dropped by the human. Third-party tools update binaries in place. A path in the `.meta` lets a tool replace a file without the editor, and a content hash in the `.meta` only warns on mismatch. The human wants git to ignore the directory while the editor integrates it.
+**Why:** Git keeps only text and `.meta` files. The editor shows a missing file at once, with its id and path. A path relative to the binassets root keeps the `.meta` valid when the project moves, and the root is set per project, so no path in git depends on one machine. A hash mismatch is a warning, so a silent replacement is visible without making the hash an identity.
+**Rejected:** Git LFS (a hosting service and quotas, verify); a content hash as the file name (every replaced file breaks its reference, and a renaming tool needs a rename step); sync and garbage collection inside the engine or cooker (the human chose external tools); a path relative to the project root (ties the `.meta` to the project layout).
+**Revisit if:** a second project must share one binassets root; a silent replacement reaches a build and the warning is not enough (then the hash becomes a rule); the `.meta` tree becomes slow to scan.

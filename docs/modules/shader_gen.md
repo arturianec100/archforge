@@ -14,26 +14,28 @@ Limit: 200 lines.
 - Template engine: jinja2cpp (Q-017, decided 2026-12-25). (confirmed)
 - Aspects are text folders. Engine defaults are in res://engine/aspects/, game aspects in game assets. (confirmed, S-1)
 - Tool versions are not part of the variant id. The cooker's cache key holds them. (decided 2026-12-25)
-- ShaderPackage and MaterialSchema are types and file formats of their reader modules (renderer, materials). This module builds the values and calls their write functions. (decided 2026-12-25)
+- The parameter list of a material schema is data (Q-036, option A): shader_gen builds the ParamEntry list from aspect defaults and writes the MaterialSchema through save_resource (ADR-037). (decided 2026-12-27)
+- ShaderPackage is a cooked binary format of renderer (ADR-032): shader_gen writes it through renderer's write function, not through the Resource path. (decided 2026-12-27)
 - Lighting, shadows and post-processing are aspects. Their strategic choices (the light window function, the tone curve operator, the bloom on/off, the shadow kind) are variants. Their numeric values are parameters. (decided 2026-12-25, ADR-033)
 
 ## Purpose
-Offline generation of shader source from aspects, templates and argument structs, for each target and quality tier. Running the external compilers and translators. Reflection of the results. Building ShaderPackage and MaterialSchema values and saving them through the write functions of renderer and materials.
-It is NOT runtime loading (renderer, materials), NOT material definitions or values (materials), NOT GPU objects (renderer), NOT the cooker's scanning, caching and job order (cooker, not yet designed), NOT game ArgStruct declarations (game code), NOT the editor UI.
+Offline generation of shader source from aspects, templates and argument structs, for each target and quality tier. Running the external compilers and translators. Reflection of the results. Building ShaderPackage and MaterialSchema values and saving them through renderer's and resource's write functions.
+It is NOT runtime loading (renderer, materials), NOT material definitions or values (materials), NOT GPU objects (renderer), NOT the cooker's scanning, caching, AssetId assignment and job order (cooker, not yet designed), NOT game ArgStruct declarations (game code), NOT the VariantTable (cooker), NOT the editor UI.
 
 ## Public API
-- AspectFolder: one aspect folder. File names are slot names (Design rules).
+- AspectFolder: one aspect folder. File names are slot names (Design rules). Each aspect has a defaults.json with the parameters it declares.
 - Template: id, version and text. Rendered through TemplateEngine, an interface over jinja2cpp.
-- generate_variant(VariantKey, aspect folders, BackendKind): returns GeneratedSource: HLSL text, slot map and linter text. The pass kind (Lit or Depth) is part of the request.
-- compile_variant(GeneratedSource, CompileSettings): returns VariantOutput: a ShaderPackage value and a MaterialSchema value.
+- generate_variant(VariantKey, aspect folders, BackendKind, pass kind): returns GeneratedSource: HLSL text, slot map, parameter list and linter text.
+- compile_variant(GeneratedSource, CompileSettings): returns VariantOutput: a ShaderPackage value (renderer type) and a MaterialSchema value (materials type, with params, layout_hash; package is left empty for the cooker to set, B38).
 - UiShaderSource: template text of a ui_shader, its source files, entry points, the name of its ArgStruct and build settings. Material Ui definitions (materials) name it by id.
 - ArgStruct: read through reflection from the game's registration. Fields have a name, a type and annotations (range, category, source). Types: float, int32_t, bool, Vector2, Vector3, Vector4, Color, enum (stored as int32_t), texture. Nested structs and arrays are not types.
 - generate_args_block(ArgStruct): HLSL cbuffer ui_args, std140 offsets and the 32-bit layout hash.
 - generate_light_block(): HLSL cbuffer for the frame light block (32 entries, renderer B41), its std140 offsets and the 32-bit layout hash. Generated once for the lighting aspect.
 - compile_ui_shader(UiShaderSource, ArgStruct, CompileSettings): returns VariantOutput for one target.
+- write_outputs(VariantOutput, AssetId, output folder): writes the package through renderer's write function and the schema through resource's save_resource. Both files are named by their AssetId (ADR-036).
 - CompileSettings: target (Compatibility or Advanced), argument block size limit (from config render.arg_block_max_bytes), and the paths of the external tools.
 - ShaderCompiler: interface over the external programs. Tests install a fake.
-- GenError (enum class): UnknownSlotFile, SchemaMismatch, CompileFailed, TemplateInvalid, TooManyInstanceSlots, ArgsTooLarge, ArgsFieldUnsupported, ArgsNameReserved, LightLayoutMismatch.
+- GenError (enum class): UnknownSlotFile, SchemaMismatch, CompileFailed, TemplateInvalid, TooManyInstanceSlots, ArgsTooLarge, ArgsFieldUnsupported, ArgsNameReserved, LightLayoutMismatch, WriteFailed.
 
 ## Consumer summary
 For the cooker and the editor, which run this module offline.
@@ -41,6 +43,7 @@ For the cooker and the editor, which run this module offline.
 - compile_ui_shader needs the ArgStruct, which the cooker and the editor obtain by running the game's reflection registration (B16).
 - The argument block and the light block are generated, never written by hand. Their layout hashes are stored in the package and in the schema (B17, B22, B32).
 - The variant id depends on VariantKey, pass kind, target and quality tier (B13). Tool versions belong to the cooker's cache key.
+- write_outputs is the only way outputs reach disk (B25). The cooker assigns AssetIds and sets the package AssetId in the schema before the schema is written (B38).
 - Errors come back as GenError values. The log names the aspect, the template, the target or the field.
 - Game code never calls this module. It reads packages through renderer and schemas through materials.
 - Threading: one thread per run. Each external tool runs as a child process, one at a time (B27).
@@ -55,9 +58,9 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 - B4: The template sets the slot order. Fragments in one slot follow the aspect order of the material.
 - B5: The linter text marks each aspect's code with BEGIN and END lines. The shader output has no markers.
 - B6: Compiler and translator errors are reported as the tool produced them. They are not mapped to aspects.
-- B7: A parameter declared by the shader and missing from defaults.json is a warning, and its value is 0.
+- B7: A parameter declared by the shader and missing from defaults.json is a warning, and its value is 0 of the kind the shader declares.
 - B8: A defaults.json entry with no shader declaration gives SchemaMismatch.
-- B9: A defaults.json type that differs from the declared type gives SchemaMismatch.
+- B9: A defaults.json value whose kind differs from the declared type gives SchemaMismatch. The kinds are the closed set of reflection (ValueKind): Float, Int32, Bool, Vector2, Vector3, Vector4, Color, TexturePath.
 - B10: An unknown key in a defaults entry gives SchemaMismatch.
 - B11: Hints and ranges do not change the variant id.
 - B12: Instance-scope values that do not fit instance_data_bytes of the target give TooManyInstanceSlots. The check runs for each target the build contains.
@@ -73,7 +76,7 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 - B22: The package and the schema store the block layout and its 32-bit layout hash. materials compares the schema hash with the package hash (materials B23).
 - B23: A ui_shader with a Clock field gives an animated package (materials B24).
 - B24: A field name that is an HLSL reserved word, or starts with arf_, gives ArgsNameReserved.
-- B25: Results are written only through the write functions of renderer (ShaderPackage) and materials (MaterialSchema). Those functions write whole files (ADR-026).
+- B25: Outputs reach disk only through write_outputs: the package through renderer's write function, the schema through resource's save_resource. Both write whole files (ADR-026). shader_gen never writes a file of its own format.
 - B26: One macro per target reads the i-th vec4 of the current instance, arf_instance_vec4(i). A template that names an attribute or a buffer gives TemplateInvalid.
 - B27: Each external tool runs as a child process. A missing executable or a non-zero exit gives CompileFailed, with the tool's message in the log. Tools run one at a time (default).
 - B28: A target that fails writes nothing. A package is written only when every requested payload exists (default).
@@ -84,6 +87,10 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 - B33: Light window function and tone curve operator are strategic: each is a template choice in the lighting or post aspect, and a different choice is a different variant. Their numeric parameters are materials parameters or PostSettings values and do not change the variant (ADR-033).
 - B34: Bloom on/off is strategic. A bloom-off build of the composition shader has no bloom sampling code; it is a separate variant of the post pass (ADR-033).
 - B35: Shadow kind is strategic: the lit variant samples the shadow map only when the shadow aspect is included. Without shadows the variant has no shadow sampling code.
+- B36: The ParamEntry list of a schema is built from the defaults of the aspects, in aspect order and then declaration order (defaults.json order). Each entry has a name, a ValueKind, a default of that kind, and the hints and limits the aspect gives (decided 2026-12-27).
+- B37: A schema entry's offset is its std140 offset in the argument block (Surface material scope) or in the instance block (instance scope). The layout hash is the hash of the ordered (name, kind, offset) list.
+- B38: The cooker sets MaterialSchema.package to the AssetId it assigns to the ShaderPackage. shader_gen leaves that field empty. write_outputs refuses to write a schema whose package is empty (WriteFailed).
+- B39: write_outputs returns WriteFailed when a write fails. Files already written for the same call stay; the cooker removes them (default).
 
 ## Design rules
 - Slot file names, used by the template in this order:
@@ -112,10 +119,11 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 None.
 
 ## Test strategy
-Tests use doctest (ADR-010) in tests/shader_gen_test.cpp. Fakes: a ShaderCompiler fake that returns canned bytes and errors; fixture aspects, templates and an ArgStruct in tests/fixtures/shader_gen/. The write functions of renderer and materials run against the in-memory vfs fake.
+Tests use doctest (ADR-010) in tests/shader_gen_test.cpp. Fakes: a ShaderCompiler fake that returns canned bytes and errors; a fake resource save function that records the values it receives; fixture aspects, templates and an ArgStruct in tests/fixtures/shader_gen/. The write function of renderer runs against the in-memory vfs fake.
 - Each file maps to its slot. An empty file is unfilled (B3). An unknown slot file gives UnknownSlotFile and the aspect name (B2).
 - The linter text has markers, the output has none (B5).
-- Missing defaults warn and use 0 (B7). A missing shader declaration and a type mismatch give SchemaMismatch (B8, B9). An unknown key gives SchemaMismatch (B10).
+- Missing defaults warn and use 0 of the declared kind (B7). A missing shader declaration and a kind mismatch give SchemaMismatch (B8, B9). An unknown key gives SchemaMismatch (B10).
+- ParamEntry list order and kinds match the aspect order (B36). Offsets equal the block offsets, and the layout hash changes when an offset changes (B37).
 - A hint change keeps the variant id (B11). A target, pass kind or quality tier change changes it (B13). Golden variant id values.
 - TooManyInstanceSlots for the small target and not for the large one (B12).
 - The same template gives the attribute macro on Compatibility and the buffer macro on Advanced. A template that names an attribute gives TemplateInvalid (B26).
@@ -129,12 +137,12 @@ Tests use doctest (ADR-010) in tests/shader_gen_test.cpp. Fakes: a ShaderCompile
 - An aspect that writes SV_Target directly gives TemplateInvalid (B31).
 - A lighting aspect with a different light layout gives LightLayoutMismatch (B32).
 - A bloom-off composition variant has no bloom sampling code (B34). A shadow-free lit variant has no shadow sampling code (B35).
-- Results are written only through the renderer and materials write functions (B25).
+- write_outputs writes through the renderer and resource functions only (B25). An empty package field in the schema gives WriteFailed and writes nothing (B38). A failed second write reports WriteFailed (B39).
 - One desktop integration test runs the real DXC and SPIRV-Cross. It is tagged, and excluded from the default run and from web builds.
 
 ## Decisions
-- Global ADRs followed: ADR-015, ADR-025, ADR-026, ADR-027, ADR-030, ADR-032, ADR-033, ADR-034.
-- Module decisions, 2026-12-25 (no ADR): the ui_shader definition is a materials kind and its template text is here (variant B); Q-017 is closed as jinja2cpp; the compilers are external programs (ADR-015, amended); the variant id excludes tool versions; ShaderPackage and MaterialSchema belong to their reader modules; depth-only variants are generated automatically from the lit template (B30); the light window function, tone curve operator and bloom on/off are variant choices.
+- Global ADRs followed: ADR-015, ADR-025, ADR-026, ADR-027, ADR-030, ADR-032 (ShaderPackage keeps renderer's format), ADR-033, ADR-034, ADR-036 (output names are AssetIds), ADR-037 (MaterialSchema is a Resource).
+- Module decisions, 2026-12-25 (no ADR): the ui_shader definition is a materials kind and its template text is here (variant B); Q-017 is closed as jinja2cpp; the compilers are external programs (ADR-015, amended); the variant id excludes tool versions; depth-only variants are generated automatically from the lit template (B30); the light window function, tone curve operator and bloom on/off are variant choices.
+- Module decisions, 2026-12-27 (no ADR): the parameter list is data built here (Q-036 option A, B36); the package AssetId is set by the cooker (B38); the VariantTable is written by the cooker, not here.
 - Ui argument values are MaterialInstance values in materials (2026-12-25). The question of the owner is closed.
-- The cooker owns the cache key, including tool versions (not yet written).
-
+- The cooker owns the cache key, including tool versions, and the AssetIds of its outputs (not yet written).

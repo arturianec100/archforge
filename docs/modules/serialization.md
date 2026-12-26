@@ -4,111 +4,94 @@ Contract only. Implementation details are read from code.
 Headers and .cpp files are written from this doc by an implementation agent.
 
 ## Requirements (from the human)
-- Encoding and decoding of reflected types to JSON and to CBOR, with the same semantics. (confirmed)
-- JSON is the text format for authored and development data. CBOR is the binary format for shipped data.
-  Both are compiled into every build; the caller chooses the format. (suggested by chat)
-- JSON library: yyjson, used through its C API. Our C++20 wrapper adds ranges over arrays and objects.
-  The library does not provide struct <-> JSON conversions; we map fields through reflection. (confirmed)
-- CBOR library: TinyCBOR. (confirmed)
-- 64-bit integers keep their exact value in JSON (written as numbers, read exactly; checked at library
-  choice). Reason: AssetId and other 64-bit values exceed 2^53. (confirmed)
-- Field keys: JSON uses the serialization key (reflection B15); CBOR uses its 32-bit stable id. (confirmed)
-- Structs: JSON object with string keys; CBOR map with uint32_t keys (the stable id of each field). (confirmed)
-- Maps with string keys: JSON object; CBOR map with text keys. (default)
-- Arrays of pairs are not used. (confirmed)
-- Type tags of polymorphic values: JSON uses the registered type name, CBOR uses its 32-bit stable id. (confirmed)
-- Unknown fields are logged as a warning and skipped; they are not kept. (confirmed)
-- Versions are kept per data category: assets (scenes and prefabs are assets), saves, settings. Each file
-  root holds one integer version of its category. (confirmed)
-- This module has no migration code. Asset migrations live in the editor (ADR-027); save migrations live in
-  savegame. (confirmed)
-- Errors are returned by value (expected). Overloads that write into a caller's buffer come later, as new
-  functions; existing calls do not change. (confirmed)
+- Encoding and decoding of plain reflected values (scalars, strings, enums, vectors, colour, aggregates, sequences, maps) to JSON and to CBOR, with the same meaning. (confirmed)
+- JSON is the text form for authored and development data. CBOR is the binary form for release data. Both are compiled into every build. The caller chooses the form. (confirmed)
+- JSON library: yyjson, through its C API, with our own C++20 wrapper. CBOR library: TinyCBOR. The libraries do not convert structs; fields are mapped through reflection. (confirmed)
+- 64-bit integers keep their exact value in both forms, including values above 2^53. (confirmed)
+- Keys: JSON uses the serialization key (reflection B15); CBOR uses the 32-bit stable id of that key. (confirmed)
+- Maps with string keys: JSON object, CBOR map with text keys. Maps with integer or enum keys: JSON object whose keys are decimal text or enum names; CBOR map with the key values. Arrays of pairs are not used. (confirmed for string keys and for no pairs; the rest default)
+- Unknown fields are skipped and reported to the caller, who logs a warning. (confirmed)
+- No file root. Files of Resource classes have their root, type tag and version, in the resource module (ADR-037). Serialization never checks a version or a category. (decided 2026-12-27)
+- Resource references (a shared pointer to a Resource, a ResourceRef) are not encoded here. The resource module passes a reference codec for those kinds. (decided 2026-12-27)
+- Polymorphic values with type tags are not part of this module. A polymorphic object is a Resource class with its tag (resource). (decided 2026-12-27)
+- Errors are returned by value (expected). Overloads that write into a caller's buffer come later, as new functions. (confirmed)
 
 ## Purpose
-Turns reflected values into JSON or CBOR text and bytes, and back, with one error type and one file root
-format. Serves config, scene_loader, savegame, cooker and the editor.
-NOT: the type description (reflection), file access (vfs), migrations (editor for assets, savegame for
-saves), GPU binary layouts (resource_formats).
+Encodes and decodes plain reflected values and the fields of one object, in JSON and CBOR, with one set of rules. Owns SerFailure and its kinds.
+It is NOT file roots, file versions and tags (resource), NOT file access (vfs), NOT the list of field kinds and value kinds (reflection), NOT Resource references (resource), NOT migrations (editor, savegame), NOT GPU binary formats (resource_formats, renderer).
 
 ## Public API
-- Encode and decode for JSON and for CBOR. Encode of a reflected value returns text or bytes. Decode takes
-  text or bytes and returns the value, or an error.
-- File root: an object (JSON) or a map (CBOR) with three entries: category, version, data. Their keys are
-  the stable ids in CBOR and names in JSON, as for any struct (B3).
-- Category: an enum class of the data categories (assets, saves, settings). Version: one integer per category,
-  owned by the caller that uses the category.
-- SerError: an enum class of error kinds (B9), plus the path of the failing element as text.
-- Range wrapper (internal to the module, no yyjson or TinyCBOR type in any header of other modules).
+- `encode_json(value)` and `decode_json<T>(text)`: values of the plain kinds, returning text or a SerFailure. Plain kinds are those of reflection B23 except ResourcePtr, ResourceRef and Unsupported.
+- `encode_cbor(value)` and `decode_cbor<T>(bytes)`: the same for CBOR.
+- `ObjectWriter` (one per form): writes one object as a set of fields. The caller gives each field's reflected key and value; the caller chooses which fields to write (resource B3).
+- `ObjectReader` (one per form): reads one object as a set of (key, value) pairs. The caller matches keys to its fields, reports unknown keys, and keeps defaults for missing ones (B6, B7).
+- `ReferenceCodec`: an interface with a write and a read function for each reference kind (ResourcePtr, ResourceRef). Implemented by resource and passed to the object writer and reader.
+- `SerFailure`: a kind (SerError, below) and the path of the failing element, as text, for example `params[2].default`.
+- `SerError` (enum class): Malformed, Truncated, TypeMismatch, UnknownEnumName, InvalidKey, NonFinite, RefUnsupported.
 
 ## Consumer summary
-- Encode and decode take reflected types; the same value round-trips in JSON and in CBOR (B1, B2).
-- Decode returns expected. On error, SerError gives a kind and the path of the failing element (B9).
-- A file root with another category or version fails with an error and gives no partial value (B8).
-- Unknown fields are skipped with a logged warning (B6). Missing fields keep their default value (B7).
-- 64-bit integers keep their exact value in both formats (B5).
-- Maps decode to maps with the same keys and values in both formats (B14).
-- Handle<Tag> and raw pointers cannot be serialized. References between objects are the caller's job.
-- Calls are pure. Types must be registered at startup (reflection B8). Safe from any thread after startup.
+For agents of modules that encode values or write Resource fields: resource, config, bindings, editor.
+- Encode and decode plain values in either form; the same value round-trips and both forms agree (B1, B2).
+- Decode returns a value or a SerFailure with a kind and a path. No partial value is returned (B8, B17).
+- A field's JSON key is its serialization key and its CBOR key is a 32-bit id of that key (B3).
+- Unknown fields are reported to the caller, who logs them. Decoding still succeeds (B6). Missing fields are the caller's default (B7).
+- Writers write the fields the caller passes, in the order given (B10). Which fields to write is the caller's decision.
+- Float NaN and infinity are rejected on encode (B9). Maps with an undecodable key fail with InvalidKey (B13).
+- Resource references go through the ReferenceCodec the caller passes; without one they fail with RefUnsupported (B18).
+- Encoding and decoding are pure and may run on any thread (B16).
 
 ## Threading model
-Pure functions with no shared state. Safe to call from any thread once reflection registration has
-finished at startup. Agrees with docs/constraints.md.
+Pure functions over values and bytes. No shared state and no file access. Safe from any thread. Agrees with docs/constraints.md.
 
 ## Behavior rules
-- B1: For every reflected type, decode(encode(v)) equals v, in JSON and in CBOR.
-- B2: Decoding the JSON of v and decoding the CBOR of v give equal values.
-- B3: The JSON key of a struct field is its serialization key; the CBOR key is the 32-bit stable id of that key.
-- B4: A polymorphic value is written as its type tag and its data. The JSON tag is the registered name, the
-  CBOR tag is the 32-bit stable id of that name. An unknown tag gives SerError kind UnknownType.
-- B5: 64-bit integers keep their exact value in both formats, including values above 2^53 and the limits
-  of int64 and uint64. (default)
-- B6: An unknown field is logged as a warning and skipped. The decode succeeds. (confirmed)
-- B7: A missing field keeps the default value of its member. It is not an error. (default)
-- B8: The file root is checked first: category and version. A mismatch gives SerError kind CategoryMismatch
-  or VersionMismatch. No data is read and no partial value is returned.
-- B9: Malformed input gives an error with a kind and a path. It never traps and never reads past the input.
-- B10: Encoding a non-finite float gives SerError kind NonFinite and writes nothing. (default)
-- B11: The same value gives the same bytes. JSON keys are written in declaration order. (default)
-- B12: Floats round-trip exactly in JSON (shortest exact representation). Verified at library choice.
-- B13: An enum is written by name in JSON and by value in CBOR. An unknown name gives SerError kind
-  UnknownEnumName. (default)
-- B14: A map key that cannot be decoded gives SerError kind InvalidKey and the path of the map. (default)
+- B1: For every plain kind, decode of encode of a value gives an equal value, in JSON and in CBOR.
+- B2: Decoding the JSON of a value and decoding the CBOR of the same value give equal values.
+- B3: A field's JSON key is its serialization key (reflection B15). Its CBOR key is the 32-bit stable id of that key (ADR-028).
+- B4: removed (polymorphic values are not in this module; resource B9 covers tagged objects).
+- B5: 64-bit integers keep their exact value in both forms, including values above 2^53 and the limits of int64 and uint64. (default)
+- B6: An unknown field is reported to the caller through ObjectReader. Decoding of the object succeeds (confirmed).
+- B7: A missing field is not an error. Serialization reports which fields were present; the caller keeps its default. (default)
+- B8: Malformed input gives a SerFailure with kind Malformed, Truncated or TypeMismatch and the path of the element. It never traps and never reads past the input (confirmed).
+- B9: Encoding a NaN or infinite float gives NonFinite and writes nothing (default).
+- B10: The same value and the same field order give the same bytes. JSON keys are written in the order the caller passes them (default).
+- B11: Floats round-trip exactly, in the shortest form that does so (default; verify with yyjson).
+- B12: An enum is written by name in JSON and by value in CBOR. An unknown name gives UnknownEnumName (default).
+- B13: A map key that cannot be decoded gives InvalidKey and the path of the map (default).
+- B14: Sequences are arrays in both forms. A sequence is never written as an array of pairs (confirmed).
+- B15: A value of the wrong kind for its field (a string where a number is expected) gives TypeMismatch with the path (default).
+- B16: Encoders and decoders are pure: no file access, no global state, no version or category check (ADR-037; the version check is in resource).
+- B17: A decode that fails returns no value. An encode that fails writes no bytes (default).
+- B18: A ResourcePtr or ResourceRef field is handed to the ReferenceCodec. Without a codec the field gives RefUnsupported (default).
+- B19: AssetId values are plain unsigned 64-bit integers (52 bits used, ADR-036). Round trip is exact in both forms.
 
 ## Design rules
-- Types are described only by reflection; this module adds no registration of its own.
-- AssetId is written as an unsigned 64-bit integer. Only 52 bits are used (common, AssetId).
-- std::variant is written like a polymorphic value, with a tag for each alternative. (default)
-- Sequences are arrays in both formats.
-- A struct is a JSON object with its serialization keys and a CBOR map with uint32_t keys (B3).
-- A map with string keys is a JSON object and a CBOR map with text keys. (default)
-- A map with another key type: in JSON an object whose keys are the decimal text of the integer, or the
-  enum name for an enum key; in CBOR a map with keys of the same type (an enum key is its value). (default)
-- Maps are never written as arrays of pairs.
-- The root keys are category, version, data, in this order.
-- The caller owns the version constants of its category. This module writes and checks them only.
-- The data of a file is read only after its root passes (B8).
-- yyjson and TinyCBOR are used only inside the .cpp files of this module.
+- Kinds handled here: Scalar (bool, integers, float), String, Enum, Vector2, Vector3, Vector4, Color, Aggregate (through reflected_fields), Sequence, Map with string, integer or enum keys. Kinds from reflection B23 that this list does not contain are not encoded here.
+- Plain value of an AssetId is an unsigned 64-bit number. Resource references in files use the resource module's form (ADR-036).
+- JSON and CBOR share one walker for values. The per-form object writer and reader sit behind one interface. A shared visitor for streaming is open (Q-019).
+- yyjson and TinyCBOR are used only in .cpp files of this module. No library type appears in a header.
+- Numbers: JSON integers in full precision; floats in shortest exact form; NaN and infinity are rejected (B9).
+- Error paths use the reflected names and indices, for example `params[2].default`.
+- The module has no root object of its own. Any wrapper of a file (type tag, version, nested table) belongs to resource.
 
 ## User messages
 None.
 
 ## Test strategy
-doctest, one file tests/serialization_test.cpp (ADR-010). Input and output are in-memory byte buffers and
-strings; no vfs and no fakes beyond a logging sink that records messages (the in-memory sink of logging;
-its name is in logging.md when written).
-- Round trip for sample types with every field kind: scalars, strings, enums, nested structs, sequences,
-  maps, a polymorphic value, AssetId (B1).
+doctest, one file tests/serialization_test.cpp (ADR-010). Input and output are in-memory byte buffers and strings. The reference codec is a fake that returns fixed objects.
+- Round trip for sample types with every plain kind: scalars, strings, enums, vectors, colour, nested aggregates, sequences, maps with string, integer and enum keys, AssetId (B1).
 - Parity: JSON and CBOR of the same value decode to equal values (B2).
-- Golden files: the exact JSON text and CBOR bytes of one sample (B3, B11), updated only by a deliberate step.
-- 64-bit boundaries: 2^53 + 1, int64 min and max, uint64 max, in both formats, as values and as map keys (B5).
-- Maps: string keys, integer keys and enum keys, in both formats; a bad key gives InvalidKey (B14).
-- Unknown and missing fields: the warning is recorded and the default is kept (B6, B7).
-- Root mismatch: wrong category and wrong version give the right kind and no value (B8).
-- Corrupt input corpus: truncated text, bad types, bad tags, bad enum names, bad keys; each gives an error with a path (B9).
-- Non-finite floats (B10), float round trip (B12), enum by name and value (B13).
-- Type tags: known and unknown (B4).
+- Golden files: exact JSON text and CBOR bytes of one sample (B3, B10).
+- 64-bit boundaries: 2^53 + 1, int64 minimum and maximum, uint64 maximum, in both forms, as values and as map keys (B5, B19).
+- Maps: string keys, integer keys and enum keys in both forms; a bad key gives InvalidKey (B13).
+- Unknown field reported and decode succeeds (B6); missing field left to the caller (B7).
+- Corrupt input corpus: truncated text, bad types, bad enum names, bad keys; each gives a SerFailure with a path (B8, B12, B13, B15).
+- NaN and infinity on encode give NonFinite and no bytes (B9, B17).
+- Float round trip (B11). Enum by name and by value (B12).
+- A ResourcePtr field with the fake codec round-trips; without a codec it gives RefUnsupported (B18).
+- A decode failure returns no value (B17).
 
 ## Decisions
-- Global: ADR-027 (asset versions and migration chain, editor only), ADR-028 (32-bit stable ids; replaces ADR-019).
-- Open: Q-019 (streaming visitor), blocks a later streaming API only. Does not block this contract.
+- Global ADRs followed: ADR-028 (32-bit stable ids), ADR-012 (integer names), ADR-037 (the file root and version checks moved to resource), ADR-032 (cooked binary formats keep their reader's rule; this module encodes values only), ADR-027 (versions per type; checks in resource).
+- Module decisions, 2026-12-27 (no ADR): no polymorphic values; reference codec interface; no root object of its own.
+- Open: Q-004 and Q-005 (library choices, stay open until the wrappers pass B5, B12 and B3 checks), Q-019 (shared visitor for streaming; not blocking).
+

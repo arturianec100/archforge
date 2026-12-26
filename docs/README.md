@@ -31,8 +31,8 @@ Token cost of one line of markdown: about 30 (see "Context for agents").
 | .agents/skills/<name>/SKILL.md | 150 lines, hard | human runs it, agent executes | reusable prompt (see "Skills") |
 | docs/code_sketches/<name>.md | 300 lines, soft | coding agent of that module (in its pack, see "Context for agents"), human | reference code that illustrates a module or a topic (name of a module, or of a topic that no single module owns); not compiled, not contract; the header of the file is required |
 | docs/vision.md | soft | human, chats | why we build this, games, long-term goals |
-| docs/decisions.md | 200 lines, hard | agent (in every pack), human, chats | rules of global decisions: index table and the rule text of each ADR |
-| docs/decisions-why.md | 250 lines, soft | human, chats; not in packs | reasons, rejected options, revisit conditions and supersede reasons of each ADR; never the rule text |
+| docs/decisions.md | 300 lines, hard | agent (in every pack), human, chats | rules of global decisions: index table and the rule text of each ADR |
+| docs/decisions-why.md | 300 lines, soft | human, chats; not in packs | reasons, rejected options, revisit conditions and supersede reasons of each ADR; never the rule text |
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
