@@ -19,7 +19,7 @@ Measured with Chrome on the devices below. Support does not show how fast a form
 - RX 6600 XT (Linux, Chrome 156): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
 - Steam Deck (Linux, Chrome 157): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
 - Open-source Radeon drivers may report ASTC (and possibly ETC2) and convert it inside the driver. This is a human report, not measured. Desktop does not use ASTC or ETC2 (ADR-035).
-- Web 2D texture size limit: 4096 px. The cooker refuses larger textures for web targets (resource_formats).
+- Web 2D texture size limit: 4096 px. The cooker refuses larger textures for web targets (resource_formats B12).
 - Texture formats are chosen for Windows as the v1 desktop target (ADR-035). This does not change the platform list above.
 
 ## Budgets
@@ -39,6 +39,7 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Reference device for all measurements: Nokia 5.4 (Snapdragon 662, Adreno 610).
 - Every budget claim in docs must name the device and the date it was measured.
 - Loading a whole game's textures at the start of a level is not allowed: it breaks the load time more than extra libraries in the release wasm do.
+- The manifest in the shell HTML is part of the start budget (bundles, Design rules).
 
 ## Threading
 - First games are single-threaded. Code must not create threads (std::thread, std::async, pthread).
@@ -51,10 +52,10 @@ Measured on a mobile browser: time from opening the page to the main menu
 ## Loading and assets
 - A virtual file system (VFS) exists from the start. Schemes: res://, user://, cache://, remote:// (ADR-025).
 - Loading is asynchronous (required for the web).
-- Debug mode writes an asset-load log, used to cut assets into archives (intro, level1, ...).
+- Asset-load log for cutting archives (intro, level1, ...): not in v1; the question is open (Q-031).
 - Loading scheme: small start archive, the rest downloads in the background.
-- Asset sources: glTF/glb, png, Blender, Krita. Binary sources live in binassets/, outside git (ADR-038).
-- Cooked assets are written per target (ADR-035, ADR-036).
+- Asset sources: glTF/glb, png, Blender, Krita. Binary sources live in binassets/; git ignores them except their .meta files (ADR-038).
+- Cooked resources are written per target (ADR-035, ADR-036).
 
 ## Toolchain
 - C++20. Compilers: gcc 14, clang 19, latest emcc.
@@ -78,3 +79,4 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Tasks are small: a few minutes or up to about 1M tokens.
 - The human reads all code.
 - Free Sonnet in web chat has a 5-hour usage limit. Per-function interactive work tires the human, so it is used only for special modules (the reflection core). Keep each session's context small: the module pack, not the whole document set.
+

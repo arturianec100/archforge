@@ -40,9 +40,10 @@ Index (one line per ADR, newest last):
 | ADR-033 | Render settings are strategic or numeric | accepted | renderer, render_extract, config, materials, shader_gen |
 | ADR-034 | Light units and exposure | accepted | render_extract, renderer, shader_gen |
 | ADR-035 | Textures are cooked per target; no runtime transcoding | accepted | resource_formats, renderer, materials, shader_gen, cooker |
-| ADR-036 | Asset identity, names and targets | accepted | resource, bundles, resource_loader, cooker, editor |
+| ADR-036 | Resource identity, names and targets | accepted | resource, bundles, resource_loader, cooker, editor |
 | ADR-037 | Resource: any registered class saves and loads | accepted | resource, reflection, serialization, materials, scene_loader |
-| ADR-038 | binassets/ is outside git and known to the engine | accepted | editor, cooker, resource_loader |
+| ADR-038 | binassets/ is part of the project tree; .meta holds ids | accepted | editor, cooker, resource_loader |
+| ADR-039 | ResourceRef holds a slot and counts holders | accepted | resource, resource_loader |
 
 Rules:
 - One decision per entry. Rule text only: what the code must do or must never do. Max 10 lines per entry.
@@ -53,6 +54,7 @@ Rules:
 Recommendation only: a module may depart from it, with a reason in its module doc.
 - Preferred order: value, std::unique_ptr, handle (common, handle<Tag>), std::shared_ptr. std::weak_ptr is used with shared_ptr. T* and T& mean "does not own".
 - std:: pointer types are written directly, with no aliases. Third-party types may appear in public APIs. C libraries are wrapped in std::unique_ptr with a custom deleter. Asset ownership is decided per module.
+- Loaded resources are owned by their slot and counted by ResourceRef (ADR-039).
 
 ## ADR-004: Default containers
 - STL by default. Instead of std::map and std::unordered_map use boost::unordered_flat_map or boost::container::flat_map (verify versions and header-only status).
@@ -196,29 +198,44 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - A texture with no payload for the running target shows the placeholder and logs one line with the asset name.
 - Procedural textures: the editor renders an instance to an 8-bit PNG; cook encodes that PNG like any texture. The runtime creates no procedural texture.
 
-## ADR-036: Asset identity, names and targets
-- Each asset has one AssetId (52 bits), stored in the `.meta` file beside its source. Data refers to assets by AssetId only; paths are not stored in data.
-- The logical name is the source path with its extension (`hero.png`, `scenes/level1.scn`). Two sources with one AssetId are a cook error.
-- Two resource sources (`.res`, `.scn`) with the same base name (`level1.scn` and `level1.res`) are a cook error: they would be two assets of one thing.
-- Cooked files are named by the AssetId in hex (13 digits), with no extension.
-- Each asset has one shared payload, or one payload per target. Targets: native_bc7, web_s3tc, web_astc, web_etc2. The target is chosen once at startup and is visible only to the loader.
-- Chunks are cooked per target. Assets shared by several bundles go to their own chunks (how they are grouped: Q-035).
+## ADR-036: Resource identity, names and targets
+- Each resource has one ResourceId: a 52-bit number, stored as uint64_t with a value below 2^52. Data, bundles and cooked file names use it.
+- A Resource file (`.res`, `.scn`) holds its ResourceId in its root as `id` (resource.md). A binary source under `binassets/` holds its ResourceId in a `.meta` file beside it (ADR-038).
+- The name of a resource is its path from the project root with the `res://` scheme, for example `res://scenes/level1.scn` or `res://binassets/hero.png`. The file's place sets the name; the ResourceId is the identity.
+- Data refers to resources by ResourceId only. Paths are not stored in data.
+- Two resources with one ResourceId are a cook error. Two Resource files with the same base name and different extensions (`level1.scn` and `level1.res`) are a cook error.
+- Cooked files are named by the ResourceId in hex (13 digits), with no extension.
+- Each resource has one shared payload, or one payload per target. Targets: native_bc7, web_s3tc, web_astc, web_etc2. The target is chosen once at startup and is visible only to the loader.
+- Chunks are cooked per target. Resources shared by several bundles go to their own chunks (how they are grouped: Q-035).
 - The cache key is `cache://bundles/<build>/<target>/<chunk>.zip`. Old builds are removed (bundles B20).
-- In dev, the editor writes the cooked files of the current target into `.cache/` of the project (not in git). Dev and release read through the same loader code; only the transport differs.
+- In dev, the cooked payloads of the current target are in `.cache/` of the project (not in git), with the index in `.cache/index.json` (resource_loader). Dev and release read through the same loader code; only the transport differs.
 
 ## ADR-037: Resource: any registered class saves and loads
 - A class derived from `Resource` and registered in reflection is saved to and loaded from a file by engine code. User code writes no serialization.
 - All reflected fields are saved, inherited ones included. Annotations (ADR-016) give editor hints and limits.
 - A file stores only fields that differ from the class default. Changing a default changes every instance that does not override it.
-- A nested resource is stored in its file with a local id. The same object referenced twice is stored once. Other resources are referenced by AssetId and loaded before the referring object is returned.
+- A nested resource is stored in its file with a local id. The same object referenced twice is stored once. Other resources are referenced by ResourceId (ADR-039) and resolved before the referring object is returned.
 - A raw pointer field in a Resource class is a registration error. Handles, GPU objects and runtime state are not Resource fields.
 - Each type has a stable tag name given at registration; renaming the C++ class does not change files.
-- Source files are JSON. The extension gives the category: `.res` for resources, `.scn` for scenes. The tag gives the class. Cooked output has no extension (ADR-036).
+- Source files are JSON. The extension gives the category: `.res` for resources, `.scn` for scenes. The tag gives the class.
+- Each file holds its ResourceId in its root (ADR-036). Release copies are CBOR with the same structure, written by the cooker, with no extension.
 
-## ADR-038: binassets/ is outside git and known to the engine
-- Binary sources (PNG, glTF, audio, other binary files) live in `binassets/` at the project root. Git ignores that directory.
-- Git holds the `.meta` of each binary file: its AssetId and its path relative to the binassets root (not to the project root). The root is set in project settings.
-- The editor writes and reads `binassets/`; cooker reads it. Results of GeneratedTexture go to `binassets/generated/<name>.png`.
-- A `.meta` may hold a hash of its file. A hash mismatch is a warning; the AssetId does not change.
-- A missing file is reported with its AssetId and path. The engine does not skip it silently.
+## ADR-038: binassets/ is part of the project tree; .meta holds ids
+- Binary sources (PNG, glTF, glb, audio and other binary files the import rules allow) live under `binassets/` in the project. A binary source outside `binassets/` is not imported.
+- Each binary source has a `.meta` file beside it, named after the source with `.meta` appended. Its only field is the ResourceId (ADR-036).
+- Git ignores `binassets/` except its `.meta` files, which it tracks.
+- A `.meta` is created the first time a binary source is found without one: by a path load, or by the editor's project scan (resource_loader B20). Creation writes one warning. An id load never creates a `.meta`.
+- The name of a binary source is its path from the project root (ADR-036). No setting names a root for `binassets/`.
+- A missing file is reported with its ResourceId and its path. The engine does not skip it silently.
+- The editor writes and reads `binassets/`; the cooker reads it. Results of GeneratedTexture go to `binassets/generated/<name>.png`.
+- The dev index `.cache/index.json` is built only by the editor's project scan, on the user's request (resource_loader B21, B22).
 - The engine and cooker know no sync tool. No garbage collection of `binassets/` in v1.
+
+## ADR-039: ResourceRef holds a slot and counts holders
+- A loaded resource lives in one slot of resource_loader. The slot is its only owner. There is no separate AssetRef.
+- Before resolution, a ResourceRef<T> holds a ResourceId. Resolution gives it a slot (index and generation) and adds one holder. Copying adds one holder; destroying removes one.
+- A slot's content is freed when its holder count reaches zero. Freeing a resource releases the ResourceRef fields it holds.
+- A ResourceRef whose generation is stale reads as empty. A ResourceRef used after its loader is destroyed is a check failure (resource_loader B6).
+- Hot reload replaces the content of a slot in place. Holders keep their ResourceRef and read the new content.
+- A nested resource (ADR-037) is not a slot: its parent owns it.
+- No memory eviction in v1.
