@@ -37,7 +37,7 @@ Token cost of one line of markdown: about 30 (see "Context for agents").
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, docs, code) |
-| docs/delta-diff.md | soft | nobody now; kept for a possible return to diff Deltas | the old unified-diff rules |
+| docs/delta-diff.md | soft | chats and human, when a Delta is a diff | rules of diff Deltas (unified diff) |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
 deleting facts.
@@ -193,7 +193,8 @@ non-main branch (docs/lifecycle.md, section 2).
 - scripts/apply-files.mjs: saves the FILE blocks of a Delta as whole files; --dry-run only lists them.
 - scripts/apply-format.mjs: formats C++ files in place with clang-format (the same files that
   check-format.mjs checks); changes nothing in git, review with git diff.
-- scripts/apply-delta.mjs: applies an old unified-diff Delta (docs/delta-diff.md); not used now.
+- scripts/apply-delta.mjs: applies a diff Delta (unified diff, docs/delta-diff.md); the human saves
+  each part of it with `wl-paste | ./scripts/apply-delta.mjs`.
 - scripts/check-format.mjs: checks C++ formatting, changes nothing.
 - scripts/check-sanitizer-preset.mjs: checks that the asan/ubsan presets really enable the sanitizers.
 - scripts/size-report.mjs: raw and brotli size of wasm files. Used by the CI size job

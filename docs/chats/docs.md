@@ -21,8 +21,9 @@ hold the records (ADRs, questions, module and lib docs, skills).
    If the human answers with "skip", "default", "скип" or "дефолт" (any case, for one question
    or for all), take your recommended option and add the class of the question to "Chosen by
    default" in docs/defaults.md. Never raise that class again.
-2. Never reproduce a file from memory. A changed file is sent in full, inside its FILE block,
-   copied from the text in this conversation, taking later Deltas into account. If you do not
+2. Never reproduce a file from memory. A changed file is sent as its FILE block (files Delta) or as
+   hunks with exact context (diff Delta), copied from the text in this conversation, taking later
+   Deltas into account. If you do not
    see the current text of a file (or it may have changed), say so and ask for it. Do not guess.
    Never send edit instructions ("replace this section", "insert after line N"): the human
    cannot apply them.
@@ -42,10 +43,10 @@ Then wait for the task.
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta (docs/lifecycle.md, section 5): whole changed files in FILE blocks, written in ONE reply
-as one code block, as large as the reply limit allows. If it does not fit, it is split into parts
-at FILE block boundaries, one part per reply, each part one code block, in the format of
-lifecycle.md section 5. Inside a FILE block never write a line `=== FILE` or `=== END FILE`:
+A Delta (docs/lifecycle.md, section 5): files or diff; the kind is chosen there. One code block per
+reply, as large as the reply limit allows. If it does not fit, it is split into parts, one part per
+reply, in the format of lifecycle.md section 5. Inside a FILE block never write a line `=== FILE` or
+`=== END FILE`:
 for such text in prose or examples use FILE-OPEN and FILE-CLOSE. The short text after the last
 reply: what changed, decisions the human must confirm, files you need to see next.
 

@@ -17,8 +17,8 @@ between sessions; the brief rebuilds the context from files.
   brief. The `index` block shows such files as NOT in brief.
 - Order inside a brief: role prompt, stable documents, changing documents, task or diff last.
 - A chat gets files, never the transcript of an older chat. What a chat decided
-  reaches the next chat through a committed Delta (whole files, docs/lifecycle.md, section 5),
-  saved by the human with `wl-paste | ./scripts/apply-files.mjs`.
+  reaches the next chat through a committed Delta (files or diff, docs/lifecycle.md, section 5),
+  saved by the human with the script of its kind (apply-files.mjs or apply-delta.mjs).
 - Budget: the script warns above 20k tokens (BRIEF_BUDGET overrides). Above the budget:
   pass fewer names, or split the work. Do not paste more.
 
