@@ -36,6 +36,7 @@ Token cost of one line of markdown: about 30 (see "Context for agents").
 | docs/open-questions.md | 8 lines per Q, soft total | human, chats | undecided questions, "candidate" choices |
 | docs/defaults.md | soft | chats | topics chats must not ask about; question classes the human answered "skip" |
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
+| docs/terms.md | soft | chats, human; in every chat brief | definitions of project words (scene, prefab, override) |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, docs, code) |
 | docs/delta-diff.md | soft | chats and human, when a Delta is a diff | rules of diff Deltas (unified diff) |
 
@@ -60,6 +61,7 @@ Go from top to bottom. Stop at the first "yes".
 11. It is a prompt for a chat (not an agent)?                   -> docs/chats/<name>.md
 12. It is a prompt the human reuses?                            -> .agents/skills/<name>/SKILL.md
 13. It is the form of an entry inside a shared file?            -> docs/templates.md
+14. It is the meaning of a project word?                        -> docs/terms.md
 
 Module decisions never go to decisions.md. Rule 8 takes them; if the reason matters, the module
 doc keeps one line about it in its Requirements.
@@ -204,4 +206,3 @@ non-main branch (docs/lifecycle.md, section 2).
 ## Language
 
 All documents are in English. Chats with the human may be in any language.
-

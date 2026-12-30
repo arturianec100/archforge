@@ -32,7 +32,7 @@ Row format: docs/templates.md (module list row).
 | ecs | entity world: World over entt registry, hierarchy, names, scene membership, deferred structure changes, structural events (ADR-029) | common, logging, reflection, eventloop, entt (lib) |
 | scene | transform state for interpolation between fixed steps, teleport, part setters, world transforms; Node wrapper over World entities | math, eventloop, clock, common, ecs |
 | render_extract | per-frame extraction from ecs: core render components, light conversion (ADR-034), CPU culling, shadow views, frame light block, pool of instance slots; loop thread | common, math, logging, ecs, scene, materials, renderer, config |
-| scene_loader | scene and prefab files (.scn, a Resource); instantiation into ecs; reference type checks (skip with warning, keep id on save); contract not written yet | common, logging, vfs, resource, resource_loader, ecs, scene |
+| scene_loader | scene resource (.scn); instantiation into an ecs World, detached; instances with overrides by NodePath; packing back; path repair | common, logging, math, reflection, serialization, resource, ecs, scene |
 | memory | frame arena and per-type pools, lazy init (late, before the first game) | to be set |
 | tasks | task/job abstraction, single-threaded first (later) | to be set |
 | platform | window, lifecycle, platform event queue (open kinds); graphics context is the renderer's | common, eventloop, SDL3 (desktop), emscripten C API (web) |
@@ -43,4 +43,3 @@ Row format: docs/templates.md (module list row).
 | materials | definitions, instances and schemas as Resource classes (ADR-037); typed parameters (ParamRef), variant identity with quality tier, texture values as ResourceRef; runtime only, no shader compilation | common, math, logging, resource, resource_loader, vfs, renderer |
 | shader_gen | offline, cooker and editor only: aspect HLSL generation, depth-only variants, ui_shader code with generated argument block, frame light block, external DXC and SPIRV-Cross, GLSL translation, reflection; saves ShaderPackage and MaterialSchema through their owners | common, logging, resource, vfs, reflection, renderer, materials, jinja2cpp (lib), dxc (lib), spirv_cross (lib) |
 | gui | headless-first UI: RmlUi 6.3 adapter over renderer and input, keyed DOM diff, property bindings, VirtualList, element shaders, UI packs with their textures; partial contract | common, math, clock, logging, eventloop, platform, input, vfs, renderer, materials, resource_loader, observables, reflection, serialization, ecs, jsbridge, rmlui (lib) |
-

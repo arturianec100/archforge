@@ -170,13 +170,6 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **How to decide:** open with the first open-world level; measure download size and memory per level on the Nokia 5.4  
 **Leaning:** none
 
-### Q-035: What decides which assets share a shared chunk?
-**Asked:** 2026-12-27  
-**Blocks:** bundles.md (chunk section), resource_loader.md, scene_loader.md. ADR-036 keeps the chunk rule open until this is decided  
-**Options:** A. the author lists chunk membership by hand / B. cooker builds it from the load log (vfs on_open) and the dependency graph / C. cooker builds it from the scenes that use each asset  
-**How to decide:** the human chooses after resource_loader.md and scene_loader.md exist. Measure the intro chunk size and the number of duplicate copies per target under each option  
-**Leaning:** none
-
 ### Q-037: Which BC7 encoder does cook use?
 **Asked:** 2026-12-27  
 **Blocks:** cooker design. The format itself is fixed by ADR-035  

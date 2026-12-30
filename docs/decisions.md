@@ -155,7 +155,7 @@ Recommendation only: a module may depart from it, with a reason in its module do
 
 ## ADR-029: Entity references in files: NodePath
 - A reference to an entity in a file or in the editor is a NodePath: the names of entities from the scene root, relative (with `..`) or absolute. Sibling names are unique (ecs B11).
-- Runtime code holds entt::entity. A path becomes an entity when the scene loads. Hot code uses no strings. Renaming or moving an entity changes its path; the editor repairs references inside the same scene and reports references from other assets.
+- Runtime code holds entt::entity. A path becomes an entity when the scene loads. Hot code uses no strings. Renaming or moving an entity changes its path; the editor repairs every NodePath to it in the scenes open at that moment. Closed scenes are not changed: a path that does not resolve is skipped with a warning and kept on save.
 - editor_state keeps paths, not entity values, for undo of a destroyed and restored entity. Ids valid across processes are not decided here (Q-023).
 
 ## ADR-030: Colour pipeline: linear HDR 3D, tone mapping, gamma UI
@@ -206,7 +206,7 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Two resources with one ResourceId are a cook error. Two Resource files with the same base name and different extensions (`level1.scn` and `level1.res`) are a cook error.
 - Cooked files are named by the ResourceId in hex (13 digits), with no extension.
 - Each resource has one shared payload, or one payload per target. Targets: native_bc7, web_s3tc, web_astc, web_etc2. The target is chosen once at startup and is visible only to the loader.
-- Chunks are cooked per target. Resources shared by several bundles go to their own chunks (how they are grouped: Q-035).
+- Chunks are cooked per target. A resource is in one chunk per target, chosen in this order: `start` (the build config's list of resources that code loads by path, and the loader screen's resources); the chunk of the set of scenes that reach it through ResourceRef and nested fields (a scene reaches itself; a set of one scene is that scene's chunk); `unreferenced` for resources that no scene reaches. Chunk names follow bundles' grammar (default: scene base names, other characters replaced by `_`). An unreferenced chunk loads when first read (bundles B9).
 - The cache key is `cache://bundles/<build>/<target>/<chunk>.zip`. Old builds are removed (bundles B20).
 - In dev, the cooked payloads of the current target are in `.cache/` of the project (not in git), with the index in `.cache/index.json` (resource_loader). Dev and release read through the same loader code; only the transport differs.
 

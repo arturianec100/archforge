@@ -19,7 +19,7 @@ Contract only. Headers and .cpp files are written from this doc by an implementa
 - Web: the CDN serves brotli or gzip. Range requests and CORS are not relied on. (confirmed)
 - Web: each downloaded chunk is stored in `cache://` as its ZIP bytes, per build and target. Decompressed records in IndexedDB: Q-029. (confirmed)
 - Dev builds do not use bundles. resource_loader reads the cooked payloads of the current target from `.cache/` (ADR-036). (confirmed 2026-12-27)
-- The chunk membership of each resource is decided by the cooker. The rule is open (Q-035). bundles reads the membership and does not decide it. (decided 2026-12-27)
+- The chunk membership of each resource is decided by the cooker by the rule of ADR-036. bundles reads the membership and does not decide it. (decided 2026-12-27; rule closed 2026-12-28)
 - Unseen 1 (a read that misses an unloaded chunk promotes it to urgent and waits) is in the contract. Unseen 2 and 3 are not in v1: Q-030, Q-031. (confirmed)
 - When a new build starts, caches of old builds are removed. Caches of the same build for other targets stay. (confirmed; default for the second part)
 
@@ -80,7 +80,7 @@ For resource_loader (the only caller of `read`) and the app at startup.
 - B23: Dev builds do not call `open_web` or `open_archive`. resource_loader reads `.cache/` (confirmed 2026-12-27).
 - B24: The target is an argument of the open functions. bundles never chooses a target and never reads capabilities (default).
 - B25: bundles does not use `paths` of the Manifest. Paths are used by resource_loader only (resource_loader B23) (default).
-- B26: Which chunk holds a resource is written in the plan by the cooker. bundles only reads it. The rule for choosing the chunk is open (Q-035).
+- B26: Which chunk holds a resource is written in the plan by the cooker. bundles only reads it. The rule for choosing the chunk is ADR-036.
 - B27: A desktop archive holds the native_bc7 payloads and `manifest.res`. A ResourceId missing from the archive gives `NotInPlan` (default).
 
 ## Design rules
@@ -117,5 +117,5 @@ doctest, one file `tests/bundles_test.cpp` (ADR-010). Fakes: vfs `MemoryVfs`, vf
 
 ## Decisions
 - Global: ADR-025 (scheme `remote://`), ADR-026 (atomic writes), ADR-027 (versions per type; the manifest's version is its own), ADR-035 (targets and payloads), ADR-036 (ResourceId names, targets, cache key, cleanup), ADR-037 (the Manifest is a Resource), ADR-039 (slots and holders are in resource_loader).
-- Open: Q-028 (wasm size of sdl_image and zlib), Q-029 (decompressed records in IndexedDB), Q-030 and Q-031 (not in v1), Q-035 (chunk membership; blocks the chunk rule of this doc and of the cooker).
+- Open: Q-028 (wasm size of sdl_image and zlib), Q-029 (decompressed records in IndexedDB), Q-030 and Q-031 (not in v1).
 - Module decisions, 2026-12-27 (no ADR): the Manifest's shape (paths table and one plan per target); the web target order S3TC, ASTC, ETC2; one chunk per resource per target; manifest file forms (JSON in the shell HTML, CBOR in the archive); bundles returns bytes by ResourceId, and paths belong to resource_loader.

@@ -15,6 +15,8 @@ Contract only.
 - Migration of saved data (game) belongs to savegame. Migration of asset data belongs to the editor (ADR-027). Network delta sync is not part of this contract. (confirmed)
 - The field kinds that Resource classes may use, and the closed set of value kinds for data-driven parameters, are declared here (ADR-037; Q-036 closed 2026-12-27). (confirmed)
 - The core of this module (annotated, attribute registration, attribute lookup) is written in one interactive web-chat session with a strong model. Other modules are not. (confirmed; process note, see docs/constraints.md, Agent limits)
+- A component type is a class that declares the static member `IS_COMPONENT` set to true. A field of component type is a component value, saved by resource (Q-038 A). (decided 2026-12-30)
+- A reference to an entity in a field is `EntityRef`: its path text is the file form (ADR-029), its entity is runtime state. (decided 2026-12-30, Q-038 A)
 
 ## Purpose
 Describes the data and methods of a type. At compile time: public fields of aggregates, their annotated attributes, and the kind of each field. At run time: names, paths and attributes of types that registered themselves, through entt::meta. Serves resource, serialization, the editor, config, bindings, tween and scene_loader.
@@ -26,8 +28,10 @@ NOT: codecs (serialization), file format and tags of Resource classes (resource)
 - `attribute<A>(field)`: the attribute of type A if the field has it, else empty. `attribute_ids(field)`: the stable ids of all attributes of a field, known or not.
 - Field queries over aggregates (wrapping reflect): count, name and type by index, visit in declaration order.
 - `reflected_fields<T>()`: the fields of a class and its bases, in the order of B22. Public fields and fields the class registers privately.
-- `FieldKind` (enum class): Scalar, String, Enum, Aggregate, Sequence, Map, Vector, Color, TexturePath, ResourcePtr, ResourceRef, Unsupported. `kind_of<T>`: the kind of a field type (B23).
+- `FieldKind` (enum class): Scalar, String, Enum, Aggregate, Sequence, Map, Vector, Color, TexturePath, ResourcePtr, ResourceRef, Component, EntityRef, Unsupported. `kind_of<T>`: the kind of a field type (B23).
 - `ValueKind` (enum class): Float, Int32, Bool, Vector2, Vector3, Vector4, Color, TexturePath. The closed set of value kinds for data-driven parameters (B25). `value_kind_of<T>`: the kind of a C++ type, or a compile error.
+- `EntityRef`: a struct with two public members: `entity` (entt::entity, null until a scene is instantiated; runtime state, never saved) and `path` (NodePath text, the file form, ADR-029). It is declared here because it is a field kind; scene_loader resolves it.
+- `is_component<T>`: true when T declares the static member `IS_COMPONENT` set to true (B29).
 - `field_equal(a, b)`: equality of two aggregates field by field, through reflected fields, nested aggregates included (B26).
 - Run time, through entt::meta: registration by factory, lookup by name or id, get and set of data, call of functions, listing of data and properties.
 - Checked helpers (ADR-024): `checked_get`, `checked_set`, `checked_call` on one member; `get_by_path`, `set_by_path`, `call_by_path` on a path. They follow B7 and B21.
@@ -42,6 +46,7 @@ Operations and their consumers (no operation without a consumer):
 |---|---|
 | enumerate fields with their attributes | editor, config, serialization |
 | reflected_fields, kind_of, field_equal | resource (save, defaults, kind check) |
+| is_component, EntityRef | resource (component values, entity references), scene_loader |
 | value_kind_of, ValueKind | materials (parameter values), shader_gen (schema entries) |
 | get and set by path | tween, bindings, config, resources |
 | enum name and value, bit flags | editor, files, logs |
@@ -56,9 +61,9 @@ Operations and their consumers (no operation without a consumer):
 - A field declared `annotated` behaves as its plain type (B3, B9, B10). Generic code takes the plain type with `strip_annotations_t`.
 - Field queries over aggregates give public non-static fields in declaration order (B1, B2).
 - `reflected_fields<T>()` lists base-class fields first (B22). Use it, not `reflect` alone, for Resource classes.
-- `kind_of<T>` says what a field is for saving. Raw pointers, references and Handle types are Unsupported (B23, B24).
+- `kind_of<T>` says what a field is for saving. A component type has kind Component and an EntityRef field has kind EntityRef (B23, B29). Raw pointers, references and Handle types are Unsupported (B23, B24).
 - `value_kind_of<T>` accepts only the eight value kinds; any other type is a compile error (B25).
-- `field_equal` compares two values of one type field by field (B26).
+- `field_equal` compares two values of one type field by field (B26). An EntityRef compares by its path only (B28).
 - Runtime reflection is entt::meta. Types are found by name or id only after they registered at startup (B8). Callers may use entt directly or the checked helpers; the helpers report a failure as B7 and return empty (B21).
 - Attributes are read by type with `attribute<A>(field)`. An unknown attribute id is ignored, not an error (B18, B19).
 - A serialization key is the field's name attribute if present, else its member name. Its stable id is a 32-bit hash of an ASCII name (B14, B15).
@@ -90,11 +95,13 @@ Registration (factories in class .cpp files, attribute registration) runs on the
 - B20: Two attribute types with the same id are reported with `check` at registration in dev builds (as B14).
 - B21: `checked_get`, `checked_set`, `checked_call`, `get_by_path`, `set_by_path` and `call_by_path` behave as B7 and add no other behavior.
 - B22: `reflected_fields<T>()` lists the fields of the base classes first, in base declaration order, then the fields of T. Within one class, public fields come first in declaration order, then privately registered fields in registration order.
-- B23: `kind_of<T>` returns: Scalar for bool, the integer types and float; String for std::string; Enum for enum types; Vector for Vector2, Vector3 and Vector4; Color for Color; TexturePath for TextureValue; Aggregate for a class with reflected fields; Sequence for a sequence container; Map for a map with allowed key kinds; ResourcePtr for std::shared_ptr of a Resource class; ResourceRef for ResourceRef of a Resource class. Anything else, including raw pointers, references, Handle types and TextureHandle, is Unsupported.
+- B23: `kind_of<T>` returns: Scalar for bool, the integer types and float; String for std::string; Enum for enum types; Vector for Vector2, Vector3 and Vector4; Color for Color; TexturePath for TextureValue; EntityRef for EntityRef; Component for a class with `IS_COMPONENT` true (B29); Aggregate for a class with reflected fields; Sequence for a sequence container; Map for a map with allowed key kinds; ResourcePtr for std::shared_ptr of a Resource class; ResourceRef for ResourceRef of a Resource class. Anything else, including raw pointers, references, Handle types and TextureHandle, is Unsupported. The Component test comes before the Aggregate test.
 - B24: A field of kind Unsupported is not an error in reflection. It is a compile error where a Resource class registers it (resource B-compile check).
 - B25: `value_kind_of<T>` is defined only for float, int32_t, bool, Vector2, Vector3, Vector4, Color and TextureValue. Any other type is a compile error. The result for TextureValue is TexturePath.
-- B26: `field_equal(a, b)` compares every reflected field, nested aggregates included, with `==`. Two NaN values are unequal, so a NaN field is always written.
+- B26: `field_equal(a, b)` compares every reflected field, nested aggregates included, with `==`. Two NaN values are unequal, so a NaN field is always written. An EntityRef field is compared by B28.
 - B27: `field_equal` and `kind_of` read reflection data only; they never call user code.
+- B28: `field_equal` compares an EntityRef by its `path` text. Its `entity` is runtime state and is not compared, so two EntityRef values with the same path are equal.
+- B29: A class is of kind Component only when it declares the static member `IS_COMPONENT` set to true. The member is a constant, not a field (B1). A component type with no reflected fields is valid: it has nothing to save.
 
 ## Design rules
 - `annotated` has one data member: the value, public.
@@ -108,22 +115,27 @@ Registration (factories in class .cpp files, attribute registration) runs on the
 - Stable id type is `hashed_string::hash_type`, 32 bits by entt's default; no build define changes it (ADR-028).
 - Containers use entt's traits; this module writes one only where entt has none (verify).
 - The kind and value tables (B23, B25) are compile-time traits, with no run-time cost.
+- `EntityRef` has exactly two members, `entity` and `path`, both public. No other member is added.
+- `IS_COMPONENT` is a static constexpr member, named in upper snake case as a constant (conventions, Names).
 - reflect limits: 64 fields per aggregate without P1061; enum names are searched in 0..128 by default.
 
 ## Test strategy
 - doctest, one file `tests/reflection_test.cpp` (ADR-010). Compile-time checks with static_assert: B1, B2, B3, B9, B10, B23, B25.
-- Runtime checks: B7, B8, B12, B13, B14, B15, B17, B18, B19, B20, B21, B22, B26. The open-set test (B19) uses a test-only attribute struct that the test reader does not know. B17 is tested with a struct that has NAME and one that does not.
+- Runtime checks: B7, B8, B12, B13, B14, B15, B17, B18, B19, B20, B21, B22, B26, B28, B29. The open-set test (B19) uses a test-only attribute struct that the test reader does not know. B17 is tested with a struct that has NAME and one that does not.
 - B22: a derived class with a base that has a private registered field; the list order is checked.
-- B23: one field of each kind, and a raw pointer, a reference and a Handle type that give Unsupported.
+- B23: one field of each kind, including a component type (Component) and an EntityRef field (EntityRef); a raw pointer, a reference and a Handle type that give Unsupported.
 - B26: field_equal on two equal aggregates with a nested aggregate, and on one with a NaN field (never equal).
+- B28: two EntityRef values with the same path and different entities are equal; different paths are not.
+- B29: a class with `IS_COMPONENT` true is Component; a class without it is Aggregate.
 - Hash tests: known-answer vectors for hashed_string (verify entt's hash function and constants in docs/libs/entt.md); a golden table `tests/golden/stable_ids.txt` generated by an independent Python script; a static_assert that hash_type is 32 bits; a check that the names registered by the test types have no collision (B14, B20).
-- Test types (an aggregate with annotated fields; a class with private state and its registration) live in `tests/`.
+- Test types (an aggregate with annotated fields; a class with private state and its registration; a component type) live in `tests/`.
 - No fakes: the module is in-memory data.
 - Expected compile errors (a wrong member pointer type in an entt registration; a value_kind_of on an unsupported type; a Resource field of kind Unsupported) are checked by hand in spikes/reflection_stack/ until a compile-fail check exists. Open gap.
 - Tests link the whole API into one executable, so size-report sees all code (docs/lifecycle.md).
 
 ## Decisions
-- Global: ADR-009, ADR-010, ADR-016, ADR-018, ADR-024 (replaces ADR-017), ADR-027 (asset migrations, editor), ADR-028 (replaces ADR-019), ADR-037 (field kinds of Resource classes).
+- Global: ADR-009, ADR-010, ADR-016, ADR-018, ADR-024 (replaces ADR-017), ADR-027 (asset migrations, editor), ADR-028 (replaces ADR-019), ADR-029 (EntityRef is the file form of an entity reference), ADR-037 (field kinds of Resource classes).
 - Module decision, 2026-12-27 (no ADR): the closed value kinds (ValueKind) and their use in materials (Q-036, option A) are declared here.
+- Module decision, 2026-12-30 (no ADR; Q-038 A): Component and EntityRef are field kinds; `IS_COMPONENT` marks a component type; EntityRef compares by path.
 - No open questions for this module.
 - Before implementation: docs/libs/entt.md (docs/libs rule 10: common and reflection use entt directly). Pinned version, the property, custom and factory calls, and the hash width and function to be verified there.

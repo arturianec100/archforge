@@ -17,10 +17,11 @@ Contract only. Headers and .cpp files are written from this doc by an implementa
 - Release: payloads come from bundles by ResourceId. Resource files there are CBOR. (confirmed 2026-12-27)
 - A load error is returned as expected; the caller decides. Load errors are not check failures (ADR-009). (confirmed 2026-12-27)
 - Sound and UI-pack types get their loaders when audio and gui are designed. Their formats are not set here. (default 2026-12-27)
+- Chunk membership of a resource is decided by the cooker by the rule of ADR-036 (closed 2026-12-28). The loader only reads it through bundles. (confirmed)
 
 ## Purpose
 The owner of loaded objects and of the way from a name or an id to a file. Reads Resource files through resource, cooked files through resource_formats or renderer. Holds the slots behind ResourceRef, runs the dev hot reload and the dev index, and orders decode and upload steps per frame.
-It is NOT the file formats (resource, resource_formats, renderer), NOT archives and downloads (bundles), NOT file access (vfs), NOT the GPU upload itself (renderer, materials), NOT creation of scene entities (scene_loader), NOT the choice of a placeholder (renderer, materials), NOT chunk membership (cooker, Q-035).
+It is NOT the file formats (resource, resource_formats, renderer), NOT archives and downloads (bundles), NOT file access (vfs), NOT the GPU upload itself (renderer, materials), NOT creation of scene entities (scene_loader), NOT the choice of a placeholder (renderer, materials), NOT chunk membership (cooker, ADR-036).
 
 ## Public API
 - `ResourceLoader`: one per process, created at startup and passed by reference (ADR-007). Dev mode takes the project root. Release mode takes the Manifest and the Bundles of the build. Both take the Target that the app chose from renderer Capabilities.
@@ -60,7 +61,7 @@ All calls, ResourceRef copies and destructions, reloads and callbacks run on the
 - B11: Load failures are logged at warn level through `logging`, once per ResourceId per run. For a texture with no payload: `warn: texture "<name>" (ResourceId <hex13>): no payload for target <target>; placeholder used`. For other failures: `warn: <type> "<name>" (ResourceId <hex13>): load failed: <reason>`. `<name>` is the path, or the hex id when no path is known. A hot reload of the same id resets its line.
 - B12: A texture with no payload for the target gives NoPayload. This module creates no placeholder (renderer B38, materials B18).
 - B13: When every caller waiting for an in-flight load is destroyed, the load is cancelled: its slot is freed and its result is dropped. If vfs or bundles cannot cancel a read that has started, the read completes and its result is dropped (verify in vfs.md).
-- B14: After its object is parsed, each ResourceRef field of that object starts its own load. The owner's Task completes when all of them are resolved (resource B8). A failed dependency fails the owner with the same error.
+- B14: After its object is parsed, each ResourceRef field of that object starts its own load. The owner's Task completes when all of them are resolved (resource B8). A failed dependency fails the owner with the same error, in a `.res`. In a `.scn`, a failed dependency is skipped with a warning and kept (resource B21); the owner completes.
 - B15: A load that would close a cycle of ResourceRef edges between loaded or pending objects fails with RefCycle. Nothing is returned.
 - B16: `frame()` runs queued steps (one parse, or one finish call per step) until `loading.frame_budget_ms` is used up, measured with clock. A step is never cut: a step longer than the budget runs once, and the next step waits for the next frame. The loader registers its own turn hook at creation.
 - B17: Dev desktop: when a file changes, it is read again and replaces the content of its slot at the next frame start. `get()` gives the new object from then on; copies already held stay valid. Subscribers are called once, after the swap, on the loop thread.
@@ -71,7 +72,7 @@ All calls, ResourceRef copies and destructions, reloads and callbacks run on the
 - B22: `scan_project` runs only when the editor user asks for it. The game never scans. A duplicate id found by a scan is reported. Loads of that id give Malformed until one copy is changed or removed.
 - B23: Release: a path is looked up in the names of the Manifest (the path without its scheme, mapped to a ResourceId). The loader never reads a chunk itself; it asks bundles.
 - B24: Release: a Resource file is read from bundles as CBOR, and a cooked file as its payload bytes. Both go to their reader: resource, or the function registered with `register_cooked`.
-- B25: A Resource file with no `id` in its root gives MissingId (resource B19), logged under B11.
+- B25: A Resource file with no `id` in its root gives MissingId (resource B19 of the old numbering; B23 of resource.md covers the invalid-range case), logged under B11.
 - B26: A type that is not registered is not loaded. Loading it is a check failure, and the call returns empty.
 - B27: Errors of this module are never check failures, except the two cases named in B6 and B26 (ADR-009).
 
@@ -100,7 +101,7 @@ doctest, `tests/resource_loader_test.cpp` (ADR-010). Fakes: `MemoryVfs` with a f
 - Path grammar: a path without `res://`, and a path with the wrong case, give InvalidPath or NotFound as specified (B2).
 - An id that is not in the index gives NotFound (B9). A file whose root id differs from its index entry gives Malformed (B10).
 - Log: a texture with no payload logs the exact line once, for repeated loads (B11, B12). A failing load logs once. A hot reload resets the line (B11).
-- Dependencies: a parent with two ResourceRef fields loads both, and completes after both (B14). A failing child fails the parent (B14).
+- Dependencies: a parent with two ResourceRef fields loads both, and completes after both (B14). A failing child fails a `.res` parent; in a `.scn` parent the child is skipped and the parent completes (B14).
 - RefCycle: A refers to B and B refers to A. The load gives RefCycle and returns nothing (B15).
 - Slices: with a 2 ms budget and steps of 1 ms, the fake clock runs one step per frame. A 5 ms step runs once, in one frame (B16).
 - Hot reload: a changed file replaces the content at the next frame. An old copy from `get()` stays valid. The subscriber is called once (B17). A broken file keeps the old content and logs once (B18). Release has no watcher (B19).
@@ -113,4 +114,5 @@ doctest, `tests/resource_loader_test.cpp` (ADR-010). Fakes: `MemoryVfs` with a f
 ## Decisions
 - Global ADRs followed: ADR-003 (ownership of loaded resources is set by ADR-039), ADR-007, ADR-009, ADR-010, ADR-025, ADR-026, ADR-028, ADR-032, ADR-035, ADR-036, ADR-037, ADR-038, ADR-039.
 - Module decisions, 2026-12-27 (no ADR): the slot table with holder counts; no eviction; `get()` returns `shared_ptr<const T>`; RefCycle detected with an edge graph; the dev index and `.meta` formats; polling watcher every 500 ms; the log-once rule; the cancellation rule; time slices from `loading.frame_budget_ms`; no placeholder in the loader; the target chosen by the app.
-- Open: Q-028 (PNG on web; this doc states that no web path reads PNG at run time, and the decision stays open). Q-029 (the web cache holds ZIP bytes; option A is stated here, and the decision stays open). Q-035 (chunk membership; the loader does not decide it).
+- Module decisions, 2026-12-30 (no ADR; Q-040 A): in a `.scn`, a failed reference is skipped and kept (B14).
+- Open: Q-028 (PNG on web; this doc states that no web path reads PNG at run time, and the decision stays open). Q-029 (the web cache holds ZIP bytes; option A is stated here, and the decision stays open).

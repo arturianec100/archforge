@@ -45,7 +45,7 @@ caused the change go together.
      docs/chats/architecture.md. Gaps come back as questions.
   2. The human answers; the architecture chat returns a Delta with the module doc, ADRs and Qs.
      The human saves it. Repeat until the check passes (docs/chats/architecture.md, completeness
-     check; the module doc is within its line limit of 200).
+     check; the module doc is within its line limit of 300).
   3. The commit that adds docs/modules/<name>.md also removes the draft: `git rm` of
      docs/modules/drafts/<name>.md, and the human deletes its row in drafts/_INDEX.md.
   4. The human starts an implementation session with the module pack (docs/README.md, "Context
@@ -201,7 +201,7 @@ the previous chat.
 - Every agent "Questions" and "Problems" line must end in a file (a Q-NNN) or in a fix. A question that lives only in a chat transcript is lost.
 - Review of docs at the end of each phase (10 minutes): line limits, links, IDs
   that point to deleted entries, "Pinned" versus the real submodule commit.
-  Size check: decisions.md up to 200 lines, decisions-why.md up to 250, module docs up to 200.
+  Size check: decisions.md up to 300 lines, decisions-why.md up to 300, module docs up to 300 (unless overridden in module doc text).
   A file over its limit is split (docs/README.md, "Files").
   Also run `git grep -n "(default)" docs` and read docs/defaults.md: these are the choices the
   chats made without asking. Fix what you dislike; a class you never want to be asked about

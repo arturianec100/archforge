@@ -199,9 +199,11 @@ Superseded ADRs keep one line: the reason of the supersede.
 
 ## ADR-029: Entity references in files: NodePath
 **Status:** accepted
+**Amended:** 2026-12-30 (repair in open scenes; unresolved paths are kept)
 **Scope:** global
 **Context:** entt::entity values are valid only in one run of one process. Scene files, prefabs, saves, editor selection and undo must name entities in a way that survives a reload, a prefab instance and a delete and restore. The human wants no string ids but accepts what Godot does: the editor experience of Godot is the reference.
 **Why:** One mechanism that people already know from Godot, and no id registry to keep unique across branches and prefab instances.
+**Amendment reason (2026-12-30):** Instance overrides are keyed by path, so a rename in a base scene affects other scenes. Repairing open scenes is cheap. Keeping unresolved data means a closed scene loses nothing and can be fixed later. Rejected: repair in every scene of the project (needs a project index of instances); local integer ids per entity (a second reference mechanism with many special cases).
 **Rejected:** a random 32-bit id per entity in a scene file (paths through nested prefabs need two numbers, more machinery than the human wants now); a global random 52-bit id (two instances of one prefab need derived ids, and collisions cannot be checked at creation); a counter in the file (two git branches take the same next number).
 **Revisit if:** repairing references on rename costs more than it saves, or MMO sync needs ids stable across processes.
 
@@ -265,11 +267,13 @@ Superseded ADRs keep one line: the reason of the supersede.
 
 ## ADR-036: Resource identity, names and targets
 **Status:** accepted
+**Closes:** Q-035 (2026-12-28; the chunk grouping rule is in decisions.md)
 **Amended:** 2026-12-27 (renamed from AssetId to ResourceId; the id moves to the root of Resource files; `.meta` holds ids of binary sources only; the name is the path from the project root; the dev index is in `.cache/`)
 **Context:** Godot keeps a `.import` file beside each binary source and a uid in each text resource. Unity keeps a `.meta` file with a GUID for every asset. Both let a file move or be renamed without breaking references. A path stored in data breaks on rename. A cooked name built from the source name would map `level1.scn` and `level1.res` to one name, and it would multiply names once per target.
 **Why:** The id is the identity; the path is the readable name. Data holds ids, not paths, so a rename changes only the place of the file. A Resource file holds its id in its root, so the id moves with the file. A binary source has no place for an id inside its bytes, so its id lives in a `.meta` beside it. A copied Resource file keeps its id, and the cook finds the duplicate as it finds two sources with one id. Cooked files carry only the id, so the target sits in the chunk path, not in the asset's name. Two Resource files with one base name are a cook error, so no second resource of the same thing appears silently.
-**Rejected:** the path as identity (rename breaks every reference); a content hash as identity (every edit changes the id and breaks references); the extension in the cooked name (two files for one thing); one chunk set for all targets (not decided, see Q-035); a `.meta` for Resource files too (one more file to keep in step, and a copied Resource file would not carry its id with it).
-**Revisit if:** the chunk grouping (Q-035) changes the chunk rule of this entry; a project must keep its ids when copied into another project; 52 bits prove too few for one project (about 4.5 × 10^15 ids; not a risk now); copies of Resource files with duplicate ids are missed by the cook in practice (then `.meta` for text files is reconsidered).
+**Amendment reason (2026-12-28):** A chunk holds what one scene reads, so a level's download is one chunk and no resource is copied. The rule reads only data the cooker already has (scene and Resource files), so it needs no test run; there is no test scene before the editor. The start list covers what the references do not show (paths in code). Rejected in amendment: a hand list for all resources (it drifts, and no agent can keep it right); a load log from a test run (a run before every build, and the log must be deterministic); one shared chunk for all multi-scene resources (the start chunk grows with every scene). Revisit if: the number of chunks makes requests too many (then scene sets are merged), or the start chunk exceeds its budget (constraints.md).
+**Rejected:** the path as identity (rename breaks every reference); a content hash as identity (every edit changes the id and breaks references); the extension in the cooked name (two files for one thing); one chunk set for all targets (chunks are cooked per target, as the rule says); a `.meta` for Resource files too (one more file to keep in step, and a copied Resource file would not carry its id with it).
+**Revisit if:** the grouping rule of this entry changes; a project must keep its ids when copied into another project; 52 bits prove too few for one project (about 4.5 × 10^15 ids; not a risk now); copies of Resource files with duplicate ids are missed by the cook in practice (then `.meta` for text files is reconsidered).
 
 ## ADR-037: Resource: any registered class saves and loads
 **Status:** accepted
