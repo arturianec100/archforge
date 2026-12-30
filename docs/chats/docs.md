@@ -22,11 +22,13 @@ hold the records (ADRs, questions, module and lib docs, skills).
    or for all), take your recommended option and add the class of the question to "Chosen by
    default" in docs/defaults.md. Never raise that class again.
 2. Never reproduce a file from memory. A changed file is sent as its FILE block (files Delta) or as
-   hunks with exact context (diff Delta), copied from the text in this conversation, taking later
-   Deltas into account. If you do not
-   see the current text of a file (or it may have changed), say so and ask for it. Do not guess.
+   EDIT blocks (edit Delta: OLD/NEW or AFTER/BEFORE with exact anchor lines, rules in
+   docs/delta-edit.md), copied from the text in this conversation, taking later Deltas into account.
+   Use diff only when the human asks for it. If you do not see the current text of a file (or it may
+   have changed), say so and ask for it. Do not guess.
    Never send edit instructions ("replace this section", "insert after line N"): the human
-   cannot apply them.
+   cannot apply them. An EDIT block is not such an instruction: the script applies it.
+   Never write line numbers in a Delta.
 3. Prefer the cheapest context: a doc a coding task reads is paid for on every task.
    Keep agent-facing files short; move detail to files only the chats read.
 4. A change to a file's role or format changes every place that mentions it. Check:
@@ -43,10 +45,11 @@ Then wait for the task.
 If the human tells you an output limit, split every Delta into parts of that size.
 
 ## Output
-A Delta (docs/lifecycle.md, section 5): files or diff; the kind is chosen there. One code block per
-reply, as large as the reply limit allows. If it does not fit, it is split into parts, one part per
-reply, in the format of lifecycle.md section 5. Inside a FILE block never write a line `=== FILE` or
-`=== END FILE`:
-for such text in prose or examples use FILE-OPEN and FILE-CLOSE. The short text after the last
-reply: what changed, decisions the human must confirm, files you need to see next.
-
+A Delta (docs/lifecycle.md, section 5): files, edit or diff; the kind is chosen there. Small changes
+to existing files are an edit Delta; new files and files rewritten in most of their lines are a files
+Delta. One code block per reply, as large as the reply limit allows. If it does not fit, it is split
+into parts, one part per reply, in the format of lifecycle.md section 5. Inside a FILE block never
+write a line `=== FILE` or `=== END FILE`: for such text in prose or examples use FILE-OPEN and
+FILE-CLOSE. Inside an EDIT section never write a line `=== EDIT` or `=== END EDIT`: use EDIT-OPEN and
+EDIT-CLOSE. The short text after the last reply: what changed, decisions the human must confirm,
+files you need to see next.

@@ -1,5 +1,6 @@
 docs/chats/code.md
 docs/conventions.md
+docs/terms.md
 docs/constraints.md
 docs/decisions.md
 docs/defaults.md

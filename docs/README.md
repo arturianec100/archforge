@@ -38,6 +38,7 @@ Token cost of one line of markdown: about 30 (see "Context for agents").
 | docs/templates.md | soft | chats | form of entries that live inside shared files (ADR, Q, list rows) |
 | docs/terms.md | soft | chats, human; in every chat brief | definitions of project words (scene, prefab, override) |
 | docs/chats/<name>.md | soft | human pastes it into a chat | prompt for one chat type (architecture, docs, code) |
+| docs/delta-edit.md | soft | chats and human, when a Delta is an edit | rules of edit Deltas (OLD/NEW, AFTER, BEFORE) |
 | docs/delta-diff.md | soft | chats and human, when a Delta is a diff | rules of diff Deltas (unified diff) |
 
 If an agent-facing file exceeds its limit, split it. Do not shorten it by
@@ -193,12 +194,18 @@ to main. An agent runs check-format.mjs and check-sanitizer-preset.mjs before it
 non-main branch (docs/lifecycle.md, section 2).
 
 - scripts/apply-files.mjs: saves the FILE blocks of a Delta as whole files; --dry-run only lists them.
+- scripts/apply-edits.mjs: saves the EDIT blocks of an edit Delta (format in docs/delta-edit.md);
+  every block is checked in memory first; --dry-run checks and writes nothing.
 - scripts/apply-format.mjs: formats C++ files in place with clang-format (the same files that
   check-format.mjs checks); changes nothing in git, review with git diff.
 - scripts/apply-delta.mjs: applies a diff Delta (unified diff, docs/delta-diff.md); the human saves
   each part of it with `wl-paste | ./scripts/apply-delta.mjs`.
 - scripts/check-format.mjs: checks C++ formatting, changes nothing.
+- scripts/check-modules.mjs: checks docs/modules/README.md against the module docs and drafts;
+  changes nothing.
 - scripts/check-sanitizer-preset.mjs: checks that the asan/ubsan presets really enable the sanitizers.
+- scripts/set-limit.mjs: sets the line limit of soft or hard files in the documents and lists the
+  files over their limit; --dry-run first.
 - scripts/size-report.mjs: raw and brotli size of wasm files. Used by the CI size job
   (docs/lifecycle.md, section 2, "Test build changed").
 - scripts/module-pack.mjs: builds the pack (not written yet; see "Context for agents").

@@ -32,6 +32,7 @@ unless the task is a docs task.
 | roadmap/_GLOBAL_ROADMAP.md | human, with the architecture chat | when a phase or a dependency between phases changes |
 | templates.md | docs chat, with the chat that owns the entries | when the form of an entry changes |
 | scripts/*, docs/briefs.md | human, with the docs chat | when a document is added or renamed, or a recipe is tuned |
+| docs/delta-edit.md, docs/delta-diff.md | docs chat | when the format of an edit or diff Delta changes |
 | .agents/skills/*, docs/chats/* | human | when a prompt is improved |
 
 ## 2. Events and the documents they touch
@@ -125,22 +126,21 @@ Git is the version history. There are no version numbers and no archive.
 Deltas are written by web chats only. Agents never write Deltas: they change files with their
 tools and commit where AGENTS.md allows.
 
-A chat has no memory between sessions. Everything that must survive is written
-to files. A Delta is the way a chat hands its results to the human. A Delta has one of two kinds:
-- files: whole changed files in FILE blocks (below). Saved with `wl-paste | ./scripts/apply-files.mjs`.
-- diff: unified diffs of the changed files; format in docs/delta-diff.md. Saved with
-  `wl-paste | ./scripts/apply-delta.mjs`.
+A chat has no memory between sessions. Everything that must survive is written to files. A Delta
+is the way a chat hands its results to the human. A Delta has one of three kinds:
+- files: whole files in FILE blocks (below). Saved with `wl-paste | ./scripts/apply-files.mjs`.
+- edit: changes to existing files, each anchored by its text, with no line numbers. Format in
+  docs/delta-edit.md. Saved with `wl-paste | ./scripts/apply-edits.mjs`.
+- diff: unified diffs; format in docs/delta-diff.md. Saved with `wl-paste | ./scripts/apply-delta.mjs`.
+  Used only when the human asks for it in the request.
 
 Choice of kind, checked in this order:
-1. The human asks for a kind in the request: that kind is used, whatever its size or content.
-2. Otherwise files, if the Delta has a markdown file with a multi-line code block (an indented
-   block or a fenced block of two or more lines). Such a file is always a FILE block, because a
-   diff breaks code blocks easily; then the whole Delta is files, whatever its size.
-3. Otherwise files, if the Delta fits in one reply. Without a limit from the human, it fits when
-   its FILE blocks total at most 300 lines. If the human states a limit, that limit is used.
-4. Otherwise diff.
-If files are chosen and one file alone does not fit in a reply, the chat says so before writing
-and waits; it does not switch the kind by itself.
+1. The human asks for a kind in the request: that kind is used.
+2. Otherwise files, if the Delta creates a file, or rewrites an existing file in most of its lines.
+3. Otherwise edit.
+A Delta has one kind. A topic that needs more than one kind is written as several Deltas, saved in
+the order the chat gives. If files are chosen and one file alone does not fit in a reply, the chat
+says so before writing and waits; it does not switch the kind by itself.
 
 A files Delta: one reply holds one code block (fenced with four backticks) with one or more FILE
 blocks. A FILE block opens with a line `=== FILE <path> ===` and closes with a line
@@ -148,36 +148,43 @@ blocks. A FILE block opens with a line `=== FILE <path> ===` and closes with a l
 these markers, in prose or in examples, is written with the words FILE-OPEN and FILE-CLOSE, so the
 saving script does not read it as a block.
 
+An edit Delta: one reply holds one code block (fenced with four backticks) with one or more EDIT
+sections, one per file. Its rules and escapes are in docs/delta-edit.md. Text that only mentions the
+markers, in prose or in examples, is written with the words EDIT-OPEN and EDIT-CLOSE.
+
 A diff Delta: one reply holds one code block (fenced with four backticks) with the diffs. Its rules
 are in docs/delta-diff.md.
 
-Parts (both kinds): a Delta that does not fit in one reply is split at file boundaries; a file is
-never cut. Each part is one reply with one code block. Before the first part the chat states
-"Delta (files): M parts" or "Delta (diff): M parts". Each reply starts with a line of prose outside
-the code block: "Delta part N of M, continues after part N-1" (part 1: "Delta part 1 of M"). That
-line is never saved. Parts are sequential: the human saves them in order.
+Parts (all kinds): a Delta that does not fit in one reply is split at file boundaries (FILE blocks or
+EDIT sections); a file is never cut. Each part is one reply with one code block. Before the first
+part the chat states "Delta (files): M parts", "Delta (edit): M parts" or "Delta (diff): M parts".
+Each reply starts with a line of prose outside the code block: "Delta part N of M, continues after
+part N-1" (part 1: "Delta part 1 of M"). That line is never saved. Parts are sequential: the human
+saves them in order.
 
-The human saves each reply with the script of its kind; for files, run it with --dry-run first.
-Each file replaces the old one, or is created if it is new. The scripts do not delete files:
-deletions are done by the human with git rm. If a reply fails to save, the earlier replies stay
-saved. The human pastes the error into the same chat, and the chat resends only the failed part,
-corrected, under the same part number.
+The human saves each reply with the script of its kind; for files and edit, run it with --dry-run
+first. A file replaces the old one, or is created if it is new. An edit changes only the blocks it
+names. The scripts do not delete files: deletions are done by the human with git rm. If a reply
+fails to save, the earlier replies stay saved. The human pastes the error into the same chat, and
+the chat resends only the failed part, corrected, under the same part number.
 
 The last reply also has a short text after its code block: topic, "What changed" (one line each),
 "New questions" (titles only), "Not decided" (one line each), "Defaults taken". Only the last reply
 carries it; earlier parts carry only their header line.
 
-Rules (both kinds):
-- Send only changed files. A files Delta sends each file in full, even if one line changed.
-  A diff sends the changed hunks with their context.
-- Never send edit instructions ("replace this section", "insert after line N", "add this at the end").
+Rules (all kinds):
+- Send only what changed: a files Delta sends each file in full, even if one line changed; an edit
+  sends only the blocks that change, with their anchors; a diff sends the changed hunks with their
+  context.
+- Never send instructions for a person to edit by hand ("replace this section", "insert after line
+  N"). Edit blocks are not such instructions: the script applies them.
 - Text outside code blocks is for the human and is not saved.
 - No fixed line count: the reply limit sets the size, or the limit the human stated.
 - Content and context are copied from the brief or from an earlier part of this Delta, never from
   memory. If the current text of a file is not in the conversation, the chat says so and asks for it.
 - Three backticks in a row inside content break the chat interface: write each such triple as the
-  token that apply-files.mjs and apply-delta.mjs turn back into three backticks.
-  The outer code block stays as it is.
+  token ```, which apply-files.mjs, apply-edits.mjs and apply-delta.mjs turn back into three
+  backticks. The outer code block stays as it is.
 - Only confirmed things go into a Delta. Undecided things go to "New questions" or "Not decided".
 - A Delta touches only files the chat is responsible for, and has one kind only.
 
