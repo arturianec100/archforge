@@ -122,6 +122,7 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Status:** accepted
 **Scope:** global
 **Context:** The main target is the mobile browser, where speed is the first limit. `-ffast-math` implies `-ffinite-math-only`, which lets the compiler assume no NaN exists and fold `isnan` to false. Then the NaN checks of ADR-022 silently do nothing. No measurement of the gain exists yet.
+**Amended:** 2027-01-02 (basisu's targets are built without -ffast-math and with -ffp-contract=off: upstream forbids fast-math for its transcoder, and its output must match across builds. Our own code keeps the rule.)
 **Why:** Speed first. The second flag keeps NaN detection working with the fast-math speedups.
 **Rejected:** `-ffast-math` alone (NaN checks silently removed); drop `-ffast-math` until a measurement on the reference device (the human chose to keep it; no gain is measured yet).
 **Revisit if:** a NaN-input test fails in any preset, or a measurement on the Nokia 5.4 shows no gain. Also: wasm has no code-controlled flush-to-zero mode, so denormal behavior differs from x86 (verify).
@@ -259,6 +260,7 @@ Superseded ADRs keep one line: the reason of the supersede.
 ## ADR-035: Textures are cooked per target; no runtime transcoding
 **Status:** accepted
 **Closes:** Q-006 (texture part; the format of resource_formats), Q-033 (weak devices: placeholder, no fallback format), Q-034 (procedural textures in v1)
+**Amended:** 2026-12-31 (web part moved to ADR-042; native payloads are BC7, BC5 and BC4, encoded with basisu)
 **Scope:** global
 **Context:** WebGL2 scans of 2026-12-26: Adreno 610 (Nokia 5.4, Chrome 156) has ETC2 and ASTC, no S3TC, no BC. RX 6600 XT (Chrome 156) and Steam Deck (Chrome 157) have ETC2, ASTC, S3TC and BC. The human reports that open-source Radeon drivers may report ASTC and then emulate it through compute shaders; this is not measured. No iOS device is available; iOS is assumed to match Android. A runtime transcoder (KTX2 with BasisU) costs CPU on every load on Snapdragon 662 and adds a library to the web binary (size not measured).
 **Why:** The target of a build is known when cook runs, so one payload per target needs no transcoder at run time. This applies the rule of ADR-015 to textures: the game compiles nothing and gets only the payload its device can read. Web gets ASTC, with ETC2 for devices without ASTC; desktop gets BC7 for colour and ORM, and BC5 for normals (BC3 with the DXT5nm layout on desktop browsers, where BC5 is absent). ASTC is not used on desktop even when the driver reports it. The desktop choice assumes Windows as the v1 target, as the human asked; Linux is checked later.
@@ -269,6 +271,7 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Status:** accepted
 **Closes:** Q-035 (2026-12-28; the chunk grouping rule is in decisions.md)
 **Amended:** 2026-12-27 (renamed from AssetId to ResourceId; the id moves to the root of Resource files; `.meta` holds ids of binary sources only; the name is the path from the project root; the dev index is in `.cache/`)
+**Amended:** 2026-12-31 (chunk membership moved to bundles.md; targets are native and web, ADR-042)
 **Context:** Godot keeps a `.import` file beside each binary source and a uid in each text resource. Unity keeps a `.meta` file with a GUID for every asset. Both let a file move or be renamed without breaking references. A path stored in data breaks on rename. A cooked name built from the source name would map `level1.scn` and `level1.res` to one name, and it would multiply names once per target.
 **Why:** The id is the identity; the path is the readable name. Data holds ids, not paths, so a rename changes only the place of the file. A Resource file holds its id in its root, so the id moves with the file. A binary source has no place for an id inside its bytes, so its id lives in a `.meta` beside it. A copied Resource file keeps its id, and the cook finds the duplicate as it finds two sources with one id. Cooked files carry only the id, so the target sits in the chunk path, not in the asset's name. Two Resource files with one base name are a cook error, so no second resource of the same thing appears silently.
 **Amendment reason (2026-12-28):** A chunk holds what one scene reads, so a level's download is one chunk and no resource is copied. The rule reads only data the cooker already has (scene and Resource files), so it needs no test run; there is no test scene before the editor. The start list covers what the references do not show (paths in code). Rejected in amendment: a hand list for all resources (it drifts, and no agent can keep it right); a load log from a test run (a run before every build, and the log must be deterministic); one shared chunk for all multi-scene resources (the start chunk grows with every scene). Revisit if: the number of chunks makes requests too many (then scene sets are merged), or the start chunk exceeds its budget (constraints.md).
@@ -287,6 +290,8 @@ Superseded ADRs keep one line: the reason of the supersede.
 ## ADR-038: binassets/ is part of the project tree; .meta holds ids
 **Status:** accepted
 **Amended:** 2026-12-27 (rewritten: `binassets/` is part of the project tree with no root setting; `.meta` holds only the ResourceId; `.meta` is created when a binary source is first found; the dev index is built on the user's request)
+**Amended:** 2026-12-31 (`.meta` holds import settings as well as the ResourceId; human decision C1)
+**Amended:** 2027-01-02 (the cook writes only the `nested_ids` field of a `.meta`, through save_nested_ids; reason: glTF ids must stay the same across cooks, and a headless cook in CI cannot depend on the editor having run first)
 **Scope:** global
 **Context:** Binary files (PNG, glTF, glb, audio) make git repositories large. Two snapshots (current and old) and garbage collection were considered and dropped by the human. Third-party tools update binaries in place. The first text kept a path in the `.meta`, relative to a `binassets/` root set per project, so that a tool could replace a file without the editor. The human then chose names that follow the place of the file, so that the path is the name and the `.meta` needs no path.
 **Why:** The name of a binary source is its path from the project root, the same rule as for every other resource. One root means `res://` is never ambiguous. A `.meta` that holds only the id cannot go stale when a file moves or a folder is renamed; only the file's place changes, and the place is already the name. Git keeps the binary sources out of its history and tracks the `.meta` files that carry identity. The editor shows a missing file at once, with its id and path.
@@ -300,3 +305,29 @@ Superseded ADRs keep one line: the reason of the supersede.
 **Why:** One owner for every loaded resource: its slot in resource_loader. Holders count their references, so the slot is freed exactly when nothing refers to it. Hot reload changes the content of the slot, and holders read the new content without changing anything. One type for one job removes the second model and its conversions. A nested resource has no id of its own, so it is not a slot; its parent owns it, as the rule for nested resources already says.
 **Rejected:** a separate AssetRef type next to ResourceRef (two types for one job); `shared_ptr` in every holder (hot reload would need every holder updated, and old content stays alive while any holder keeps it); manual release calls (leaks and double releases, which agents often miss); memory eviction in v1 (no memory pressure is measured in Game 1, and eviction needs a policy first).
 **Revisit if:** memory pressure on the mobile browser shows that unused resources must be dropped while a level is running (then eviction is decided); the editor needs holders that outlive their loader (then the loader's lifetime rule changes); reference cycles between resources become common in real projects (then the cycle rule of resource_loader B15 is reviewed).
+
+## ADR-040: Threads: cook pool and transcode worker
+**Status:** accepted
+**Scope:** global
+**Amended:** 2026-12-31 (the workers module also serves non-portal games; portal games stay single-threaded; hardware_concurrency counts logical CPUs)
+**Context:** Cook of a level encodes hundreds of textures with SIMD encoders, which are limited by memory bandwidth. Web textures must be transcoded when they load; on the main thread that would stall the first frames. constraints.md forbade every thread before these needs were known.
+**Why:** Half of the logical cores: SMT siblings share execution units and cache with SIMD encoders, so the second thread of a core adds little. The human chose the default and the override. Results ordered by ResourceId make the output independent of the pool size. One worker for transcoding keeps the main wasm free of threads.
+**Rejected:** GPU encoding for releases (output depends on driver and GPU; release files must be byte-identical); a pool of all logical cores (little gain for SIMD, more memory in use); threads in the main web module (needs SharedArrayBuffer, which needs cross-origin isolation headers that a portal may not set; verify).
+**Revisit if:** the measured cook of a release misses its budget with the default size; `hardware_concurrency` misleads on containers or big.LITTLE chips (the override is the workaround until then).
+
+## ADR-041: Two executables: full editor, and headless without graphics libraries
+**Status:** accepted
+**Scope:** global
+**Context:** Cook must run in CI and on a server without a GPU; the editor runs on the desktop. A headless build must not pull graphics libraries, and a single executable cannot promise that without a runtime split that the build cannot check.
+**Why:** A separate executable makes the rule checkable: its dynamic dependencies are a build fact that CI can read. Both executables run the same commands from the same library, so automation and the editor cannot disagree.
+**Rejected:** one executable with graphics libraries linked and a headless switch (the CI check would fail, and dlopen hides the dependency from the build); a CLI with its own cook code (two paths to test).
+**Revisit if:** the two executables diverge in commands for a reason (then the command set moves into the library with a check per target); a platform cannot build the headless executable without graphics (then this rule is reconsidered).
+
+## ADR-042: Web textures: KTX2, transcoded in a worker
+**Status:** accepted
+**Closes:** Q-028 (sdl_image and PNG on web), Q-029 (decompressed records: textures are stored as native blocks, other records stay ZIP), Q-037 (BC7 encoder: basisu)
+**Scope:** global
+**Context:** Three web payloads per texture (S3TC, ASTC, ETC2) multiplied the download. A transcoder in the main module would enlarge every game. The web build has to fit a VRAM budget per level, and the download budget is 50 to 250 MB.
+**Why:** One KTX2 per texture serves every web device. Transcoding once per device and storing the native blocks in the browser cache means later loads run no transcoder. A worker keeps transcoding off the main thread without threads in the main module. A SIMD-only build is enough, because the human decided not to support devices without WASM SIMD.
+**Rejected:** three web payloads per texture (size); KTX2 kept after transcoding (double storage; re-download after a cache loss is accepted); ETC1 for devices without ETC2 (no alpha; ETC2 is required by WebGL2, verify); ISPC, Compressonator, etcpak and bc7enc as encoders of this path (ISPC is frozen, Compressonator is too large for the build, the basisu encoder covers native and web); ASTC on desktop (emulated on some drivers); ETC1S only (weaker on normals and small details; kept as a per-texture option).
+**Revisit if:** transcoding on the Nokia 5.4 exceeds the budget; a device class loses the last format of its chain; a target browser drops ETC2 or EAC; the duplicated network cost of Q-042 becomes large.

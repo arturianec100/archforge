@@ -19,7 +19,7 @@ Measured with Chrome on the devices below. Support does not show how fast a form
 - RX 6600 XT (Linux, Chrome 156): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
 - Steam Deck (Linux, Chrome 157): ETC2, ASTC, S3TC and BC yes. 2D limit 16384 px.
 - Open-source Radeon drivers may report ASTC (and possibly ETC2) and convert it inside the driver. This is a human report, not measured. Desktop does not use ASTC or ETC2 (ADR-035).
-- Web 2D texture size limit: 4096 px. The cooker refuses larger textures for web targets (resource_formats B12).
+- Web 2D texture size limit: 4096 px. The cooker refuses larger web textures (resource_formats B12, ADR-042).
 - Texture formats are chosen for Windows as the v1 desktop target (ADR-035). This does not change the platform list above.
 
 ## Budgets
@@ -40,10 +40,12 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Every budget claim in docs must name the device and the date it was measured.
 - Loading a whole game's textures at the start of a level is not allowed: it breaks the load time more than extra libraries in the release wasm do.
 - The manifest in the shell HTML is part of the start budget (bundles, Design rules).
+- Browsers without WASM SIMD are not supported. The shell checks the transcoder bytes with WebAssembly.validate and shows an unsupported-browser page (ADR-042). The first-level transcode time has no number until it is measured on the Nokia 5.4.
 
 ## Threading
-- First games are single-threaded. Code must not create threads (std::thread, std::async, pthread).
-- Exception: the engine may create one io thread for async io, on desktop only (modules/eventloop.md). The main target is wasm32 without SharedArrayBuffer (no threads): every engine feature must work there without that thread.
+- Portal games are single-threaded. Their code must not create threads (std::thread, std::async, pthread).
+- The engine may create one io thread on desktop (modules/eventloop.md) and, on web, one Web Worker that runs texture_transcode (ADR-042). The main wasm module of a portal build uses no threads and no SharedArrayBuffer: every engine feature must work there without a thread.
+- Tool code (editor, cooker, headless executable) and non-portal games may use the workers module. Its pool size is max(1, std::thread::hardware_concurrency() / 2) (ADR-040).
 - The architecture must leave room for multithreaded systems and a future MMO.
   A module doc states which threads may call the module.
 - SoA/SIMD (via Highway, to be verified as a choice) may be added before the first game.
@@ -55,13 +57,13 @@ Measured on a mobile browser: time from opening the page to the main menu
 - Asset-load log for cutting archives (intro, level1, ...): not in v1; the question is open (Q-031).
 - Loading scheme: small start archive, the rest downloads in the background.
 - Asset sources: glTF/glb, png, Blender, Krita. Binary sources live in binassets/; git ignores them except their .meta files (ADR-038).
-- Cooked resources are written per target (ADR-035, ADR-036).
+- Cooked resources: native payloads per role (ADR-035); web textures as KTX2, transcoded in a worker (ADR-042).
 
 ## Toolchain
 - C++20. Compilers: gcc 14, clang 19, latest emcc.
 - Build: CMake + Ninja. Separate git repositories, git submodules.
 - Fast incremental builds are required: Ninja, ccache, mold or lld.
-- Shaders: see ADR-015.
+- Shaders: see ADR-015. DXC is an official binary, pinned by version and SHA-256, downloaded by a script, never kept in git. SPIRV-Cross is the version in DiligentCore/ThirdParty.
 
 ## Testing
 - Tests must run without a GPU and without a window: null window, null renderer,

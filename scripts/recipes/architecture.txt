@@ -17,4 +17,5 @@ docs/modules/drafts/_INDEX.md
 ?docs/modules/_template.md
 docs/libs/_template.md
 docs/lifecycle.md
+docs/delta-edit.md
 @index docs/modules docs/modules/drafts docs/libs

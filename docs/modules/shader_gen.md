@@ -10,7 +10,7 @@ Limit: 200 lines.
 - Generates the HLSL of ui_shader from its template and its ArgStruct. The ui_shader definition is a material kind in materials; this module holds the template and generates the code. (confirmed, 2026-12-25)
 - The argument block is generated from the ArgStruct. The shader text never declares it by hand. (confirmed, 2026-12-19)
 - Instance data access is generated per target. Templates never write it by hand. (confirmed, 2026-12-19)
-- DXC and SPIRV-Cross run as external programs in the editor and the cooker. No game build contains them. (confirmed, 2026-12-25)
+- DXC runs as an external program (official binary, pinned version and SHA-256). SPIRV-Cross is linked as a library, the version in DiligentCore/ThirdParty. Both run only in the editor and the cooker. No game build contains them. (confirmed 2026-12-25; tool choice decided 2026-12-31)
 - Template engine: jinja2cpp (Q-017, decided 2026-12-25). (confirmed)
 - Aspects are text folders. Engine defaults are in res://engine/aspects/, game aspects in game assets. (confirmed, S-1)
 - Tool versions are not part of the variant id. The cooker's cache key holds them. (decided 2026-12-25)
@@ -78,7 +78,7 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 - B24: A field name that is an HLSL reserved word, or starts with arf_, gives ArgsNameReserved.
 - B25: Outputs reach disk only through write_outputs: the package through renderer's write function, the schema through resource's save_resource. Both write whole files (ADR-026). shader_gen never writes a file of its own format.
 - B26: One macro per target reads the i-th vec4 of the current instance, arf_instance_vec4(i). A template that names an attribute or a buffer gives TemplateInvalid.
-- B27: Each external tool runs as a child process. A missing executable or a non-zero exit gives CompileFailed, with the tool's message in the log. Tools run one at a time (default).
+- B27: DXC runs as a child process. Its SHA-256 is checked before the first run; a mismatch or a missing executable gives CompileFailed with the message in the log, and nothing runs. A non-zero exit gives CompileFailed with the tool's message. SPIRV-Cross is called in-process; its errors give CompileFailed. DXC runs one at a time (default; decided 2026-12-31).
 - B28: A target that fails writes nothing. A package is written only when every requested payload exists (default).
 - B29: A template error names the template and the line. An aspect error names the aspect and the line (default; Q-017 condition).
 - B30: A depth-only variant is generated for each Surface whose blend is Opaque or AlphaCut. It has the vertex stage of the lit variant (the same vs_main_body, so vertex displacement matches), and a pixel stage that writes nothing to a colour target. For AlphaCut it discards when arf_out_color.a is below the cutoff. A Surface with AlphaBlend gets no depth-only variant. An aspect that writes UAV resources or has side effects in the pixel stage gives TemplateInvalid for the depth-only variant, naming the aspect.
@@ -111,7 +111,7 @@ Offline tool. One thread per run. External tools run as child processes, one at 
 - Macros are expanded by DXC before compiling.
 - Template engine: jinja2cpp behind TemplateEngine. An own generator with named slots replaces it only if jinja2cpp causes problems that are hard to fix (decided 2026-12-25).
 - Aspect folders: res://engine/aspects/ for engine defaults, and the game's aspect folder (default rendering/aspects/, set in project settings).
-- Compilation: DXC turns HLSL into SPIR-V. SPIRV-Cross turns SPIR-V into GLSL 330 core for desktop and GLSL ES 300 for web. SPIR-V for Advanced comes later. Payloads are produced for the target in CompileSettings (ADR-015).
+- Compilation: DXC turns HLSL into SPIR-V. SPIRV-Cross turns SPIR-V into GLSL 330 core for desktop and GLSL ES 300 for web. SPIR-V for Advanced comes later. Payloads are produced for the target in CompileSettings (ADR-015). The cooker checks the SHA-256 of the DXC binary before each run. A test checks that SPIRV-Cross reads the SPIR-V version written by the pinned DXC.
 - No WGSL output (ADR-015).
 - The linter file goes to a git-ignored subfolder of the project and is overwritten on each run.
 

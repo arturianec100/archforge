@@ -4,7 +4,7 @@ Contract only. Headers and .cpp files are written from this doc by an implementa
 Limit: 400 lines (docs/README.md, exception of 2026-12-24).
 
 ## Requirements (from the human)
-- One API for all backends. Every backend goes through Diligent (C1, C2). (confirmed)
+- One API for all backends. Every GPU backend goes through Diligent (C1, C2). The Null backend has no GPU and no graphics library (ADR-041). (confirmed; the Null part follows ADR-041)
 - Three backend kinds: Null (tests and headless, desktop only), Compatibility (WebGL2 and desktop OpenGL), Advanced (Vulkan and D3D12, not needed for the first games). (confirmed)
 - The v1 web build is wasm-webgl2 only. A wasm-webgpu build is planned after the first game and is not in v1. (decided 2026-12-25)
 - Desktop builds contain every compiled-in backend; the backend is chosen at runtime through a strategy. (confirmed)
@@ -13,7 +13,7 @@ Limit: 400 lines (docs/README.md, exception of 2026-12-24).
 - Render targets are resources that a later pass or a shader element can read. (confirmed)
 - HLSL is the only shader source. Shaders are compiled offline in the editor and the cooker. No game build contains a compiler. Web gets GLSL ES 300 payloads; desktop OpenGL gets GLSL 330 core payloads. The browser compiles nothing (ADR-015). (confirmed)
 - ShaderPackage is a cooked binary format: its type and file format stay in renderer, not in the Resource format (ADR-032, amended 2026-12-27). shader_gen writes it through renderer's write function. (decided 2026-12-27)
-- Content textures are created only from cooked payloads (TextureView from resource_formats, ADR-035). The runtime creates no content texture from pixels. Render targets are created by the passes. (decided 2026-12-27)
+- Content textures are created only from payloads: native cooked payloads (ADR-035), or on web the blocks that texture_transcode produced in its worker (ADR-042). The runtime creates no content texture from pixels. Render targets are created by the passes. (decided 2026-12-27; web part 2026-12-31)
 - Compressed texture formats are checked by Capabilities. A payload whose format the device lacks is refused, and the caller shows the placeholder. (decided 2026-12-27)
 - Instance data has two transports, chosen by Capabilities: vertex attributes on Compatibility, a storage buffer on Advanced. (confirmed, 2026-12-19)
 - Instance textures are bound per draw on every backend. Bindless is not decided: open (Q2).
@@ -28,6 +28,7 @@ Limit: 400 lines (docs/README.md, exception of 2026-12-24).
 - UI MSAA applies to layers only and is switchable (render.ui_msaa_samples). The base UI has no MSAA. Layers are output-sized in v1. (confirmed, 2026-12-24)
 - Colour follows ADR-030 (tone mapping and bloom amendment, 2026-12-25). (confirmed)
 - Frame statistics for the profiler. GPU timers are not required. Backends are compared with a threshold from config. (confirmed)
+- Resident GPU bytes of buffers and textures are counted for the profiler's VRAM figure. (suggested by chat, 2026-12-31)
 
 ## Purpose
 Device, surfaces, views, GPU resources (buffers, textures from cooked payloads, render targets), the placeholder texture, frame submission for shadow and main 3D views and UI, instance, argument and frame light data transport, 3D and UI MSAA, post-processing (bloom, exposure, tone mapping, sRGB encoding), UI layers and element opacity, frame statistics. Renderer owns the type and the file format of ShaderPackage.
@@ -36,11 +37,11 @@ It is NOT materials (definitions, values, texture values), NOT shader compilatio
 ## Public API
 - Renderer: owns one device and one backend strategy, created from a config struct that names a BackendKind. Creation returns expected<Renderer, RenderError>.
 - BackendKind (enum class): Null, Compatibility, Advanced.
-- Capabilities: read-only flags and limits, fixed for the life of the Renderer. InstancePath (Attributes or Buffer), instance_data_bytes (64 on Compatibility), instance_texture_slots, max_msaa_samples, max_texture_size (2D, per side), compressed format flags (Bc3, Bc5, Bc7, Astc, Etc2, EacRg11, each for the device's colour space where the device reports it), ui_clip_stack and ui_layers (bool), and optional features (indirect draw, compute, float colour targets, R11F_G11F_B10F render targets).
+- Capabilities: read-only flags and limits, fixed for the life of the Renderer. InstancePath (Attributes or Buffer), instance_data_bytes (64 on Compatibility), instance_texture_slots, max_msaa_samples, max_texture_size (2D, per side), compressed format flags (Bc3, Bc4, Bc5, Bc7, Astc, Etc2, EacR11, EacRg11, each for the device's colour space where the device reports it), ui_clip_stack and ui_layers (bool), and optional features (indirect draw, compute, float colour targets, R11F_G11F_B10F render targets).
 - RenderSurface: wraps one platform window (desktop, web) or an offscreen size. Owns its swapchain. Its output target is non-sRGB (B10).
 - RenderView: camera matrices (math types), viewport, target, flags (has UI, is shadow), msaa_samples (optional int32_t; empty means render.msaa_samples, B37), and a light mask. Owned by the caller and passed by reference.
 - Handles: BufferHandle, TextureHandle, RenderTargetHandle, PipelineHandle, ShaderPackageHandle, MeshHandle (tag declared here; created from CPU mesh data; render_extract passes it through). Created and destroyed through Renderer.
-- create_texture(const TextureView&): creates a content texture from one cooked payload (resource_formats). Returns expected<TextureHandle, TextureError>.
+- create_texture(const TextureView&): creates a content texture from one payload in a target format: a native cooked payload, or on web the blocks transcoded in a worker (ADR-042). Returns expected<TextureHandle, TextureError>.
 - TextureError (enum class): UnsupportedFormat, TooLarge, Malformed.
 - placeholder(): the TextureHandle of the placeholder texture (B38). Valid for the life of the Renderer.
 - ShaderPackage: its type and file format belong to renderer. shader_package.h declares the type and two functions, read and write, with no Diligent types. shader_gen creates values and saves them with the write function. The runtime loads them with the read function through vfs. Content: a version (ADR-027); one payload per target the build contains (GlslEs300, Glsl330, and Spirv later); a reflection table with names, bind frequency, vertex slots, instance block layout, argument block layout with its 32-bit layout hash, and texture slots.
@@ -58,7 +59,7 @@ It is NOT materials (definitions, values, texture values), NOT shader compilatio
   - CompositeLayer: source layer id, destination layer id, opacity (float), blend (Premultiplied or Replace).
 - UiShader (enum class): Color, Texture, Gradient.
 - UiLayerId: small integer assigned by the producer for one UI list. 0 is the output target.
-- FrameStats: 3D counts and CPU times per pass; UI command count, peak live layers, peak clip levels; shadow view count.
+- FrameStats: 3D counts and CPU times per pass; UI command count, peak live layers, peak clip levels; shadow view count; resident bytes of buffers and textures.
 - read_back(RenderTargetHandle): copies a target to CPU memory. For tests and tools only.
 - RenderError (enum class): NoBackendCompiledIn, DeviceCreationFailed, ShaderPackageMismatch.
 
@@ -68,7 +69,7 @@ For agents of modules that build draw data, load textures or call the renderer: 
 - Build FrameSnapshot and UiList on any thread; they hold handles and plain data only (B4). Submit them on the loop thread (B22).
 - A FrameSnapshot holds the shadow views and the frame light block. Submit it with the main view (B21, B41).
 - 3D: material values arrive as an ArgumentBlock, bound once per draw item (B26). Instance data is given as bytes with a layout; the renderer picks the transport (B27). Items draw as one instanced call when pipeline, mesh and argument block match (B7). Items with different argument blocks are never merged in v1 (B39).
-- Textures: create_texture takes one TextureView from a cooked file. A format the device lacks, or a size above the device limit, is refused with TextureError and nothing is created (B46, B48). The caller then uses the placeholder.
+- Textures: create_texture takes one TextureView: a native cooked payload, or on web the blocks that texture_transcode produced (ADR-042). A format the device lacks, or a size above the device limit, is refused with TextureError and nothing is created (B46, B48). The caller then uses the placeholder.
 - Limits: an argument block must be no larger than render.arg_block_max_bytes (B25); instance data must fit instance_data_bytes (B27). Violating items are not drawn.
 - MSAA: set render.msaa_samples or RenderView.msaa_samples. A change takes effect at the next begin_frame (B37).
 - Post-processing: bloom is on or off by a strategic setting; other values are numeric and apply at the next begin_frame (B40, B42).
@@ -97,7 +98,7 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - B13: Destroying a handle makes it invalid at once. Its GPU memory is freed after the last frame that used it has finished.
 - B14: A stale or unknown handle reads as invalid. A create or read call with it returns empty, with no violation.
 - B15: A WindowResized from platform recreates the surface's swapchain at the next begin_frame, at most once per frame. Layer targets, 3D targets, shadow targets and bloom targets are resized with the output at the same point.
-- B16: FrameStats is filled every frame. CPU time comes from clock. It includes UI command count, peak live layers, peak clip levels and shadow view count. GPU time is not measured in v1.
+- B16: FrameStats is filled every frame. CPU time comes from clock. It includes UI command count, peak live layers, peak clip levels, shadow view count and resident bytes: the sum of the byte sizes of live buffers and textures as created, without driver padding. GPU time is not measured in v1.
 - B17: A ShaderPackage is read from res:// through vfs by its read function. A version mismatch (ADR-027) or a missing payload for the active backend fails with ShaderPackageMismatch.
 - B18: Desktop dev builds only: a changed package replaces its variants, and pipelines that use them are rebuilt at the next begin_frame. Release builds do not reload.
 - B19: Views and surfaces are passed explicitly. No call sets a current view or surface.
@@ -127,14 +128,15 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - B43: Tone curve. The composition shader applies exposure, then the Khronos PBR Neutral curve with the shoulder, toe and contrast values of PostSettings. The curve is one function in the composition shader; changing its parameters does not change the code path.
 - B44: Shadow views. A shadow view is a RenderView with is_shadow set. It has a depth-only target sized by render.shadow_map_size, one per shadow view. Shadow passes run depth only, using the depth-only variant of each material (shader_gen). A shadow view has no UI and no composition.
 - B45: 3D target format. The linear HDR target is RGBA16F when float colour targets exist. Otherwise R11F_G11F_B10F when that format is a render target (Capabilities). Otherwise RGBA8 linear with one logged check. Bloom uses the same format as the 3D target. The fallback is logged once per Renderer.
-- B46: create_texture with a TextureView whose payload format is not in Capabilities returns UnsupportedFormat and creates nothing. The format is checked against the flag for its family (Bc3, Bc5, Bc7, Astc, Etc2, EacRg11). The caller shows the placeholder (materials B18) (decided 2026-12-27).
-- B47: create_texture copies the payload's mip chain as stored. It never converts, re-encodes or generates mips for a cooked payload (ADR-035). The sRGB flag of the view selects the sRGB form of the format, if the device has it; otherwise UnsupportedFormat (verify per device).
+- B46: create_texture with a TextureView whose payload format is not in Capabilities returns UnsupportedFormat and creates nothing. The format is checked against the flag for its family (Bc3, Bc4, Bc5, Bc7, Astc, Etc2, EacR11, EacRg11). The caller shows the placeholder (materials B18) (decided 2026-12-27).
+- B47: create_texture copies the payload's mip chain as stored. It never converts, re-encodes or generates mips (ADR-035, ADR-042): web transcoding happens in texture_transcode before this call. The sRGB flag of the view selects the sRGB form of the format, if the device has it; otherwise UnsupportedFormat (verify per device).
 - B48: create_texture refuses a width or height above Capabilities.max_texture_size with TooLarge. Nothing is created.
 - B49: create_texture reads no file and keeps no reference to the input bytes after it returns. Its CPU copy follows B12.
 - B50: A content texture is never created from pixels at run time. Render targets (B44, B45, B33, B42) are the only textures the runtime creates without a payload.
 
 ## Design rules
 - The backend is a strategy: one internal interface, one implementation per backend. A Diligent type appears only in backend files.
+- CMake split (ADR-041): the types of this module (Capabilities, TextureView and its roles, ShaderPackage with its read and write functions, ArgumentBlock, FrameLightBlock, UiCommand, UiList, handles) and the Null backend are in target archforge_render_types, which has no graphics dependency. The Compatibility and Advanced backends link Diligent and are in the editor and game targets only.
 - Advanced is declared but not implemented in v1. Its Capabilities report every optional feature as absent until its backend exists.
 - Build sets in v1: wasm-webgl2 contains Compatibility. Desktop may contain Null, Compatibility and, later, Advanced. Null is desktop only. wasm-webgpu is not in v1.
 - Vertex attribute slots are fixed: Position 0, Normal 1, Tangent 2, Uv0 3, Color0 4, Joints0 5, Weights0 6. Per-instance attributes start at slot 8. The numbers live in one header with no Diligent types. Vertex attribute formats come from resource_formats (VertexStreamDesc); renderer maps them to its input layouts.
@@ -148,7 +150,8 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - ShaderPackage has a versioned root (ADR-027). Payloads: GlslEs300 for web Compatibility, Glsl330 (OpenGL profile) for desktop Compatibility, Spirv for Advanced on Vulkan later. Every payload is produced offline from the same HLSL source (ADR-015). A build contains only the payloads of its backends. The loader picks the payload for the active backend (B17).
 - The renderer never compiles shaders. Its build contains no shader compiler or translator (ADR-015).
 - Depth-only variants are generated by shader_gen for each Surface with blend Opaque or AlphaCut. A shadow pass for a material without a depth-only variant is a caller violation and draws nothing.
-- Texture payload formats are the ones of ADR-035 and resource_formats: BC7, BC3, BC5 on desktop; ASTC, ETC2 and EAC RG11 on web. The renderer maps each format to its Diligent format and checks it against Capabilities (B46).
+- Texture payload formats are the ones of ADR-035, ADR-042 and resource_formats: BC7, BC5, BC4 and BC3 on desktop; ETC2 RGB8 and RGBA8, EAC R11 and RG11, and ASTC 4x4 on web (chains in ADR-042). The renderer maps each format to its Diligent format and checks it against Capabilities (B46).
+- Two-channel textures (normal, mask R+A) carry their channel layout in TextureView. shader_gen generates the read for each layout (open question Q-044).
 - The output target is non-sRGB. All UI targets, including layers, are non-sRGB RGBA8 premultiplied gamma values. 3D textures marked sRGB are decoded when sampled. UI textures are sampled without sRGB decoding.
 - The placeholder is generated from code and kept in CPU memory, so it can be regenerated after context loss (B38). It is never read from a file.
 - Built-in UI shaders are ShaderPackages in res://engine/ui/: Color, Texture and Gradient. The gradient form (linear, radial, conic, repeating) is selected by the argument block. Custom element shaders (gui open item 1) use the same mechanism.
@@ -176,7 +179,7 @@ Tests use doctest (ADR-010) in tests/renderer_test.cpp. Fakes: the Null backend 
 - A stale handle reads empty (B14). A destroyed handle's memory is released after the frame count the Null backend reports (B13).
 - Context loss: draws are refused until restore, resources are rebuilt, targets are marked invalid, the placeholder is regenerated (B11, B38).
 - Package version mismatch and missing payload (B17). A wasm-webgl2 profile records only the GlslEs300 payload; a desktop profile records only Glsl330.
-- Texture payloads: a BC7 view on a desktop profile is created; an ASTC view on the desktop profile gives UnsupportedFormat (B46); a view above max_texture_size gives TooLarge (B48); the mip chain is copied unchanged (B47); no call reads a file (B49).
+- Texture payloads: a BC7 view on a desktop profile is created; an ASTC view on the desktop profile gives UnsupportedFormat (B46); a view above max_texture_size gives TooLarge (B48); the mip chain is copied unchanged (B47); no call reads a file (B49); resident bytes equal the sum of the created sizes (B16).
 - Frame light block: 32 entries bound once per frame (B41); a layout hash mismatch is not drawn (B24).
 - Shadow pass with a material lacking a depth-only variant draws nothing (design rule).
 - UI list recorded in order with its fields unchanged (B31).
@@ -194,9 +197,10 @@ Tests use doctest (ADR-010) in tests/renderer_test.cpp. Fakes: the Null backend 
 Not in doctest: image correctness per backend (B23), the look of MSAA in 3D and on layers, bloom and tone curve appearance, measurements on the Nokia 5.4 and on desktop. These are checked with the comparison tool and by hand.
 
 ## Decisions
-- Global ADRs followed: ADR-014, ADR-015, ADR-003, ADR-007, ADR-009, ADR-012, ADR-020, ADR-025, ADR-026, ADR-027, ADR-030 (amended 2026-12-25), ADR-032 (ShaderPackage keeps its reader's format), ADR-033, ADR-034, ADR-035 (texture payloads per target).
+- Global ADRs followed: ADR-014, ADR-015, ADR-003, ADR-007, ADR-009, ADR-012, ADR-020, ADR-025, ADR-026, ADR-027, ADR-030 (amended 2026-12-25), ADR-032 (ShaderPackage keeps its reader's format), ADR-033, ADR-034, ADR-035 (native payloads), ADR-040 (no thread in the renderer), ADR-042 (web textures arrive as blocks from the transcoder worker).
 - Library: docs/libs/diligent.md.
 - Module decisions, 2024-12-24 (no ADR): the UI pass lives inside renderer; effects in v1 are element opacity only for UI; layers are output-sized with a live-count limit; instance_data_bytes on Compatibility is 64; a multisampled layer is resolved when composited.
 - Module decisions, 2026-12-25 (no ADR): material values are the argument block (PerMaterial removed); batching in v1 is instancing only (B39); the type and file format of ShaderPackage belong to renderer (ADR-032); desktop OpenGL payload is Glsl330; wasm-webgpu is not in v1; 3D MSAA is switchable at run time with a per-view override (B37); placeholder texture (B38); the frame light block is one PerFrame block of 32 entries (B41); shadow views are views with depth-only passes (B44); bloom, exposure and tone curve in composition (B40, B42, B43); the 3D target format chain (B45); culling moves to render_extract (B8).
 - Module decisions, 2026-12-27 (no ADR): content textures come only from cooked payloads through create_texture (B46 to B50); compressed format support is checked per family against Capabilities.
+- Module decision, 2027-01-01 (no ADR): the Null backend and the types are in the headless library; the Diligent backends are not (ADR-041).
 - Outside v1: Advanced backend code; Windows backends; GPU timers; bindless instance textures (Q2); advanced batching with indirect draw (after Q2); blur, drop shadow, colour matrix and mask image for UI; layers smaller than the output; automatic exposure; point light shadows (cube maps); cascaded shadows (the key is accepted, 1 only); the wasm-webgpu build (planned after the first game, with a WGSL payload decision under ADR-015); runtime procedural textures (ADR-035 forbids them; the editor and cooker make them).

@@ -5,7 +5,6 @@ Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to m
 | Module | Scope |
 |---|---|
 | `resource_loader` | [P2, P4, P12] Async runtime asset loading via `vfs`, dependency resolution, handle-backed caching, desktop hot-reload notifications, and asset load-order logging (feeding P12 archive splitting). NOT `AssetId` definitions (`common`) or offline cooking (`cooker`). |
-| `cooker` | [P4] Desktop-only offline CLI/library: glTF/glb import (`cgltf`/`tinygltf`), `meshoptimizer` (cache/overdraw, quantization, compression, LODs, collision hulls), texture compression, JSON-to-CBOR configs, dependency tracking, and incremental cooking. NOT runtime loading (`resource_loader`). |
 | `render_extract` | [P5, P8] Extracts interpolated `scene` transforms, visibility bounds, and mesh/material references from `ecs` into batchable draw lists for `renderer`. NOT GPU draw submission (`renderer`). |
 | `physics` | [P6] Jolt Physics integration in `eventloop` fixed-step (with null backend): rigid bodies, primitive/convex/cooked shapes, layers/filters, joints/constraints, forces/impulses, ray/shape/overlap queries, contact/trigger events, and physics debug draw. NOT character locomotion (`character_controller`). |
 | `character_controller` | [P6, P11] Third-person physics character controller built on `physics`: slope limits, step-up, ground/wall detection, moving platforms, and body push impulses. NOT camera orbit/collision (`third_person_camera`) or player input mapping (`input`). |

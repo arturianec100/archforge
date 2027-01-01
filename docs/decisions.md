@@ -39,11 +39,14 @@ Index (one line per ADR, newest last):
 | ADR-032 | File formats belong to the module that reads them (amended 2026-12-26) | accepted | all |
 | ADR-033 | Render settings are strategic or numeric | accepted | renderer, render_extract, config, materials, shader_gen |
 | ADR-034 | Light units and exposure | accepted | render_extract, renderer, shader_gen |
-| ADR-035 | Textures are cooked per target; no runtime transcoding | accepted | resource_formats, renderer, materials, shader_gen, cooker |
-| ADR-036 | Resource identity, names and targets | accepted | resource, bundles, resource_loader, cooker, editor |
+| ADR-035 | Textures: native payloads cooked; web textures in ADR-042 | accepted | resource_formats, renderer, materials, shader_gen, cooker |
+| ADR-036 | Resource identity, names and cache keys | accepted | resource, bundles, resource_loader, cooker, editor |
 | ADR-037 | Resource: any registered class saves and loads | accepted | resource, reflection, serialization, materials, scene_loader |
-| ADR-038 | binassets/ is part of the project tree; .meta holds ids | accepted | editor, cooker, resource_loader |
+| ADR-038 | binassets/ is part of the project tree; .meta holds ids and import settings | accepted | editor, cooker, resource_loader |
 | ADR-039 | ResourceRef holds a slot and counts holders | accepted | resource, resource_loader |
+| ADR-040 | Threads: cook pool and transcode worker | accepted | cooker, workers, texture_transcode, constraints |
+| ADR-041 | Two executables: full editor, and headless without graphics libraries | accepted | editor, cooker, all tools |
+| ADR-042 | Web textures: KTX2, transcoded in a worker | accepted | texture_transcode, renderer, resource_formats, bundles, shader_gen, cooker |
 
 Rules:
 - One decision per entry. Rule text only: what the code must do or must never do. Max 10 lines per entry.
@@ -111,7 +114,7 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Getter `x()`, setter `x(value)`, field `x_` (docs/conventions.md, Accessors). `annotated` carries attributes only. It is not an accessor mechanism.
 
 ## ADR-020: Floating-point flags: fast-math with NaN detection kept
-- Every build (debug, release, tests; web and desktop) uses `-ffast-math -fno-finite-math-only` (verify the flag order on emcc).
+- Every build (debug, release, tests; web and desktop) uses `-ffast-math -fno-finite-math-only` (verify the flag order on emcc). The third-party basisu targets are the exception: they are built without -ffast-math and with -ffp-contract=off (libs/basisu.md).
 - Code does not depend on strict IEEE evaluation order or on exact bits. The checks of groups MATH_HOT and MATH_REST (ADR-022) keep NaN detection in every preset where their group is on.
 
 ## ADR-021: Math conventions: Godot 4.8 names, right-handed, column vectors
@@ -189,24 +192,23 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - For point and spot lights the shader computes E = I × window(d / range) / d². The window function is chosen by the lighting aspect (strategic). range and window_power are numeric light fields.
 - Exposure scales linear HDR by 1 / (1.2 × 2^EV100). EV100 comes from render.exposure_ev100 (default 15). It is applied in the bloom prefilter and in composition.
 
-## ADR-035: Textures are cooked per target; no runtime transcoding
-- Cook writes one payload per target. The runtime never transcodes or encodes a texture. KTX2 and BasisU are not used in v1. Only 8-bit payloads in v1.
-- Desktop (native): colour and ORM in BC7; normals in BC5. Desktop-browser web: colour and ORM in BC3; normals in BC3 with the DXT5nm layout (X in alpha, Y in green, Z rebuilt in the shader).
-- Mobile web: ASTC for colour, ORM and normals; ETC2 with the same channels where ASTC is absent (normals in EAC RG11).
+## ADR-035: Textures: native payloads cooked per target; web in ADR-042
+- Native builds: the cooker writes one payload per target. The runtime never transcodes or encodes a native texture. Only 8-bit payloads in v1. Web textures: ADR-042.
+- Native desktop: colour and ORM in BC7; normals and two-channel masks in BC5; single-channel masks in BC4. The cooker encodes them with basisu (libs/README.md).
 - ORM is RGB: R is occlusion, G is roughness, B is metallic (glTF layout).
 - ASTC is not used on desktop even when the driver reports it (Radeon: compute emulation). Format choice for desktop assumes Windows as the v1 target (constraints.md).
 - A texture with no payload for the running target shows the placeholder and logs one line with the asset name.
 - Procedural textures: the editor renders an instance to an 8-bit PNG; cook encodes that PNG like any texture. The runtime creates no procedural texture.
 
-## ADR-036: Resource identity, names and targets
+## ADR-036: Resource identity, names and cache keys
 - Each resource has one ResourceId: a 52-bit number, stored as uint64_t with a value below 2^52. Data, bundles and cooked file names use it.
 - A Resource file (`.res`, `.scn`) holds its ResourceId in its root as `id` (resource.md). A binary source under `binassets/` holds its ResourceId in a `.meta` file beside it (ADR-038).
 - The name of a resource is its path from the project root with the `res://` scheme, for example `res://scenes/level1.scn` or `res://binassets/hero.png`. The file's place sets the name; the ResourceId is the identity.
 - Data refers to resources by ResourceId only. Paths are not stored in data.
 - Two resources with one ResourceId are a cook error. Two Resource files with the same base name and different extensions (`level1.scn` and `level1.res`) are a cook error.
 - Cooked files are named by the ResourceId in hex (13 digits), with no extension.
-- Each resource has one shared payload, or one payload per target. Targets: native_bc7, web_s3tc, web_astc, web_etc2. The target is chosen once at startup and is visible only to the loader.
-- Chunks are cooked per target. A resource is in one chunk per target, chosen in this order: `start` (the build config's list of resources that code loads by path, and the loader screen's resources); the chunk of the set of scenes that reach it through ResourceRef and nested fields (a scene reaches itself; a set of one scene is that scene's chunk); `unreferenced` for resources that no scene reaches. Chunk names follow bundles' grammar (default: scene base names, other characters replaced by `_`). An unreferenced chunk loads when first read (bundles B9).
+- Each resource has one shared payload, or one payload per target. Targets: native (ADR-035) and web (ADR-042). The target is chosen once at startup and is visible only to the loader.
+- Chunk membership is not decided here. The cooker decides it from the scene graph by the rule in docs/modules/bundles.md.
 - The cache key is `cache://bundles/<build>/<target>/<chunk>.zip`. Old builds are removed (bundles B20).
 - In dev, the cooked payloads of the current target are in `.cache/` of the project (not in git), with the index in `.cache/index.json` (resource_loader). Dev and release read through the same loader code; only the transport differs.
 
@@ -220,14 +222,14 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Source files are JSON. The extension gives the category: `.res` for resources, `.scn` for scenes. The tag gives the class.
 - Each file holds its ResourceId in its root (ADR-036). Release copies are CBOR with the same structure, written by the cooker, with no extension.
 
-## ADR-038: binassets/ is part of the project tree; .meta holds ids
+## ADR-038: binassets/ is part of the project tree; .meta holds ids and import settings
 - Binary sources (PNG, glTF, glb, audio and other binary files the import rules allow) live under `binassets/` in the project. A binary source outside `binassets/` is not imported.
-- Each binary source has a `.meta` file beside it, named after the source with `.meta` appended. Its only field is the ResourceId (ADR-036).
+- Each binary source has a `.meta` file beside it, named after the source with `.meta` appended. Its fields are the ResourceId (ADR-036) and the import settings of the source: the texture codec, flags per mesh, and the glTF nodes, clips and materials in use. Only the editor writes them, with one exception: the cooker writes the `nested_ids` field through save_nested_ids (resource_loader B29) and no other field.
 - Git ignores `binassets/` except its `.meta` files, which it tracks.
 - A `.meta` is created the first time a binary source is found without one: by a path load, or by the editor's project scan (resource_loader B20). Creation writes one warning. An id load never creates a `.meta`.
 - The name of a binary source is its path from the project root (ADR-036). No setting names a root for `binassets/`.
 - A missing file is reported with its ResourceId and its path. The engine does not skip it silently.
-- The editor writes and reads `binassets/`; the cooker reads it. Results of GeneratedTexture go to `binassets/generated/<name>.png`.
+- The editor writes and reads `binassets/`; the cooker reads it and writes only the `nested_ids` field of a `.meta` (see the exception above). Results of GeneratedTexture go to `binassets/generated/<name>.png`.
 - The dev index `.cache/index.json` is built only by the editor's project scan, on the user's request (resource_loader B21, B22).
 - The engine and cooker know no sync tool. No garbage collection of `binassets/` in v1.
 
@@ -239,3 +241,28 @@ Recommendation only: a module may depart from it, with a reason in its module do
 - Hot reload replaces the content of a slot in place. Holders keep their ResourceRef and read the new content.
 - A nested resource (ADR-037) is not a slot: its parent owns it.
 - No memory eviction in v1.
+
+## ADR-040: Threads: cook pool and transcode worker
+- Portal games create no threads. The engine may create the desktop io thread (eventloop) and, on web, one Web Worker that runs texture_transcode (ADR-042). The main wasm module of a portal build uses no threads and no SharedArrayBuffer. A non-portal game may enable the workers module (ARF_WORKERS).
+- Tool code (editor, cook, headless executable) and non-portal games may use the workers module. Its size is `max(1, std::thread::hardware_concurrency() / 2)`. hardware_concurrency counts logical CPUs: on the author's 8-core, 16-thread CPU it returns 16, so the pool is 8. Config key `cook.workers` and CLI option `--workers` override it. If the value is unknown or 0, the size is 1.
+- CMake option `ARF_WORKERS` is ON for the editor and headless targets, OFF for portal game targets and the main wasm module, and OFF by default for other games.
+- A library with its own pool (basisu) gets our size; it creates no second pool.
+- Output does not depend on the pool size: results are ordered by ResourceId, and writers are deterministic (resource B5).
+
+## ADR-041: Two executables: full editor, and headless without graphics libraries
+- Two main executables. The editor executable links the full set, graphics included, and accepts every command. The headless executable links only the library `archforge_headless` and no graphics library: no Diligent, no GL, Vulkan or EGL, no SDL video or audio, no RmlUi. It has no window, uses the Null renderer (renderer B2) and runs commands only.
+- The first command is `cook`. Other commands and MCP call the same libraries; the command line holds no cook logic.
+- Names. CMake targets use underscores: the library `archforge_headless`, the executables `archforge_editor` and `archforge_cli`. Executable files use hyphens: `archforge` (editor) and `archforge-headless` (headless). A target name never equals a file name. Both file names are set in one place in the top CMakeLists (OUTPUT_NAME). The names are proposals; a rename changes that one place.
+- CI builds both executables with ccache and checks the dynamic dependencies of the headless executable (ldd on Linux, the equivalent on Windows). A graphics library among them fails the build.
+
+## ADR-042: Web textures: KTX2, transcoded in a worker
+- Web builds store each texture once, as KTX2 with UASTC LDR 4x4 (default) or ETC1S (per texture, set in its `.meta`). Only LDR textures in v1; HDR is not decided.
+- Transcoding runs in a Web Worker, in the module `texture_transcode`: basisu's transcoder as a SIMD-only wasm module. The main wasm never includes it and never uses threads.
+- The shell HTML validates the transcoder bytes with `WebAssembly.validate` before it starts the main game. If the check fails, the shell shows the unsupported-browser page and starts no game.
+- Each texture has a category: colour, ORM, normal, mask R+A or mask R. The transcoder takes the first format of the category's chain that Capabilities reports:
+  - web desktop: colour and ORM BC7, BC3, ETC2 RGBA8; normal BC5, BC3, ETC2 RGB8; mask R+A BC5, BC3, ETC2 RGBA8; mask R BC4, ETC2 RGB8 (verify BC4 on desktop browsers);
+  - web mobile: colour and ORM ASTC 4x4, ETC2 RGBA8; normal ASTC 4x4, EAC RG11, ETC2 RGB8; mask R+A ASTC 4x4, ETC2 RGBA8; mask R ASTC 4x4, EAC R11.
+- ETC2 and EAC are part of WebGL2 (verify). The chains do not end in an uncompressed format.
+- Two-channel layouts (normal, mask R+A) are not decided here; see the open question to be added.
+- Transcoded blocks are stored in `cache://` per ResourceId and format (bundles B29). The KTX2 bytes of a chunk's textures are removed once all of them are stored (bundles B30).
+- The cooker reads PNG and JPEG with basisu's own decoders and encodes KTX2 with basisu (libs/README.md).

@@ -132,20 +132,6 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **How to decide:** renderer and render_extract counters (renderer B16) on the Nokia 5.4 (low, medium on web) and on the RX 6600 XT and Steam Deck (medium, high on desktop); the human sets the values  
 **Leaning:** A
 
-### Q-028: Wasm size of sdl_image and zlib
-**Asked:** 2026-12-26  
-**Blocks:** nothing in bundles. Decides whether zlib and sdl_image's PNG decoder are in the web binary  
-**Options:** A. the web runtime reads PNG for some path, so sdl_image and zlib stay / B. the web runtime reads no PNG: every texture is cooked (ADR-035), and sdl_image and zlib are removed from the web build  
-**How to decide:** resource_loader.md states whether any web path reads PNG at run time. If none, build the web release without sdl_image and measure the wasm size (size-report.mjs). The editor and cooker use PNG on desktop and do not affect the web build  
-**Leaning:** B, if resource_loader.md confirms that no web path reads PNG
-
-### Q-029: Decompressed records in IndexedDB
-**Asked:** 2026-12-26  
-**Blocks:** resource_loader.md (what a cache read returns). Not the contract of bundles in v1, which stores ZIP bytes  
-**Options:** A. keep ZIP bytes as downloaded (current) / B. store decompressed entries: faster reads, larger IndexedDB quota use  
-**How to decide:** after the first web release: time of decompression of one entry on Nokia 5.4 and the quota used by one level in IndexedDB; decide when both are measured  
-**Leaning:** A
-
 ### Q-030: Prefetch of chunks by level prediction
 **Asked:** 2026-12-26  
 **Status:** not in v1  
@@ -170,9 +156,30 @@ browser_games_portal and the GUI, to be decided when those modules are designed
 **How to decide:** open with the first open-world level; measure download size and memory per level on the Nokia 5.4  
 **Leaning:** none
 
-### Q-037: Which BC7 encoder does cook use?
-**Asked:** 2026-12-27  
-**Blocks:** cooker design. The format itself is fixed by ADR-035  
-**Options:** A. bc7enc / B. ISPC texcomp  
-**How to decide:** check the licence and build of both (verify). Spike on the desktop reference machine: encode one 1024 x 1024 colour, normal and ORM source with each; measure time per texture and error on normal maps  
-**Leaning:** none until the spike; the choice is cook-only and does not change any payload format
+### Q-042: Chunk grouping: duplicate per scene or one chunk per level?
+**Asked:** 2026-12-31  
+**Blocks:** nothing now. The cook report (cooker.md) must show the duplicated bytes per chunk, so the revisit has data  
+**Options:** A. a resource is in the chunk of every scene that reaches it (chosen for v1) / B. one chunk per level: the root scene with its nested scenes  
+**How to decide:** during the first game, when the first real open-world level is loaded: the human decides from the duplication report and load times on the Nokia 5.4. The rule moves to bundles.md when it changes, not to an ADR  
+**Leaning:** A
+
+### Q-044: Channel layout of two-channel textures (normal, R+A mask)
+**Asked:** 2027-01-01  
+**Blocks:** the layout in TextureView and the shader read per target (renderer, shader_gen). Not blocking v1 colour and ORM  
+**Options:** A. R in R, A in G on every target, read by the layout in TextureView (human's choice, 2026-12-31) / B. the layout basisu writes per format  
+**How to decide:** the cook test decodes the basisu output and checks the layout on every target; A stays if the test passes, otherwise B  
+**Leaning:** A
+
+### Q-045: HDR content in v1
+**Asked:** 2027-01-01  
+**Blocks:** HDR texture formats (BC6H, ASTC HDR) and the HDR inputs of renderer (ADR-030). Not blocking LDR content  
+**Options:** A. no HDR in v1 / B. HDR for environment maps and emissive, in a phase before the first game  
+**How to decide:** the human, when the first game needs image-based lighting or emissive surfaces  
+**Leaning:** A
+
+### Q-043: Texture atlases for small textures
+**Asked:** 2026-12-31  
+**Blocks:** nothing in v1. Must be decided before the first game: batching of textures up to 128 px and the grouping of atlases per chunk  
+**Options:** A. atlas built by the cooker per chunk, region in instance data, tiling textures excluded (proposed 2026-12-31) / B. no atlas, one texture per small image / C. other  
+**How to decide:** the human's count of small textures per level in the first game; measure draw calls and texture bindings on the Nokia 5.4  
+**Leaning:** A
