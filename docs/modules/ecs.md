@@ -27,7 +27,7 @@ NOT transforms (scene, math), NOT the Node facade (scene), NOT scene files, NOT 
 - Queued until the sync point: `attach` (a detached root to a parent, or as a root of a scene instance, at an index), `reparent`, `destroy`, `move_child`, `set_name`, `queue_remove` of a component.
 - `flush(world)` is the sync point. A helper registers it through eventloop on `stage::flush` (80) of the clock the caller passes.
 - `world.view<...>()` is `registry().view` with `Detached` excluded. `registry().view` sees everything.
-- Queries: parent, children, scene entities, `find(from, path)`, `path_of(entity)`, `queued_for_destroy`, the hierarchy change journal, the list of registered component types.
+- Queries: parent, children, scene entities, `find(from, path)`, `path_of(entity)`, `queued_for_destroy`, the hierarchy change journal, the list of registered component types, `entity_count()`, `attached_count()`.
 - Structural events: `EnteredWorld`, `Ready`, `ExitingWorld`, `WorldClosing`, `Reparented`, `ChildOrderChanged`. A game declares its own event types.
 - Broadcast events: a bus in the World (entt dispatcher and sink) with subscribe by event type. Addressed events: a listener bound to one entity and one event type.
 - `entered(world, entity)`: an awaiter that resumes after Ready of that entity.
@@ -38,6 +38,7 @@ NOT transforms (scene, math), NOT the Node facade (scene), NOT scene files, NOT 
 - A new entity is Detached (B1) and invisible to `world.view` (B2) until its attach runs in flush (B5). Setup on it is immediate (B3).
 - A detached tree can be linked at once with `link_detached` (B26). It stays Detached and sends no event until its root is attached (B27).
 - Structure changes (attach, reparent, destroy, rename, component removal) are applied in flush in call order (B4). A destroyed entity stays alive until flush (B8). An operation on an entity that died before flush is skipped (B9).
+- `entity_count()` and `attached_count()` give counts; `attached_count()` changes only at flush (B31).
 - Attach takes a root that has no parent (B28). Events are sent only for attached entities (B30).
 - After flush, Entered comes parents-first, then Ready children-first (B5, B17). `entered(world, e)` resumes after Ready (B20).
 - Destroying a World sends `WorldClosing` first, once (B25). Release any binding or handle that refers to the World there.
@@ -87,6 +88,7 @@ wasm has one thread, so the present rule agrees with docs/constraints.md.
 - B28: `attach(root, parent, index)` is queued. At flush it requires that the root has no `Parent`. A root that has one is dropped and reported with `check` (ECS_HIERARCHY). Attach does not link the root's subtree again: children linked by `link_detached` stay as they are.
 - B29: A Detached entity that is destroyed before its root is attached is released at flush without any event (B9, B30).
 - B30: Structural events (`EnteredWorld`, `ExitingWorld`, `Reparented`, `ChildOrderChanged`) are sent only for entities that are attached at the time of the event. Detached entities send none.
+- B31: `entity_count()` counts all live entities, Detached ones included. `attached_count()` counts live entities that are not Detached; a destroy queued for flush still counts until flush runs it (default).
 
 ## Design rules
 - All state is in `World`; no global entity data (ADR-007). All types and free functions are in `arf::ecs`.
@@ -109,6 +111,7 @@ doctest, `tests/ecs_test.cpp` (ADR-010). The World is headless, so no fakes are 
 - Attach of a root that has a parent is dropped at flush with one report (B28).
 - Destroy of a Detached entity before attach sends no event (B29, B30); destroy of an attached one sends `ExitingWorld` (B8, B30).
 - Attach of a linked tree: after flush the whole subtree is attached and events come parents-first for Entered and children-first for Ready (B5).
+- Counts: entity_count and attached_count with a Detached tree and a destroy queued before flush (B31).
 Open check: B21 depends on what entt allows inside a destroy listener.
 
 ## Decisions

@@ -12,6 +12,7 @@ Contract only. Headers and .cpp files are written from this doc.
 - Euler angles: order is explicit, default YXZ, as in Godot. (confirmed)
 - No exotic features. Coordinate-space names are suffixes of variables and fields, not types (ADR-021). (confirmed)
 - Projection is in math with Godot's API and OpenGL depth. Device depth range, Y flip and reversed-Z are renderer work. (confirmed)
+- Picking: editor handles are picked with a ray-triangle test, in float and double (confirmed 2027-01-02).
 
 ## Purpose
 Value types and functions for CPU game code: vectors, quaternions, bases, transforms, projections, boxes, planes, rectangles and linear colors, with the Godot 4.8 API.
@@ -27,6 +28,7 @@ Types live in arf (ADR-006). Free functions live in arf::math.
 - aabb<T> and plane<T> (aliases AABB, Plane, and the d versions).
 - Color: linear float RGBA, with srgb_to_linear and linear_to_srgb. Float only (default).
 - Free functions in arf::math: lerp, slerp, damp, smoothstep, wrap_angle, remap, and the rest of Godot's utilities (the full list follows the Godot headers).
+- Picking test: `ray_triangle(origin, direction, a, b, c)` returns the distance along direction of the first hit, or empty (B14). Used by editor_viewport on gizmo geometry.
 
 ## Consumer summary
 - Use Vector3 for float data and Vector3d for double data. The same rule holds for every type with a d alias.
@@ -37,6 +39,7 @@ Types live in arf (ADR-006). Free functions live in arf::math.
 - A factory given NaN or infinite input logs through check and returns an identity value (B1).
 - normalized() of a zero vector returns zero (B4).
 - An intersection test with no hit returns empty and logs nothing (B11).
+- ray_triangle returns the distance of the first hit, both faces counting, or empty (B14).
 - Functions allocate no memory and touch no global state (B13). Any thread may call them.
 - Free functions (lerp, slerp, damp, ...) are in arf::math (D6).
 
@@ -57,6 +60,7 @@ Value types and functions are pure. Any thread may call them, because no functio
 - B11: Intersection tests (ray-AABB, ray-sphere, ray-plane, AABB-plane, AABB against the six planes of a Projection) return empty (std::optional) or false when there is no hit, as in Godot. They log nothing.
 - B12: srgb_to_linear and linear_to_srgb use the Godot 4.8 sRGB curve: decode threshold 0.04045, encode threshold 0.0031308, linear slope 12.92, offset 0.055, exponent 2.4 (checked 2026-12-13). Values outside 0..1 are kept, not clamped.
 - B13: Functions allocate no memory and touch no global state.
+- B14: ray_triangle returns the distance t >= 0 such that origin + t * direction lies on the triangle, or empty. Both faces count. A ray parallel to the triangle's plane, a degenerate triangle and a hit behind the origin give empty. It logs nothing (default).
 
 ## Design rules
 - D1: Vector, Quaternion, Basis, Transform3D, Projection, AABB, Plane, Rect, Color are structs with public fields and default member initializers. Factories are static member functions with Godot names.
@@ -79,6 +83,9 @@ Value types and functions are pure. Any thread may call them, because no functio
 - Each test runs for float and for double. Comparisons use tolerance, not bits: bvh and fast-math may differ in the last place.
 - Guard tests: each group on and off needs a build with that define set (ADR-022); the checks are compile-time, so one run cannot toggle them. A build with MATH_HOT 0 shows B3 logs nothing. A NaN input is caught in the fast-math build (ADR-020). If the NaN test fails in any preset, ADR-020 is reviewed.
 - Tests build with the same flags as the code, in every preset (ADR-020).
+- ray_triangle: a hit, a miss, a ray parallel to the plane, a back-face hit and a degenerate triangle (B14), each for float and double.
+
+- Fakes: none. The RecordBuffer sink comes from logging.
 - Fakes: none. The RecordBuffer sink comes from logging.
 
 ## Decisions

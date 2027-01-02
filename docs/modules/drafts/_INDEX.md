@@ -18,6 +18,5 @@ Proposed new modules derived from `docs/roadmap/_GLOBAL_ROADMAP.md`, scoped to m
 | `third_person_camera` | [P11] Third-person follow/orbit camera with physics collision avoidance, target framing, and smooth damping transitions. NOT low-level render camera projection/culling (`renderer`). |
 | `savegame` | [P2, P11] Player progression save/load slots built on `reflection`, `serialization`, and `vfs` (`user://`), async persistence across browser reloads, and save migration hooks. NOT raw VFS transport (`vfs`) or project settings (`config`). |
 | `loading_screen` | [P12] Pre-scene boot and loading screen aggregating progress across `bundles` chunk downloads and `resource_loader` preloads, plus browser context-loss/orientation overlay hooks. NOT portal ads or analytics (`browser_games_portal`). |
-| `telemetry` | [P2, P12] Crash/error reporting hooks, runtime frame/memory/WASM-size budget counters, and asset-load telemetry export (for archive splitting). NOT stack trace capture (`diagnostics`) or text sinks (`logging`). |
+| `telemetry` | Deferred (2027-01-02): not in v1. Frame and memory figures come from renderer FrameStats, clock and jsbridge. |
 | `profiler` | Draft exists: docs/modules/drafts/profiler.md. CPU zones, frame history, capture export; data only, panel UI elsewhere. NOT `telemetry`, NOT `diagnostics`. |
-| `gizmo` | [P3, P6, P8, P10] Immediate-mode 3D/2D debug shapes (lines, boxes, spheres, frustums) and GPU/frame stats overlay shared by physics, scene, and editor. NOT production scene rendering (`renderer`). |

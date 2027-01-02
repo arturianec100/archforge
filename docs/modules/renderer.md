@@ -27,19 +27,20 @@ Limit: 400 lines (docs/README.md, exception of 2026-12-24).
 - UI draws directly onto the output target after composition. Intermediate targets exist only for layers that are begun. (confirmed, 2026-12-24)
 - UI MSAA applies to layers only and is switchable (render.ui_msaa_samples). The base UI has no MSAA. Layers are output-sized in v1. (confirmed, 2026-12-24)
 - Colour follows ADR-030 (tone mapping and bloom amendment, 2026-12-25). (confirmed)
-- Frame statistics for the profiler. GPU timers are not required. Backends are compared with a threshold from config. (confirmed)
+- Frame statistics for the profiler: draw calls per pass and in total, items, instanced batches, debug and UI draw calls. One GPU time per frame, where the device reports timer queries; empty, not zero, otherwise (confirmed 2027-01-02). Backends are compared with a threshold from config. (confirmed)
+- Debug geometry: renderer draws the DebugList given to submit. Lines are as wide as width_css times the device pixel ratio. Depth-tested and on-top primitives are separate buckets (confirmed 2027-01-02; gizmo.md).
 - Resident GPU bytes of buffers and textures are counted for the profiler's VRAM figure. (suggested by chat, 2026-12-31)
 
 ## Purpose
-Device, surfaces, views, GPU resources (buffers, textures from cooked payloads, render targets), the placeholder texture, frame submission for shadow and main 3D views and UI, instance, argument and frame light data transport, 3D and UI MSAA, post-processing (bloom, exposure, tone mapping, sRGB encoding), UI layers and element opacity, frame statistics. Renderer owns the type and the file format of ShaderPackage.
+Device, surfaces, views, GPU resources (buffers, textures from cooked payloads, render targets), the placeholder texture, frame submission for shadow and main 3D views, debug geometry and UI, instance, argument and frame light data transport, 3D and UI MSAA, post-processing (bloom, exposure, tone mapping, sRGB encoding), UI layers and element opacity, frame statistics, including one GPU time per frame. Renderer owns the type and the file format of ShaderPackage.
 It is NOT materials (definitions, values, texture values), NOT shader compilation (editor and cooker, module shader_gen), NOT world extraction and culling (render_extract), NOT UI layout, paint or the RmlUi adapter (gui), NOT OS windows (platform), NOT debug shapes (gizmo submits through this API), NOT the profiler UI (profiler), NOT the texture file format (resource_formats), NOT the choice of which texture to load (resource_loader, materials).
 
 ## Public API
 - Renderer: owns one device and one backend strategy, created from a config struct that names a BackendKind. Creation returns expected<Renderer, RenderError>.
 - BackendKind (enum class): Null, Compatibility, Advanced.
-- Capabilities: read-only flags and limits, fixed for the life of the Renderer. InstancePath (Attributes or Buffer), instance_data_bytes (64 on Compatibility), instance_texture_slots, max_msaa_samples, max_texture_size (2D, per side), compressed format flags (Bc3, Bc4, Bc5, Bc7, Astc, Etc2, EacR11, EacRg11, each for the device's colour space where the device reports it), ui_clip_stack and ui_layers (bool), and optional features (indirect draw, compute, float colour targets, R11F_G11F_B10F render targets).
+- Capabilities: read-only flags and limits, fixed for the life of the Renderer. InstancePath (Attributes or Buffer), instance_data_bytes (64 on Compatibility), instance_texture_slots, max_msaa_samples, max_texture_size (2D, per side), compressed format flags (Bc3, Bc4, Bc5, Bc7, Astc, Etc2, EacR11, EacRg11, each for the device's colour space where the device reports it), ui_clip_stack and ui_layers (bool), and optional features (indirect draw, compute, float colour targets, R11F_G11F_B10F render targets, GPU timer queries).
 - RenderSurface: wraps one platform window (desktop, web) or an offscreen size. Owns its swapchain. Its output target is non-sRGB (B10).
-- RenderView: camera matrices (math types), viewport, target, flags (has UI, is shadow), msaa_samples (optional int32_t; empty means render.msaa_samples, B37), and a light mask. Owned by the caller and passed by reference.
+- RenderView: camera matrices (math types), viewport, target, flags (has UI, has debug, is shadow), msaa_samples (optional int32_t; empty means render.msaa_samples, B37), and a light mask. Owned by the caller and passed by reference.
 - Handles: BufferHandle, TextureHandle, RenderTargetHandle, PipelineHandle, ShaderPackageHandle, MeshHandle (tag declared here; created from CPU mesh data; render_extract passes it through). Created and destroyed through Renderer.
 - create_texture(const TextureView&): creates a content texture from one payload in a target format: a native cooked payload, or on web the blocks transcoded in a worker (ADR-042). Returns expected<TextureHandle, TextureError>.
 - TextureError (enum class): UnsupportedFormat, TooLarge, Malformed.
@@ -49,7 +50,7 @@ It is NOT materials (definitions, values, texture values), NOT shader compilatio
 - FrameLightBlock: the PerFrame block with 32 light entries, its layout hash, and the number of active entries. Built by render_extract, layout from shader_gen.
 - InstanceData: plain bytes of one 3D draw item, with the layout reference of its package. The caller fills the bytes; the renderer chooses how they reach the GPU.
 - FrameSnapshot: built with a builder from 3D draw items (pipeline, mesh, argument block, instance data, bounds, pass kind, depth), shadow views, and the frame light block. Immutable after build.
-- Frame calls on Renderer: begin_frame(surface), submit(snapshot, views), submit_ui(surface, ui_list), present(surface). Shadow views are submitted before the main view, in the order given by the snapshot.
+- Frame calls on Renderer: begin_frame(surface), submit(snapshot, views, debug_list), submit_ui(surface, ui_list), present(surface). Shadow views are submitted before the main view, in the order given by the snapshot. debug_list may be empty.
 - PostSettings: exposure_ev100 (float), tone curve parameters (shoulder, toe, contrast, as numeric fields), bloom parameters (threshold, intensity, radius, mip count). Numeric values, read at begin_frame (B40).
 - UiList: built per frame by its producer (gui) through a builder. Holds an ordered list of UiCommand values and a transform table. Immutable after build.
 - UiCommand, four kinds:
@@ -59,8 +60,10 @@ It is NOT materials (definitions, values, texture values), NOT shader compilatio
   - CompositeLayer: source layer id, destination layer id, opacity (float), blend (Premultiplied or Replace).
 - UiShader (enum class): Color, Texture, Gradient.
 - UiLayerId: small integer assigned by the producer for one UI list. 0 is the output target.
-- FrameStats: 3D counts and CPU times per pass; UI command count, peak live layers, peak clip levels; shadow view count; resident bytes of buffers and textures.
+- FrameStats: draw calls per pass (shadow, opaque, transparent, debug, bloom, composition, UI) and their total; items; instanced_batches; debug_draw_calls; ui_commands and ui_draw_calls; shadow view count; peak live layers and peak clip levels; resident bytes of buffers and textures; gpu_time_ms, one value per frame, empty when the device has no timer queries or render.gpu_time is off (B57).
 - read_back(RenderTargetHandle): copies a target to CPU memory. For tests and tools only.
+- DebugList: plain data for one frame's debug geometry. Holds segments (from, to) and triangles (a, b, c), each with a colour (math Color, linear), a tag (uint32_t) and a DepthMode; and width_css (float, line width in CSS pixels, one value for the whole list). Declared in the render types header. submit reads the list during the call; the caller may reuse it after submit returns.
+- DepthMode (enum class): Tested (depth test on), OnTop (no depth test). Declared in the render types header.
 - RenderError (enum class): NoBackendCompiledIn, DeviceCreationFailed, ShaderPackageMismatch.
 
 ## Consumer summary
@@ -68,6 +71,8 @@ For agents of modules that build draw data, load textures or call the renderer: 
 - Create one Renderer from config. Check Capabilities before using an optional feature or writing instance data (B3, B27).
 - Build FrameSnapshot and UiList on any thread; they hold handles and plain data only (B4). Submit them on the loop thread (B22).
 - A FrameSnapshot holds the shadow views and the frame light block. Submit it with the main view (B21, B41).
+- Debug: pass the DebugList as the third argument of submit. Views with has_debug draw it (B51, B56); an empty list draws nothing.
+- FrameStats: read counts after submit. gpu_time_ms is empty until the first timer result, and always empty on devices without timer queries (B57).
 - 3D: material values arrive as an ArgumentBlock, bound once per draw item (B26). Instance data is given as bytes with a layout; the renderer picks the transport (B27). Items draw as one instanced call when pipeline, mesh and argument block match (B7). Items with different argument blocks are never merged in v1 (B39).
 - Textures: create_texture takes one TextureView: a native cooked payload, or on web the blocks that texture_transcode produced (ADR-042). A format the device lacks, or a size above the device limit, is refused with TextureError and nothing is created (B46, B48). The caller then uses the placeholder.
 - Limits: an argument block must be no larger than render.arg_block_max_bytes (B25); instance data must fit instance_data_bytes (B27). Violating items are not drawn.
@@ -80,14 +85,14 @@ For agents of modules that build draw data, load textures or call the renderer: 
 - A destroyed or stale handle reads as invalid (B13, B14). After GraphicsContextLost nothing draws until GraphicsContextRestored (B11).
 
 ## Threading model
-Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutable after build and may be built on any thread. Diligent calls stay in backend files and run on the loop thread. Multithreaded command recording is later work and is not decided here. Agrees with docs/constraints.md (first games are single-threaded).
+Loop thread for every Renderer call in v1. FrameSnapshot, UiList and DebugList are immutable after build and may be built on any thread. Diligent calls stay in backend files and run on the loop thread. Multithreaded command recording is later work and is not decided here. Agrees with docs/constraints.md (first games are single-threaded).
 
 ## Behavior rules
 - B1: Creating a Renderer with a BackendKind that is not compiled into the build returns NoBackendCompiledIn and creates no device.
 - B2: The Null backend has no GPU. It accepts every call, records the 3D and UI command lists per frame, and checks handles, bindings, argument layouts (against reflection), texture formats (against Capabilities) and the UI rules B31 to B36. Its Capabilities come from a profile, so both instance paths, both UI profiles (with and without ui_clip_stack and ui_layers) and the texture format profiles can be recorded without a GPU.
 - B3: Capabilities are fixed for the life of a Renderer. A call to an optional feature the device lacks is a caller violation: check logs it and the call does nothing.
 - B4: FrameSnapshot and UiList hold handles and copied plain data only. They never refer to ecs entities, scene objects or memory owned by others.
-- B5: Passes run in this order each frame: shadow views (in the order of the snapshot), opaque, transparent, composition with post-processing, UI.
+- B5: Passes run in this order each frame: shadow views (in the order of the snapshot), opaque, transparent, debug geometry (B51), bloom (B42), composition with post-processing, UI.
 - B6: Opaque items sort front to back and transparent items back to front, by depth in their view.
 - B7: Items in one view that share pipeline, mesh and argument block, and whose instance data differs, draw as one instanced call on every backend. Merging does not change the image.
 - B8: Culling is done before the snapshot is built, by render_extract. The renderer draws every item it receives. Advanced may move culling to a compute shader later; then this rule is changed.
@@ -98,7 +103,7 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - B13: Destroying a handle makes it invalid at once. Its GPU memory is freed after the last frame that used it has finished.
 - B14: A stale or unknown handle reads as invalid. A create or read call with it returns empty, with no violation.
 - B15: A WindowResized from platform recreates the surface's swapchain at the next begin_frame, at most once per frame. Layer targets, 3D targets, shadow targets and bloom targets are resized with the output at the same point.
-- B16: FrameStats is filled every frame. CPU time comes from clock. It includes UI command count, peak live layers, peak clip levels, shadow view count and resident bytes: the sum of the byte sizes of live buffers and textures as created, without driver padding. GPU time is not measured in v1.
+- B16: FrameStats is filled every frame. CPU time per pass comes from clock. It includes draw calls per pass and their total, items, instanced batches (B7), debug draw calls (B51), UI commands and UI draw calls, peak live layers, peak clip levels, shadow view count and resident bytes: the sum of the byte sizes of live buffers and textures as created, without driver padding. The GPU time of the frame is in B57.
 - B17: A ShaderPackage is read from res:// through vfs by its read function. A version mismatch (ADR-027) or a missing payload for the active backend fails with ShaderPackageMismatch.
 - B18: Desktop dev builds only: a changed package replaces its variants, and pipelines that use them are rebuilt at the next begin_frame. Release builds do not reload.
 - B19: Views and surfaces are passed explicitly. No call sets a current view or surface.
@@ -133,6 +138,13 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - B48: create_texture refuses a width or height above Capabilities.max_texture_size with TooLarge. Nothing is created.
 - B49: create_texture reads no file and keeps no reference to the input bytes after it returns. Its CPU copy follows B12.
 - B50: A content texture is never created from pixels at run time. Render targets (B44, B45, B33, B42) are the only textures the runtime creates without a payload.
+- B51: Debug geometry. Each view with has_debug draws the DebugList after its transparent pass and before bloom. Depth-tested segments and triangles use the view's depth target and are drawn first; on-top primitives are drawn after them with no depth test. Both draw into the view's linear HDR colour target, multisampled when B37 applies, so they are resolved with it. Their colours are linear and pass exposure and the tone curve like lit geometry (default).
+- B52: Line width. Each segment is drawn as a quad of width width_css times the surface's device pixel ratio, in device pixels, and never less than one device pixel (default). width_css is one value for the whole list. Triangles are drawn as given.
+- B53: Debug buffers grow to fit the largest list seen and keep that capacity. There is no limit in v1 and no primitive is dropped (default).
+- B54: Debug primitives are not culled, not sorted and not part of FrameSnapshot. Within each bucket they draw in list order (default).
+- B55: The Null backend records, for each view with has_debug, the segment and triangle counts per bucket and the line width in device pixels for its profile's device pixel ratio (default).
+- B56: A view without has_debug draws no debug primitive. A non-empty list given for such a view is not a violation (default).
+- B57: GPU time. When Capabilities report GPU timer queries and render.gpu_time is on, renderer records one timer query before the first pass and one after the last pass of each frame. FrameStats.gpu_time_ms takes the latest finished pair, so it is one or more frames late. Until the first result, and always without timer queries or with render.gpu_time off, it is empty, never zero (default).
 
 ## Design rules
 - The backend is a strategy: one internal interface, one implementation per backend. A Diligent type appears only in backend files.
@@ -162,6 +174,9 @@ Loop thread for every Renderer call in v1. FrameSnapshot and UiList are immutabl
 - Scissor is a window-space rectangle per command. Rounded and arbitrary clips use the stencil levels of B32.
 - Config keys (see config.md for the strategic/numeric class of each key, ADR-033): render.quality (strategic); render.msaa_samples (numeric; 0, 2 or 4; default 0 on web, 2 on desktop); render.ui_msaa_samples (numeric; layers only; default 0 on web, 2 on desktop); render.ui_max_layers (numeric, default 4); render.arg_block_max_bytes (numeric, 512); render.keep_cpu_copy (numeric flag, default on); render.exposure_ev100 (numeric, default 15); render.bloom (strategic, on/off); render.bloom_mips (numeric, default 5); render.bloom_threshold (numeric, linear HDR units, default 1.0); render.bloom_intensity (numeric, default 0.04); render.shadow_map_size (numeric, 512, 1024 or 2048); tone curve numeric values (shoulder, toe, contrast; defaults from Khronos PBR Neutral).
 - Blur, drop shadow, colour matrix and mask image are not UI command kinds in v1.
+- DebugList and DepthMode are declared in the render types header, in archforge_render_types (ADR-041). gizmo needs no graphics library.
+- Config key render.gpu_time (numeric flag, config.md): on by default on desktop and off on web until measured on the Nokia 5.4 (B57).
+- Resource names are kept in debug builds only.
 - Resource names are kept in debug builds only.
 - Flags are named values; no integer literal masks.
 - Integer types come from numtypes.h (ADR-012).
@@ -194,6 +209,11 @@ Tests use doctest (ADR-010) in tests/renderer_test.cpp. Fakes: the Null backend 
 - Capabilities do not change within one Renderer under either profile (B29).
 - An optional call with its capability false records nothing and logs one check (B3).
 - Two surfaces keep no shared view (B19).
+- Debug list: drawn in each view with has_debug, after transparent and before bloom (B5, B51); tested before on-top (B51); the line quad width is width_css times the device pixel ratio, at least one pixel (B52); Null records counts and width (B55); a view without has_debug draws nothing (B56).
+- GPU time: empty before the first result and without timer queries, never zero; a later result arrives one or more frames late (B57).
+- FrameStats: the draw calls per pass add up to the total; instanced_batches equals the B7 groups; items equals the submitted items (B16).
+
+Not in doctest: image correctness per backend (B23), the look of MSAA in 3D and on layers, bloom and tone curve appearance, measurements on the Nokia 5.4 and on desktop. These are checked with the comparison tool and by hand.
 Not in doctest: image correctness per backend (B23), the look of MSAA in 3D and on layers, bloom and tone curve appearance, measurements on the Nokia 5.4 and on desktop. These are checked with the comparison tool and by hand.
 
 ## Decisions
@@ -203,4 +223,5 @@ Not in doctest: image correctness per backend (B23), the look of MSAA in 3D and 
 - Module decisions, 2026-12-25 (no ADR): material values are the argument block (PerMaterial removed); batching in v1 is instancing only (B39); the type and file format of ShaderPackage belong to renderer (ADR-032); desktop OpenGL payload is Glsl330; wasm-webgpu is not in v1; 3D MSAA is switchable at run time with a per-view override (B37); placeholder texture (B38); the frame light block is one PerFrame block of 32 entries (B41); shadow views are views with depth-only passes (B44); bloom, exposure and tone curve in composition (B40, B42, B43); the 3D target format chain (B45); culling moves to render_extract (B8).
 - Module decisions, 2026-12-27 (no ADR): content textures come only from cooked payloads through create_texture (B46 to B50); compressed format support is checked per family against Capabilities.
 - Module decision, 2027-01-01 (no ADR): the Null backend and the types are in the headless library; the Diligent backends are not (ADR-041).
-- Outside v1: Advanced backend code; Windows backends; GPU timers; bindless instance textures (Q2); advanced batching with indirect draw (after Q2); blur, drop shadow, colour matrix and mask image for UI; layers smaller than the output; automatic exposure; point light shadows (cube maps); cascaded shadows (the key is accepted, 1 only); the wasm-webgpu build (planned after the first game, with a WGSL payload decision under ADR-015); runtime procedural textures (ADR-035 forbids them; the editor and cooker make them).
+- Module decisions, 2027-01-02 (no ADR): the debug list is an argument of submit and is drawn per view with has_debug (B51, B56); debug colours pass exposure and the tone curve (B51); FrameStats holds draw calls per pass, items, instanced batches, debug and UI draw counts and one GPU time per frame (B16, B57); GPU timer queries are in v1; render.gpu_time is on by default on desktop only.
+- Outside v1: Advanced backend code; Windows backends; bindless instance textures (Q2); advanced batching with indirect draw (after Q2); blur, drop shadow, colour matrix and mask image for UI; layers smaller than the output; automatic exposure; point light shadows (cube maps); cascaded shadows (the key is accepted, 1 only); the wasm-webgpu build (planned after the first game, with a WGSL payload decision under ADR-015); runtime procedural textures (ADR-035 forbids them; the editor and cooker make them).

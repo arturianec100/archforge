@@ -42,6 +42,7 @@ Headers are not written yet (interface-first, later topic).
 - `on_turn_begin(fn)`: `fn()` runs at the start of every turn, before any clock advances. Returns `Handle<TimerTag>`.
 - `fixed_step()` and `set_fixed_step(duration)`: one engine-wide step.
 - `alpha(Clock&)`: the fraction in [0, 1) of time since the last fixed step of that clock, divided by `fixed_step()`.
+- `step_count(Clock&)`: the number of fixed steps that clock has run since it was created. It counts steps whether or not on_fixed functions exist (B32).
 - `post(fn)`, `post_frame(fn)`: no clock. `post_delayed(Clock&, duration, fn)` and `post_repeated(Clock&, duration, fn)`: time counted on the given clock. Each returns `Handle<TimerTag>`.
 - `cancel(handle)`: returns bool for all handles above.
 - `Task<T>`: move-only, [[nodiscard]], lazy. `spawn(Task<void>)` hands it to the loop from any thread. A Task has no clock of its own; the awaiters it waits on carry one.
@@ -58,6 +59,7 @@ For agents of other modules that schedule work or await in this loop.
 - Use `simulation_clock()` for gameplay, `presentation_clock()` for UI. A stopped simulation clock runs its frame stages with `dt = 0` (B26).
 - Awaiters `delay(clock, ...)` and `next_frame(clock)` take the clock they wait on; destroying that clock destroys the Tasks waiting on it (B28).
 - `alpha(clock)` is valid for rendering (B16, B20).
+- `step_count(clock)` tells a caller whether a new fixed step ran since it last looked (B32).
 - `post`, `post_delayed`, `post_repeated`, `post_frame`, `cancel`, `spawn` and `run_io` may be called from any thread (B22).
 - Callbacks and coroutine continuations run on the loop thread (B1).
 - A `Task<T>` does not run until awaited or spawned (B6). Destroying a suspended Task frees it without running its code (B8), on the loop thread (B23).
@@ -100,6 +102,7 @@ For agents of other modules that schedule work or await in this loop.
 - B29: `fixed_step()` is 1/60 s without a value in the project config; otherwise read from config at startup (confirmed).
 - B30: The real dt of a turn is clamped to `max_frame_dt` before it reaches any clock. The key `max_frame_dt` is read from project config; without it the value is 250 ms (default, chosen in chat).
 - B31: `on_turn_begin` callbacks run at the start of each turn, before any clock advances, in registration order (confirmed).
+- B32: `step_count(clock)` increases by one for each fixed step the clock runs, and does not change while the clock is stopped (default).
 
 ## Design rules
 - Web: no own loop logic, only the emscripten callback. Desktop: own loop and one io thread.
@@ -119,6 +122,9 @@ None.
 ## Test strategy
 Tests use doctest (ADR-010), in tests/eventloop_test.cpp, with `FakeLoop` and its `FakeIo`. The test calls `turn(real_dt)` with explicit dt values; it never calls `run()` and never reads a clock.
 Checks: B3 (delayed fires after the clock advances; not while stopped); B15 (number of `on_fixed` calls equals advanced time divided by the step); B16 and B20 (alpha values); B18 (`next_frame(clock)` resumes in the next frame of that clock); B25, B26, B27 (step change, stopped clock, rejected step); B28 (destroying a clock cancels its timers and destroys its waiting Tasks); B30 (a turn with dt above `max_frame_dt` advances clocks by the clamped value); B31 (`on_turn_begin` callbacks run before the clocks advance, in order); `run_io` work completes in the turn that `FakeIo` runs it; B14 with the engine stage numbers (flush before effects before render); B21 on desktop build only.
+Also B32: step_count rises by one per fixed step and stays still on a stopped clock.
+
+Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 Open checks: gcc 14 and clang 19 build the coroutine code; destroying a suspended Task leaks nothing (ASan); `unhandled_exception()` compiles with -fno-exceptions on gcc, clang and emcc; coroutine size in the wasm build against constraints.md.
 
 ## Decisions

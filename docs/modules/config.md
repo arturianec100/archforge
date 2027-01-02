@@ -48,7 +48,7 @@ NOT: file access (vfs), file format and version of UserSettings (resource), valu
 | render.msaa_samples | numeric | 0 | 0 | 2 |
 | render.exposure_ev100 | numeric | 15 | 15 | 15 |
 
-Also numeric, quality-independent: render.pool_slots (4096, fixed at start), render.max_draw_items (8192, fixed at start), render.arg_block_max_bytes (512), render.ui_max_layers (4), render.ui_msaa_samples (0 on web, 2 on desktop), render.keep_cpu_copy (on). Tone curve values (shoulder, toe, contrast) are numeric, from Khronos PBR Neutral defaults.
+Also numeric, quality-independent: render.pool_slots (4096, fixed at start), render.max_draw_items (8192, fixed at start), render.arg_block_max_bytes (512), render.ui_max_layers (4), render.ui_msaa_samples (0 on web, 2 on desktop), render.keep_cpu_copy (on). Tone curve values (shoulder, toe, contrast) are numeric, from Khronos PBR Neutral defaults. render.gpu_time (numeric flag): on by default on desktop, off on web until measured on the Nokia 5.4 (renderer B57).
 
 Platform defaults: render.quality is low on web and high on desktop. The numbers are not measured; they are checked with renderer B16 counters on the Nokia 5.4 (low and medium on web) and on the RX 6600 XT and Steam Deck (medium and high on desktop).
 
